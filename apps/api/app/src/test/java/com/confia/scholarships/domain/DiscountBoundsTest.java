@@ -31,12 +31,12 @@ class DiscountBoundsTest {
 
     private static Discount discount(long version, LocalDate from, LocalDate to, Set<UUID> concepts) {
         return new Discount(UUID.randomUUID(), "CONV-10", "Convenio 10 %", DiscountKind.AGREEMENT, Benefit.percentage("10"), from, to,
-                concepts, true, true, version, UUID.randomUUID(), NOW, NOW);
+                concepts, true, true, version, UUID.randomUUID(), NOW, NOW, ApprovalStatus.APPROVED, null);
     }
 
     private static DiscountAssignment assignment(LocalDate from, LocalDate to) {
         return new DiscountAssignment(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), from, to, AwardStatus.PENDING,
-                UUID.randomUUID(), NOW);
+                UUID.randomUUID(), NOW, 0L, Benefit.percentage("10"));
     }
 
     private static String field(Throwable e) {
