@@ -78,9 +78,10 @@ jobs:
     name: backend mutation
     runs-on: ubuntu-latest
     # PIT on kernel and on each module's domain package, after the full suite it needs green. Measured
-    # locally at 28 to 45 minutes; the margin covers a slower runner. It runs in parallel with
-    # `backend verify`, so a pull request still gets the plain verdict within 15 minutes.
-    timeout-minutes: 75
+    # on CI at 50 to 72 minutes in November 2026, and cancelled twice at the earlier 75-minute limit
+    # while PIT was still running; the margin covers a slower runner and the growth of each cut. It
+    # runs in parallel with `backend verify`, so a pull request still gets the plain verdict first.
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
