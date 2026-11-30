@@ -33,6 +33,8 @@ public record StudentEnrollmentResponse(
         @Schema(requiredMode = RequiredMode.NOT_REQUIRED, nullable = true,
                 description = "The day it left ACTIVE; null while active") LocalDate withdrawnOn,
         @Schema(requiredMode = RequiredMode.NOT_REQUIRED, nullable = true) String withdrawalReason,
+        @Schema(requiredMode = RequiredMode.NOT_REQUIRED, nullable = true,
+                description = "The number of the paper payment booklet; null when none") String bookletNumber,
         @Schema(requiredMode = RequiredMode.REQUIRED) Instant createdAt,
         @Schema(requiredMode = RequiredMode.REQUIRED) Instant updatedAt,
         @Schema(requiredMode = RequiredMode.NOT_REQUIRED,

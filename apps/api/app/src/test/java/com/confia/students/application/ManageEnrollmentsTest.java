@@ -383,7 +383,7 @@ class ManageEnrollmentsTest {
     void aTransferInAClosedYearIsRefused() {
         Student ana = student();
         Enrollment inClosedYear = new Enrollment(UUID.randomUUID(), ana.id(), closedSection.sectionId(),
-                closedSection.academicYearId(), LocalDate.of(2026, 2, 1), EnrollmentStatus.ACTIVE, null, null, NOW,
+                closedSection.academicYearId(), LocalDate.of(2026, 2, 1), EnrollmentStatus.ACTIVE, null, null, null, NOW,
                 NOW);
         world.arrange(institution, inClosedYear);
         SectionRef sameYear = new SectionRef(UUID.randomUUID(), "Y", true, 9, closedSection.academicYearId(),
@@ -625,7 +625,102 @@ class ManageEnrollmentsTest {
     @Test
     void anEnrollmentCannotBeBuiltForAnActiveStatusWithoutTheNullExitData() {
         assertThatThrownBy(() -> new Enrollment(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
-                UUID.randomUUID(), TODAY, EnrollmentStatus.ACTIVE, TODAY, null, NOW, NOW))
+                UUID.randomUUID(), TODAY, EnrollmentStatus.ACTIVE, TODAY, null, null, NOW, NOW))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    // --- Booklet number (docs/cortes/enrollments-booklet-number.md) ---
+
+    @Test
+    void anEnrollmentRecordsItsBookletNumberStrippedAndTheCreationAuditsIt() {
+        EnrollmentView view = enrollments.enroll(actor, requestId, student().id(), sectionA.sectionId(),
+                LocalDate.of(2026, 2, 1), " T-2026/0457 ");
+
+        assertThat(view.bookletNumber()).isEqualTo("T-2026/0457");
+        assertThat(world.rowsOf(institution).getFirst().bookletNumber()).isEqualTo("T-2026/0457");
+        AuditEntry entry = audit.getLast();
+        assertThat(entry.action()).isEqualTo("students.enrollment.created");
+        assertThat(json(entry.afterValue()).get("bookletNumber").asString()).isEqualTo("T-2026/0457");
+    }
+
+    @Test
+    void anEnrollmentWithoutBookletNumberHasNoneAndItsAuditOmitsIt() {
+        EnrollmentView view = enroll(student(), sectionA);
+
+        assertThat(view.bookletNumber()).isNull();
+        assertThat(json(audit.getLast().afterValue()).has("bookletNumber")).isFalse();
+    }
+
+    @Test
+    void anInvalidBookletNumberRefusesTheEnrollmentAndWritesNothing() {
+        Student ana = student();
+        audit.clear();
+
+        assertThatThrownBy(() -> enrollments.enroll(actor, requestId, ana.id(), sectionA.sectionId(),
+                LocalDate.of(2026, 2, 1), "#457")).isInstanceOfSatisfying(RequestFieldException.class,
+                        e -> assertThat(e.field() + " " + e.reason()).isEqualTo("bookletNumber pattern"));
+        assertThat(world.rowsOf(institution)).isEmpty();
+        assertThat(audit).isEmpty();
+    }
+
+    @Test
+    void theBookletNumberChangesAndTheAuditKeepsTheNumberBeforeAndAfter() {
+        EnrollmentView enrolled = enrollments.enroll(actor, requestId, student().id(), sectionA.sectionId(),
+                LocalDate.of(2026, 2, 1), "T-2026/0457");
+        audit.clear();
+
+        EnrollmentView changed = enrollments.changeBookletNumber(actor, requestId, enrolled.id(), "T-2026/0458");
+
+        assertThat(changed.bookletNumber()).isEqualTo("T-2026/0458");
+        assertThat(changed.transfers()).isNotNull();
+        assertThat(world.rowsOf(institution).getFirst().bookletNumber()).isEqualTo("T-2026/0458");
+        AuditEntry entry = audit.getFirst();
+        assertThat(audit).hasSize(1);
+        assertThat(entry.action()).isEqualTo("students.enrollment.booklet-number-changed");
+        assertThat(entry.entityId()).isEqualTo(enrolled.id().toString());
+        assertThat(json(entry.beforeValue()).get("bookletNumber").asString()).isEqualTo("T-2026/0457");
+        assertThat(json(entry.afterValue()).get("bookletNumber").asString()).isEqualTo("T-2026/0458");
+    }
+
+    @Test
+    void blankRemovesTheBookletNumberAndTheAuditShowsItGone() {
+        EnrollmentView enrolled = enrollments.enroll(actor, requestId, student().id(), sectionA.sectionId(),
+                LocalDate.of(2026, 2, 1), "0457");
+        audit.clear();
+
+        EnrollmentView removed = enrollments.changeBookletNumber(actor, requestId, enrolled.id(), "  ");
+
+        assertThat(removed.bookletNumber()).isNull();
+        assertThat(world.rowsOf(institution).getFirst().bookletNumber()).isNull();
+        assertThat(json(audit.getFirst().beforeValue()).get("bookletNumber").asString()).isEqualTo("0457");
+        assertThat(json(audit.getFirst().afterValue()).has("bookletNumber")).isFalse();
+    }
+
+    @Test
+    void theBookletNumberChangesOnAFinishedEnrollmentAndInAClosedYear() {
+        EnrollmentView withdrawn = exit(enroll(student(), sectionA), "WITHDRAWN", TODAY, "Motivo");
+        Enrollment inClosedYear = new Enrollment(UUID.randomUUID(), student().id(), closedSection.sectionId(),
+                closedSection.academicYearId(), LocalDate.of(2026, 2, 1), EnrollmentStatus.ACTIVE, null, null, null, NOW,
+                NOW);
+        world.arrange(institution, inClosedYear);
+
+        assertThat(enrollments.changeBookletNumber(actor, requestId, withdrawn.id(), "0457").bookletNumber())
+                .isEqualTo("0457");
+        assertThat(enrollments.changeBookletNumber(actor, requestId, inClosedYear.id(), "0458").bookletNumber())
+                .isEqualTo("0458");
+    }
+
+    @Test
+    void anInvalidOrUnknownBookletChangeWritesNothing() {
+        EnrollmentView enrolled = enroll(student(), sectionA);
+        audit.clear();
+
+        assertThatThrownBy(() -> enrollments.changeBookletNumber(actor, requestId, enrolled.id(), "A".repeat(31)))
+                .isInstanceOfSatisfying(RequestFieldException.class,
+                        e -> assertThat(e.field() + " " + e.reason()).isEqualTo("bookletNumber size"));
+        assertThatThrownBy(() -> enrollments.changeBookletNumber(actor, requestId, UUID.randomUUID(), "0457"))
+                .isInstanceOf(ResourceNotFoundException.class);
+        assertThat(world.rowsOf(institution).getFirst().bookletNumber()).isNull();
+        assertThat(audit).isEmpty();
     }
 }

@@ -501,7 +501,7 @@ class EnrollmentImportTest {
 
     private void seatBehindTheBack(Student student, SectionRef section) {
         world.arrange(institution, new Enrollment(UUID.randomUUID(), student.id(), section.sectionId(), yearId,
-                LocalDate.parse(ENROLLED), EnrollmentStatus.ACTIVE, null, null, NOW, NOW));
+                LocalDate.parse(ENROLLED), EnrollmentStatus.ACTIVE, null, null, null, NOW, NOW));
     }
 
     @Test

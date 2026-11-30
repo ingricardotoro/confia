@@ -2,6 +2,7 @@ package com.confia.students.web;
 
 import static com.confia.shared.web.harness.ProblemAssertions.assertProblem;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 import ch.qos.logback.classic.Level;
@@ -309,8 +310,9 @@ class EnrollmentEndpointsIT extends CommittingPostgresIntegrationTest {
         assertThat(enrollment.propertyNames()).containsExactly("id", "studentId", "studentCode",
                 "studentFirstName", "studentLastName", "academicYearId", "academicYearName", "sectionId",
                 "sectionName", "gradeId", "gradeName", "modalityName", "enrolledOn", "status", "withdrawnOn",
-                "withdrawalReason", "createdAt", "updatedAt", "transfers");
+                "withdrawalReason", "bookletNumber", "createdAt", "updatedAt", "transfers");
         assertThat(enrollment.get("withdrawnOn").isNull()).isTrue();
+        assertThat(enrollment.get("bookletNumber").isNull()).isTrue();
         assertThat(enrollment.get("transfers")).isEmpty();
         assertThat(enrollment.get("academicYearId").asString()).isEqualTo(org.year().toString());
         assertThat(enrollment.get("academicYearName").asString()).isEqualTo("2026-ACTIVE");
@@ -1048,6 +1050,111 @@ class EnrollmentEndpointsIT extends CommittingPostgresIntegrationTest {
     }
 
     // --- Bodies ---
+
+    // --- Booklet number (docs/cortes/enrollments-booklet-number.md) ---
+
+    @Test
+    void anAdministratorEnrollsWithABookletNumberChangesItAndTheTrailKeepsTheNumberBeforeAndAfter() throws SQLException {
+        Member admin = member(StaffRole.ADMINISTRATOR.code());
+        Org org = org(admin.institution());
+        String ana = student(admin, "Ana", "Perez", null);
+
+        HttpResponse<String> created = post(ENROLLMENTS, admin, "{\"studentId\":\"" + ana + "\",\"sectionId\":\""
+                + org.sectionA() + "\",\"enrolledOn\":\"" + TODAY + "\",\"bookletNumber\":\" T-2026/0457 \"}");
+        assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+        String id = HarnessProcess.json(created).get("id").asString();
+        assertThat(HarnessProcess.json(created).get("bookletNumber").asString()).isEqualTo("T-2026/0457");
+
+        HttpResponse<String> changed = put(ENROLLMENTS + "/" + id + "/booklet-number", admin,
+                "{\"bookletNumber\":\"T-2026/0458\"}");
+
+        assertThat(changed.statusCode()).as(changed.body()).isEqualTo(200);
+        assertThat(changed.headers().allValues("Cache-Control")).containsExactly("no-store");
+        assertThat(HarnessProcess.json(changed).get("bookletNumber").asString()).isEqualTo("T-2026/0458");
+        assertThat(HarnessProcess.json(changed).get("transfers")).isEmpty();
+        assertThat(HarnessProcess.json(get(ENROLLMENTS + "/" + id, admin)).get("bookletNumber").asString())
+                .isEqualTo("T-2026/0458");
+        assertThat(HarnessProcess.json(get(ENROLLMENTS, admin)).get("items").get(0).get("bookletNumber").asString())
+                .isEqualTo("T-2026/0458");
+        String[] last = enrollmentEntries(admin.institution()).getLast();
+        assertThat(last[0]).isEqualTo("students.enrollment.booklet-number-changed");
+        assertThat(last[2]).isEqualTo(id);
+        assertThat(json(last[3]).get("bookletNumber").asString()).isEqualTo("T-2026/0457");
+        assertThat(json(last[4]).get("bookletNumber").asString()).isEqualTo("T-2026/0458");
+    }
+
+    @Test
+    void nullRemovesTheBookletNumberAndItChangesOnAFinishedEnrollment() throws SQLException {
+        Member admin = member(StaffRole.ADMINISTRATOR.code());
+        Org org = org(admin.institution());
+        String id = enroll(admin, student(admin, "Ana", "Perez", null), org.sectionA(), TODAY.minusDays(3)).get("id")
+                .asString();
+        assertThat(post(ENROLLMENTS + "/" + id + "/exit", admin, exitBody("WITHDRAWN", TODAY, "Motivo")).statusCode())
+                .isEqualTo(200);
+
+        JsonNode numbered = HarnessProcess.json(put(ENROLLMENTS + "/" + id + "/booklet-number", admin,
+                "{\"bookletNumber\":\"0457\"}"));
+        JsonNode removed = HarnessProcess.json(put(ENROLLMENTS + "/" + id + "/booklet-number", admin,
+                "{\"bookletNumber\":null}"));
+
+        assertThat(numbered.get("bookletNumber").asString()).isEqualTo("0457");
+        assertThat(numbered.get("status").asString()).isEqualTo("WITHDRAWN");
+        assertThat(removed.get("bookletNumber").isNull()).isTrue();
+    }
+
+    @Test
+    void aBookletNumberTooLongOrOutsideItsFormatIsRefusedOnItsFieldAndChangesNothing() throws SQLException {
+        Member admin = member(StaffRole.ADMINISTRATOR.code());
+        Org org = org(admin.institution());
+        String id = enroll(admin, student(admin, "Ana", "Perez", null), org.sectionA(), TODAY.minusDays(3)).get("id")
+                .asString();
+        String luis = student(admin, "Luis", "Lopez", null);
+        int entries = enrollmentEntries(admin.institution()).size();
+
+        for (String[] bad : new String[][] {{"A".repeat(31), "size"}, {"#457", "pattern"}, {"Número 1", "pattern"}}) {
+            HttpResponse<String> response = put(ENROLLMENTS + "/" + id + "/booklet-number", admin,
+                    "{\"bookletNumber\":\"" + bad[0] + "\"}");
+            assertProblem(response, 400, "validation-failed");
+            JsonNode problem = HarnessProcess.json(response);
+            assertThat(problem.get("errors").get(0).get("field").asString()).isEqualTo("bookletNumber");
+            assertThat(problem.get("errors").get(0).get("reason").asString()).as(bad[0]).isEqualTo(bad[1]);
+        }
+        assertProblem(post(ENROLLMENTS, admin, "{\"studentId\":\"" + luis + "\",\"sectionId\":\"" + org.sectionA()
+                + "\",\"enrolledOn\":\"" + TODAY + "\",\"bookletNumber\":\"#1\"}"), 400, "validation-failed");
+
+        assertThat(HarnessProcess.json(get(ENROLLMENTS + "/" + id, admin)).get("bookletNumber").isNull()).isTrue();
+        assertThat(countOf("students_enrollment", admin.institution())).isEqualTo(1);
+        assertThat(enrollmentEntries(admin.institution())).hasSize(entries);
+    }
+
+    @Test
+    void aCashierCannotChangeTheBookletNumberAnotherInstitutionCannotFindItAndTheDatabaseRefusesABadOne()
+            throws SQLException {
+        Member cashier = member(StaffRole.CASHIER.code());
+        Member admin = sameInstitution(cashier.institution(), StaffRole.ADMINISTRATOR.code());
+        Member stranger = member(StaffRole.ADMINISTRATOR.code());
+        Org org = org(admin.institution());
+        String id = enroll(admin, student(admin, "Ana", "Perez", null), org.sectionA(), TODAY.minusDays(2)).get("id")
+                .asString();
+        long deniedBefore = deniedCount(cashier.institution());
+
+        assertProblem(put(ENROLLMENTS + "/" + id + "/booklet-number", cashier, "{\"bookletNumber\":\"0457\"}"), 403,
+                "forbidden");
+        assertProblem(put(ENROLLMENTS + "/" + id + "/booklet-number", stranger, "{\"bookletNumber\":\"0457\"}"), 404,
+                "resource-not-found");
+
+        assertThat(deniedCount(cashier.institution()) - deniedBefore).isEqualTo(1);
+        assertThat(HarnessProcess.json(get(ENROLLMENTS + "/" + id, admin)).get("bookletNumber").isNull()).isTrue();
+        try (Connection connection = SharedPostgresContainer.connectionAs("postgres");
+                PreparedStatement statement = connection.prepareStatement(
+                        "update students_enrollment set booklet_number = ? where id = ?::uuid")) {
+            for (String bad : new String[] {" 0457", "#457", "A".repeat(31)}) {
+                statement.setString(1, bad);
+                statement.setString(2, id);
+                assertThatThrownBy(statement::executeUpdate).as(bad).isInstanceOf(SQLException.class);
+            }
+        }
+    }
 
     private static String enrollBody(String studentId, UUID sectionId, LocalDate on) {
         return "{\"studentId\":\"" + studentId + "\",\"sectionId\":\"" + sectionId + "\",\"enrolledOn\":\"" + on + "\"}";
