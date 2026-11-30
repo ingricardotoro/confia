@@ -58,7 +58,7 @@ const REPO = join(DOCS, "..");
 const NOTE_DATE = /Nota fechada 2026-11-09 \(cambio `admin-web-staff-sign-in`/;
 const PATTERNS_AFTER_FIRST_NOTE = { length: 66959, sha256: "454fe93143bf3a10ed63802285019f6cc269949018412d03893597a86b668fc9" } as const;
 const FLOWS = { path: "ui-ux/06-flujos-clave.md", length: 16930, sha256: "8395f2c42e2819fc502c6fc88934a07de644bdf2f439c91c6fe7ad88636670d3" } as const;
-const ROADMAP = { path: "09-roadmap-y-fases.md", length: 62622, sha256: "9a73a567a364bbf573e705f87b02a13671736233e340484a17632a5f2d120b8f" } as const;
+const ROADMAP = { path: "09-roadmap-y-fases.md", length: 62588, sha256: "4c87f4cfab15d3f14979f7897f8cb9038b9f7ef8c9bcaf833cf90f60534ee7e5" } as const;
 const CRITERION = "La verificación de accesibilidad no reporta violaciones críticas en las pantallas existentes.";
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex");

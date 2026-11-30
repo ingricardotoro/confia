@@ -409,8 +409,8 @@ precargada, y el concepto gravado apunta a su tasa. Siguen becas, descuentos y e
 aprobación de una persona distinta de quien lo solicita; el devengo aplica la mayor beca vigente sobre la base y registra el beneficio
 en «Becas y descuentos»; y el simulador muestra el resultado antes de generar. Sigue el entregable 6 (descuentos).
 
-**Avance (2026-11-27).** Entregable 6 construido en el corte `scholarships-discounts` (rama `feat/scholarships-discounts`, PR
-pendiente): descuentos por campaña y por convenio, con porcentaje o monto fijo, conceptos cubiertos y vigencia; la campaña y su
+**Avance (2026-11-27).** Entregable 6 construido en el corte `scholarships-discounts` (PR #362 a
+#368): descuentos por campaña y por convenio, con porcentaje o monto fijo, conceptos cubiertos y vigencia; la campaña y su
 ampliación o reactivación se aplican solo después de la aprobación de una persona distinta de quien las propone; la asignación de un
 convenio se solicita y la aprueba otra persona, atada a las condiciones vigentes al solicitarla; el devengo acumula en cascada (beca
 primero, luego cada descuento sobre lo que queda, nunca bajo cero; si un beneficio no es acumulable, solo aplica el mayor) y el cargo
