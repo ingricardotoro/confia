@@ -86,6 +86,43 @@ test.describe("enroll, move and register the exit", () => {
     await expect(page.getByRole("button", { name: "Ver detalle de la matrícula de Andrea Zelaya" })).toBeFocused();
   });
 
+  test("enrolls with a booklet number, shows it in the detail, changes it and removes it", async ({ page, scenarioId }) => {
+    await openEnrollments(page, scenarioId);
+
+    await fillEnrollment(page, { ...ZELAYA, sectionId: SECTION_IDS.firstB, date: ENROLL_DATE });
+    await field(page, "Número de talonario").fill("T-2026/0457");
+    await submitEnroll(page).click();
+    await expect(dialog(page)).toBeHidden(SAVE_TIMEOUT);
+    await expect(resultNotice(page)).toContainText("Se matriculó a «Andrea Zelaya».");
+    await page.getByRole("columnheader", { name: "Estudiante" }).getByRole("button").click();
+    await expect(page).toHaveURL(/sort=studentLastName(%3A|:)desc/);
+
+    // The detail shows the number the enrollment was made with.
+    await page.getByRole("button", { name: "Ver detalle de la matrícula de Andrea Zelaya" }).click();
+    const detail = dialog(page);
+    await expect(detail.getByText("T-2026/0457")).toBeVisible();
+
+    // Change it: the dialog starts on the current number, and the focus returns to the action.
+    await detail.getByRole("button", { name: "Cambiar talonario" }).click();
+    const change = page.getByRole("dialog", { name: "Cambiar talonario" });
+    await expect(change.getByLabel("Número de talonario")).toHaveValue("T-2026/0457");
+    await change.getByLabel("Número de talonario").fill("T-2026/0458");
+    await change.getByRole("button", { name: "Guardar talonario" }).click();
+    await expect(change).toBeHidden(SAVE_TIMEOUT);
+    await expect(page.getByRole("dialog", { name: "Detalle de la matrícula" }).getByText("T-2026/0458")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Cambiar talonario" })).toBeFocused();
+
+    // A number out of the format is refused under its field; an empty one removes the number.
+    await page.getByRole("button", { name: "Cambiar talonario" }).click();
+    await page.getByRole("dialog", { name: "Cambiar talonario" }).getByLabel("Número de talonario").fill("T#1");
+    await page.getByRole("button", { name: "Guardar talonario" }).click();
+    await expect(page.getByRole("dialog", { name: "Cambiar talonario" }).getByText("Hay 1 campo con error.")).toBeVisible();
+    await page.getByRole("dialog", { name: "Cambiar talonario" }).getByLabel("Número de talonario").fill("");
+    await page.getByRole("button", { name: "Guardar talonario" }).click();
+    await expect(page.getByRole("dialog", { name: "Cambiar talonario" })).toBeHidden(SAVE_TIMEOUT);
+    await expect(page.getByRole("dialog", { name: "Detalle de la matrícula" }).getByText("Sin talonario")).toBeVisible();
+  });
+
   test("the seat of a full section is released by an exit, and the same student can then be enrolled again", async ({ page, scenarioId }) => {
     await openEnrollments(page, scenarioId);
 

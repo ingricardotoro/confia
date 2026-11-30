@@ -129,3 +129,36 @@ describe("the writes", () => {
     expect(call(target, "DELETE", `/${enrollmentId(28)}`)).toBeUndefined();
   });
 });
+
+describe("the booklet number", () => {
+  const ENROLL = { studentId: studentId(59), sectionId: SECTION_IDS.firstB, enrolledOn: "2026-03-02" };
+  const numberOf = (response: { body?: unknown } | undefined) => (response?.body as { bookletNumber: string | null }).bookletNumber;
+
+  it("is null on a seeded row, is stripped when enrolling, and blank is none", () => {
+    const target = model();
+    expect(numberOf(call(target, "GET", `/${enrollmentId(29)}`))).toBeNull();
+    expect(numberOf(call(target, "POST", "", { ...ENROLL, bookletNumber: "  T-2026/0457 " }))).toBe("T-2026/0457");
+    expect(numberOf(call(model(), "POST", "", { ...ENROLL, bookletNumber: "   " }))).toBeNull();
+  });
+
+  it("changes and removes the number of any enrollment, even a withdrawn one", () => {
+    const target = model();
+    const withdrawn = enrollmentId(31);
+    expect(numberOf(call(target, "PUT", `/${withdrawn}/booklet-number`, { bookletNumber: "T-2026/0458" }))).toBe("T-2026/0458");
+    expect(numberOf(call(target, "GET", `/${withdrawn}`))).toBe("T-2026/0458");
+    expect(numberOf(call(target, "PUT", `/${withdrawn}/booklet-number`, { bookletNumber: null }))).toBeNull();
+  });
+
+  it("refuses 31 characters and characters out of the format with a field error, and an unknown row", () => {
+    const target = model();
+    const id = enrollmentId(29);
+    expect(fieldsOf(call(target, "PUT", `/${id}/booklet-number`, { bookletNumber: "x".repeat(31) }))).toEqual([{ field: "bookletNumber", reason: "size" }]);
+    expect(call(target, "PUT", `/${id}/booklet-number`, { bookletNumber: "x".repeat(30) })?.status).toBe(200);
+    expect(fieldsOf(call(target, "PUT", `/${id}/booklet-number`, { bookletNumber: "T#1" }))).toEqual([{ field: "bookletNumber", reason: "pattern" }]);
+    expect(typeOf(call(target, "PUT", `/${crypto.randomUUID()}/booklet-number`, { bookletNumber: "1" }))).toBe("resource-not-found");
+  });
+
+  it("is refused with 403 when writes are forbidden", () => {
+    expect(call(model({ writes: "forbidden" }), "PUT", `/${enrollmentId(29)}/booklet-number`, { bookletNumber: "1" })?.status).toBe(403);
+  });
+});

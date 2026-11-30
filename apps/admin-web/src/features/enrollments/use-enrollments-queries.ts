@@ -1,7 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { EnrollStudentRequest, ExitEnrollmentRequest, TransferEnrollmentRequest } from "@confia/contracts/admin";
+import type {
+  ChangeBookletNumberRequest,
+  EnrollStudentRequest,
+  ExitEnrollmentRequest,
+  TransferEnrollmentRequest,
+} from "@confia/contracts/admin";
 import { useAuthorizedSend } from "../../shared/api/authorized-send.tsx";
 import {
+  changeEnrollmentBookletNumber,
   enrollStudent,
   exitEnrollment,
   getEnrollment,
@@ -70,7 +76,8 @@ export function useStudentSearch(text: string | undefined) {
 export type EnrollmentWrite =
   | { readonly kind: "enroll"; readonly body: EnrollStudentRequest }
   | { readonly kind: "transfer"; readonly id: string; readonly body: TransferEnrollmentRequest }
-  | { readonly kind: "exit"; readonly id: string; readonly body: ExitEnrollmentRequest };
+  | { readonly kind: "exit"; readonly id: string; readonly body: ExitEnrollmentRequest }
+  | { readonly kind: "booklet"; readonly id: string; readonly body: ChangeBookletNumberRequest };
 
 function writeEnrollment(token: string, write: EnrollmentWrite) {
   switch (write.kind) {
@@ -80,6 +87,8 @@ function writeEnrollment(token: string, write: EnrollmentWrite) {
       return transferEnrollment(token, write.id, write.body);
     case "exit":
       return exitEnrollment(token, write.id, write.body);
+    case "booklet":
+      return changeEnrollmentBookletNumber(token, write.id, write.body);
   }
 }
 

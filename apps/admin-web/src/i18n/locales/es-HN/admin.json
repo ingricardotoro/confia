@@ -1425,7 +1425,9 @@
       "optionsFailed": "No se pudieron cargar las secciones.",
       "retryOptions": "Reintentar carga de secciones",
       "date": "Fecha de matrícula",
-      "loadingSections": "Cargando las secciones del año lectivo en curso."
+      "loadingSections": "Cargando las secciones del año lectivo en curso.",
+      "bookletNumber": "Número de talonario",
+      "bookletHelp": "Opcional. Hasta 30 caracteres: letras sin tilde, números, espacios, guiones y barras. Por ejemplo, T-2026/0457."
     },
     "student": {
       "label": "Estudiante",
@@ -1471,10 +1473,23 @@
         "GRADUATED": "Graduación"
       }
     },
+    "booklet": {
+      "title": "Cambiar talonario",
+      "description": "Indique el número del talonario de pagos en papel de {name}. Es solo informativo. Déjelo vacío para quitar el número.",
+      "submit": "Guardar talonario",
+      "saving": "Guardando el talonario.",
+      "done": "Se guardó el talonario de «{name}».",
+      "removed": "Se quitó el talonario de «{name}».",
+      "label": "Número de talonario",
+      "help": "Hasta 30 caracteres: letras sin tilde, números, espacios, guiones y barras. Déjelo vacío para quitar el número."
+    },
     "detail": {
       "title": "Detalle de la matrícula",
-      "description": "Datos de la matrícula y su historial de traslados de sección. Solo lectura.",
+      "description": "Datos de la matrícula, su número de talonario y su historial de traslados de sección.",
       "close": "Cerrar",
+      "bookletNumber": "Número de talonario",
+      "noBooklet": "Sin talonario",
+      "changeBooklet": "Cambiar talonario",
       "loading": "Cargando el detalle de la matrícula.",
       "loadFailed": "No se pudo cargar el detalle de la matrícula",
       "student": "Estudiante",

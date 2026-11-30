@@ -40,7 +40,7 @@ export function EnrollFormContainer({ yearId, yearLoading, gradeLabels, save, on
   const found = useStudentSearch(box.text);
   const sections = useYearSections(yearId, yearId !== undefined);
   const form = useAccessForm<EnrollField>({
-    fields: fieldSpecs(ENROLL_CONTROL_IDS, initialEnrollValues(), []),
+    fields: fieldSpecs(ENROLL_CONTROL_IDS, initialEnrollValues(), ["bookletNumber"]),
     validate: validateEnroll,
     submit: async (values) => {
       try {

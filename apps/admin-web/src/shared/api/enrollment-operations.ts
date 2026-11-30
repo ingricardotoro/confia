@@ -1,6 +1,7 @@
 import {
   EnrollmentPageResponse,
   StudentEnrollmentResponse,
+  type ChangeBookletNumberRequest,
   type EnrollStudentRequest,
   type EnrollmentPageResponseOutput,
   type ExitEnrollmentRequest,
@@ -49,3 +50,11 @@ export const transferEnrollment = (
 
 export const exitEnrollment = (token: string, id: string, body: ExitEnrollmentRequest): Promise<ApiResult<StudentEnrollmentResponseOutput>> =>
   request({ method: "POST", path: pathOf(id, "exit"), headers: bearer(token), body, schema: StudentEnrollmentResponse });
+
+/** Sets, changes or (with a `null` number) removes the informational booklet number; it moves no money, so no `Idempotency-Key`. */
+export const changeEnrollmentBookletNumber = (
+  token: string,
+  id: string,
+  body: ChangeBookletNumberRequest,
+): Promise<ApiResult<StudentEnrollmentResponseOutput>> =>
+  request({ method: "PUT", path: pathOf(id, "booklet-number"), headers: bearer(token), body, schema: StudentEnrollmentResponse });

@@ -8,6 +8,7 @@ import type { SearchChange } from "../../shared/resource-screen/search-change.ts
 import { useListState } from "../../shared/resource-screen/use-list-state.ts";
 import { optionsOf, useYearLookup } from "../../shared/organization-lookups/use-lookups.ts";
 import { EnrollmentsView } from "./components/EnrollmentsView.tsx";
+import { BookletFormContainer } from "./BookletFormContainer.tsx";
 import { EnrollFormContainer } from "./EnrollFormContainer.tsx";
 import { EnrollmentDetailContainer } from "./EnrollmentDetailContainer.tsx";
 import { detailButtonId, studentNameOf, type Enrollment } from "./enrollment-model.ts";
@@ -25,7 +26,7 @@ export interface EnrollmentsContainerProps {
 type DialogState =
   | { readonly kind: "closed" }
   | { readonly kind: "enroll" }
-  | { readonly kind: "detail" | "transfer" | "exit"; readonly row: Enrollment };
+  | { readonly kind: "detail" | "transfer" | "exit" | "booklet"; readonly row: Enrollment };
 
 /** The order the server applies when the address names none: by last name, ascending. */
 const DEFAULT_SORT: TableSort = { columnId: "studentLastName", direction: "asc" };
@@ -179,7 +180,37 @@ export function EnrollmentsContainer({ search, onSearchChange }: EnrollmentsCont
           onClose={close}
         />
       ) : null}
-      {dialog.kind === "detail" ? <EnrollmentDetailContainer enrollmentId={dialog.row.id} onClose={close} /> : null}
+      {/* The booklet dialog opens over the detail, which stays under it: closing the dialog returns the focus to the action that opened it. */}
+      {dialog.kind === "detail" || dialog.kind === "booklet" ? (
+        <EnrollmentDetailContainer
+          enrollmentId={dialog.row.id}
+          onChangeBooklet={
+            can("students:update")
+              ? (row) => {
+                  setDialog({ kind: "booklet", row });
+                }
+              : undefined
+          }
+          onClose={close}
+        />
+      ) : null}
+      {dialog.kind === "booklet" ? (
+        <BookletFormContainer
+          key={dialog.row.id}
+          row={dialog.row}
+          save={async (request) => {
+            const saved = await write(request);
+            setDialog({ kind: "detail", row: saved });
+            setNotice({
+              tone: "success",
+              message: t(saved.bookletNumber == null ? "enrollments.booklet.removed" : "enrollments.booklet.done", { name: studentNameOf(saved) }),
+            });
+          }}
+          onClose={() => {
+            setDialog({ kind: "detail", row: dialog.row });
+          }}
+        />
+      ) : null}
       {dialog.kind === "transfer" ? (
         <TransferFormContainer
           key={dialog.row.id}
