@@ -52,6 +52,17 @@ describe("the statement of a student", () => {
     expect(section.lines.map((line) => line.balance.amount).slice(0, 4)).toEqual(["1500.00", "3000.00", "4500.00", "6000.00"]);
   });
 
+  it("dates the seed by the day in Honduras, so the first hours of a month in UTC keep the twelve charges of the period", () => {
+    const lateNight = createStatementModel(DEFAULT_STATEMENT, { students }, () => new Date("2026-12-01T03:00:00Z"));
+
+    const body = bodyOf(get(lateNight, STATEMENT_STUDENTS.twelveMonths));
+    const section = only(body);
+
+    expect([body.from, body.to]).toEqual(["2025-11-30", "2026-11-30"]);
+    expect(section.totalLines).toBe(14);
+    expect(section.lines.filter((line) => line.kind === "CHARGE").map((line) => line.effectiveOn).at(-1)).toBe("2026-11-01");
+  });
+
   it("gives a charge its concept, period and due date, and a payment only its kind and reason", () => {
     const lines = only(bodyOf(get(model(), STATEMENT_STUDENTS.twelveMonths))).lines;
 

@@ -103,8 +103,10 @@ const TUITION = { n: 1, code: "COL", name: "Colegiatura", category: "TUITION" } 
 const TRANSPORT = { n: 3, code: "TRA", name: "Transporte escolar", category: "TRANSPORT" } as const;
 
 /** The seeded book, relative to `today` (the date the simulator calls today, in Honduras). */
-export function seededBook(today: Date): StatementBook {
+export function seededBook(now: Date): StatementBook {
   const book: StatementBook = new Map();
+  // The calendar day in Honduras at UTC midnight, the same day the model calls today; the UTC day runs six hours ahead.
+  const today = new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: "America/Tegucigalpa", year: "numeric", month: "2-digit", day: "2-digit" }).format(now)}T00:00:00Z`);
 
   // Twelve months of tuition: the last twelve first days of a month, a payment after the third and another after the eighth.
   const year: SeedLine[] = Array.from({ length: 12 }, (_, i) => chargeLine(STATEMENT_STUDENTS.twelveMonths, i + 1, monthStart(today, 11 - i), 150_000, TUITION));
