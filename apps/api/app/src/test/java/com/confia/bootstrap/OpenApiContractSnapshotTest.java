@@ -256,7 +256,7 @@ class OpenApiContractSnapshotTest {
                 "/api/v1/ledger/accounts", "/api/v1/ledger/accounts/{id}",
                 "/api/v1/students", "/api/v1/students/{id}",
                 "/api/v1/enrollments", "/api/v1/enrollments/{id}", "/api/v1/enrollments/{id}/transfer",
-                "/api/v1/enrollments/{id}/exit", "/api/v1/students/{studentId}/enrollments", "/api/v1/guardians",
+                "/api/v1/enrollments/{id}/exit", "/api/v1/enrollments/{id}/booklet-number", "/api/v1/students/{studentId}/enrollments", "/api/v1/guardians",
                 "/api/v1/guardians/{id}", "/api/v1/guardians/{id}/consents", "/api/v1/students/{studentId}/guardians",
                 "/api/v1/imports", "/api/v1/imports/students/simulate", "/api/v1/imports/students/apply",
                 "/api/v1/imports/guardians/simulate", "/api/v1/imports/guardians/apply",
@@ -441,7 +441,7 @@ class OpenApiContractSnapshotTest {
             }
         }
 
-        assertThat(operations).isEqualTo(126);
+        assertThat(operations).isEqualTo(127);
         List<String> expected = new ArrayList<>(List.of("get " + ROLES_PATH,
                 "get /api/v1/catalog/payment-concepts", "post /api/v1/catalog/payment-concepts",
                 "put /api/v1/catalog/payment-concepts/{id}", "get /api/v1/catalog/price-lists",
@@ -488,7 +488,7 @@ class OpenApiContractSnapshotTest {
                 "put /api/v1/students/{id}"));
         expected.addAll(List.of("get /api/v1/enrollments", "post /api/v1/enrollments",
                 "get /api/v1/enrollments/{id}", "post /api/v1/enrollments/{id}/transfer",
-                "post /api/v1/enrollments/{id}/exit", "get /api/v1/students/{studentId}/enrollments"));
+                "post /api/v1/enrollments/{id}/exit", "put /api/v1/enrollments/{id}/booklet-number", "get /api/v1/students/{studentId}/enrollments"));
         expected.addAll(List.of("get /api/v1/guardians", "post /api/v1/guardians", "get /api/v1/guardians/{id}",
                 "put /api/v1/guardians/{id}", "get /api/v1/guardians/{id}/consents",
                 "post /api/v1/guardians/{id}/consents", "get /api/v1/students/{studentId}/guardians",

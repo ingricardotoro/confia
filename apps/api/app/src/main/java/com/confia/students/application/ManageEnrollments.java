@@ -68,6 +68,15 @@ public final class ManageEnrollments {
 
     public EnrollmentView enroll(AuthenticatedActor actor, String requestId, UUID studentId, UUID sectionId,
             LocalDate enrolledOn) {
+        return enroll(actor, requestId, studentId, sectionId, enrolledOn, null);
+    }
+
+    /**
+     * Enrolls the student and records {@code bookletNumber}, the number of the paper payment booklet; {@code
+     * null} or blank records none (docs/cortes/enrollments-booklet-number.md).
+     */
+    public EnrollmentView enroll(AuthenticatedActor actor, String requestId, UUID studentId, UUID sectionId,
+            LocalDate enrolledOn, String bookletNumber) {
         Objects.requireNonNull(actor, "actor");
         UUID auditRequestId = StudentsAudit.requestId(Objects.requireNonNull(requestId, "requestId"));
         InstitutionId institution = new InstitutionId(actor.institutionId());
@@ -78,7 +87,7 @@ public final class ManageEnrollments {
             int taken = enrollments.countActiveInSection(institution, sectionId);
             Instant now = now();
             Enrollment enrollment = Enrollment.enroll(UUID.randomUUID(), student, placeOf(section),
-                    hasActiveInYear, taken, enrolledOn, Enrollment.dayOf(now), now);
+                    hasActiveInYear, taken, enrolledOn, Enrollment.dayOf(now), now).withBookletNumber(bookletNumber, now);
             enrollments.insert(institution, enrollment);
             auditLogWriter.append(EnrollmentsAudit.created(actor, auditRequestId, student.studentCode(), enrollment));
             return view(enrollment, student, section, List.of(), Map.of());
@@ -127,6 +136,27 @@ public final class ManageEnrollments {
                 return viewWithHistory(institution, after, student, section);
             });
         });
+    }
+
+    /**
+     * Records {@code bookletNumber} as the booklet number of the enrollment; {@code null} or blank removes it.
+     * Informational, so it changes in any status and in a closed year. Locks the enrollment, like every other
+     * change of it, and audits the number before and after.
+     */
+    public EnrollmentView changeBookletNumber(AuthenticatedActor actor, String requestId, UUID id,
+            String bookletNumber) {
+        Objects.requireNonNull(actor, "actor");
+        UUID auditRequestId = StudentsAudit.requestId(Objects.requireNonNull(requestId, "requestId"));
+        InstitutionId institution = new InstitutionId(actor.institutionId());
+        return named(() -> transactionRunner.execute(actor.securityContext(auditRequestId.toString()), () -> {
+            Enrollment before = enrollments.lockById(institution, id).orElseThrow(ResourceNotFoundException::new);
+            Enrollment after = before.withBookletNumber(bookletNumber, now());
+            enrollments.update(institution, after);
+            Student student = studentOf(institution, before);
+            auditLogWriter.append(EnrollmentsAudit.bookletNumberChanged(actor, auditRequestId, student.studentCode(),
+                    before, after));
+            return viewWithHistory(institution, after, student, sectionOf(institution, after));
+        }));
     }
 
     public EnrollmentView get(AuthenticatedActor actor, String requestId, UUID id) {
@@ -240,7 +270,7 @@ public final class ManageEnrollments {
                 section.academicYearId(), section.academicYearName(), section.sectionId(), section.name(),
                 section.gradeId(), section.gradeName(), section.modalityName(), enrollment.enrolledOn(),
                 enrollment.status().name(), enrollment.withdrawnOn(), enrollment.withdrawalReason(),
-                enrollment.createdAt(), enrollment.updatedAt(), transfers);
+                enrollment.bookletNumber(), enrollment.createdAt(), enrollment.updatedAt(), transfers);
     }
 
     private SectionRef sectionOf(InstitutionId institution, Enrollment enrollment) {

@@ -78,6 +78,7 @@ public final class JooqEnrollmentRepository implements EnrollmentRepository {
                 .set(STUDENTS_ENROLLMENT.STATUS, enrollment.status().name())
                 .set(STUDENTS_ENROLLMENT.WITHDRAWN_ON, enrollment.withdrawnOn())
                 .set(STUDENTS_ENROLLMENT.WITHDRAWAL_REASON, enrollment.withdrawalReason())
+                .set(STUDENTS_ENROLLMENT.BOOKLET_NUMBER, enrollment.bookletNumber())
                 .set(STUDENTS_ENROLLMENT.CREATED_AT, StudentWrites.toDatabase(enrollment.createdAt()))
                 .set(STUDENTS_ENROLLMENT.UPDATED_AT, StudentWrites.toDatabase(enrollment.updatedAt()))
                 .execute());
@@ -91,6 +92,7 @@ public final class JooqEnrollmentRepository implements EnrollmentRepository {
                     .set(STUDENTS_ENROLLMENT.STATUS, enrollment.status().name())
                     .set(STUDENTS_ENROLLMENT.WITHDRAWN_ON, enrollment.withdrawnOn())
                     .set(STUDENTS_ENROLLMENT.WITHDRAWAL_REASON, enrollment.withdrawalReason())
+                    .set(STUDENTS_ENROLLMENT.BOOKLET_NUMBER, enrollment.bookletNumber())
                     .set(STUDENTS_ENROLLMENT.UPDATED_AT, StudentWrites.toDatabase(enrollment.updatedAt()))
                     .where(STUDENTS_ENROLLMENT.INSTITUTION_ID.eq(institutionId.value()))
                     .and(STUDENTS_ENROLLMENT.ID.eq(enrollment.id()))
@@ -221,7 +223,7 @@ public final class JooqEnrollmentRepository implements EnrollmentRepository {
     private static Enrollment toDomain(StudentsEnrollmentRecord row) {
         return new Enrollment(row.getId(), row.getStudentId(), row.getSectionId(), row.getAcademicYearId(),
                 row.getEnrolledOn(), EnrollmentStatus.valueOf(row.getStatus()), row.getWithdrawnOn(),
-                row.getWithdrawalReason(), StudentWrites.fromDatabase(row.getCreatedAt()),
+                row.getWithdrawalReason(), row.getBookletNumber(), StudentWrites.fromDatabase(row.getCreatedAt()),
                 StudentWrites.fromDatabase(row.getUpdatedAt()));
     }
 

@@ -205,6 +205,8 @@ public final class PermissionedEndpoints {
                 Permission.STUDENTS_UPDATE));
         endpoints.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/enrollments/{id}/exit",
                 Permission.STUDENTS_UPDATE));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.PUT, "/api/v1/enrollments/{id}/booklet-number",
+                Permission.STUDENTS_UPDATE));
         endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/guardians", Permission.GUARDIANS_READ));
         endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/guardians/{id}",
                 Permission.GUARDIANS_READ));

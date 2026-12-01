@@ -31,6 +31,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -244,7 +245,7 @@ public class EnrollmentController {
     public StudentEnrollmentResponse enroll(@Valid @RequestBody EnrollStudentRequest request) throws BindException {
         try {
             return toResponse(enrollments.enroll(RequestContext.actor(), RequestContext.requestId(),
-                    request.studentId(), request.sectionId(), request.enrolledOn()));
+                    request.studentId(), request.sectionId(), request.enrolledOn(), request.bookletNumber()));
         } catch (RequestFieldException e) {
             throw invalid(e);
         }
@@ -352,6 +353,54 @@ public class EnrollmentController {
         }
     }
 
+    @PutMapping(path = "/enrollments/{id}/booklet-number", consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    @RateLimited(policy = "admin-write")
+    @RateLimited(policy = "admin-write-account", key = RateLimitKey.ACCOUNT)
+    @Operation(operationId = "changeEnrollmentBookletNumber", tags = TAG,
+            summary = "Records the booklet number of an enrollment",
+            description = "Records the number of the paper payment booklet the student holds for this enrollment, "
+                    + "or removes it with null or blank. Informational: it changes in any status and in a closed "
+                    + "year, and the audit trail keeps the number before and after. Repeating the same body gives "
+                    + "the same enrollment. Needs the permission students:update.",
+            security = @SecurityRequirement(name = ContractSchemas.BEARER_AUTH),
+            extensions = @Extension(properties =
+                    @ExtensionProperty(name = "x-required-permission", value = "students:update")))
+    @ApiResponse(responseCode = "200", description = "The enrollment with its booklet number, with its history",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                    schema = @Schema(implementation = StudentEnrollmentResponse.class)))
+    @ApiResponse(responseCode = "400",
+            description = "The body or the identifier is not valid, or the number is longer than 30 characters or "
+                    + "outside its format (validation-failed, with the field)",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM_DETAIL_REF)))
+    @ApiResponse(responseCode = "401",
+            description = "No credential (authentication-required), or a credential that cannot be "
+                    + "accepted (token-expired, token-invalid)",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM_DETAIL_REF)))
+    @ApiResponse(responseCode = "403",
+            description = "The account does not hold students:update, or the Origin is missing or "
+                    + "not allowed (forbidden, csrf-invalid)",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM_DETAIL_REF)))
+    @ApiResponse(responseCode = "404",
+            description = "The enrollment does not exist in the institution of the token (resource-not-found)",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM_DETAIL_REF)))
+    @ApiResponse(responseCode = "429",
+            description = "Too many requests from this address or account (too-many-requests)",
+            headers = @Header(name = "Retry-After", schema = @Schema(type = "integer"),
+                    description = "Seconds to wait"),
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM_DETAIL_REF)))
+    @ApiResponse(responseCode = "500", description = "Unexpected failure (internal-error)",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM_DETAIL_REF)))
+    public StudentEnrollmentResponse changeBookletNumber(@PathVariable("id") UUID id,
+            @Valid @RequestBody ChangeBookletNumberRequest request) throws BindException {
+        try {
+            return toResponse(enrollments.changeBookletNumber(RequestContext.actor(), RequestContext.requestId(), id,
+                    request.bookletNumber()));
+        } catch (RequestFieldException e) {
+            throw invalid(e);
+        }
+    }
+
     /**
      * The same answer as a failed Bean Validation: the handler of the edge reads the field and the constraint
      * (never the value) of this binding error and lists them in {@code errors}.
@@ -368,7 +417,8 @@ public class EnrollmentController {
         return new StudentEnrollmentResponse(view.id(), view.studentId(), view.studentCode(), view.studentFirstName(),
                 view.studentLastName(), view.academicYearId(), view.academicYearName(), view.sectionId(),
                 view.sectionName(), view.gradeId(), view.gradeName(), view.modalityName(), view.enrolledOn(),
-                view.status(), view.withdrawnOn(), view.withdrawalReason(), view.createdAt(), view.updatedAt(),
+                view.status(), view.withdrawnOn(), view.withdrawalReason(), view.bookletNumber(), view.createdAt(),
+                view.updatedAt(),
                 transfers);
     }
 

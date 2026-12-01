@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
  * The enrollment of a student in a section of an academic year (docs/cortes/enrollments.md). The academic
@@ -20,13 +21,19 @@ import java.util.UUID;
  * @param withdrawnOn the day the enrollment left {@code ACTIVE}; {@code null} while it is active
  * @param withdrawalReason why; {@code null} while active, required for {@code WITHDRAWN} and {@code
  *     TRANSFERRED}, optional for {@code GRADUATED}
+ * @param bookletNumber the number of the paper payment booklet the student holds for this enrollment
+ *     (docs/cortes/enrollments-booklet-number.md); informational, {@code null} when there is none
  */
 public record Enrollment(UUID id, UUID studentId, UUID sectionId, UUID academicYearId, LocalDate enrolledOn,
-        EnrollmentStatus status, LocalDate withdrawnOn, String withdrawalReason, Instant createdAt,
-        Instant updatedAt) {
+        EnrollmentStatus status, LocalDate withdrawnOn, String withdrawalReason, String bookletNumber,
+        Instant createdAt, Instant updatedAt) {
 
     static final int MIN_REASON_LENGTH = 3;
     static final int MAX_REASON_LENGTH = 500;
+    static final int MAX_BOOKLET_NUMBER_LENGTH = 30;
+
+    /** A letter or a digit, then letters, digits, spaces, hyphens and slashes: 1 to 30 characters. */
+    private static final Pattern BOOKLET_NUMBER = Pattern.compile("[A-Za-z0-9][A-Za-z0-9 /-]{0,29}");
 
     private static final ZoneId HONDURAS = ZoneId.of("America/Tegucigalpa");
 
@@ -43,6 +50,10 @@ public record Enrollment(UUID id, UUID studentId, UUID sectionId, UUID academicY
         if (active != (withdrawnOn == null) || (active && withdrawalReason != null)
                 || (withdrawnOn != null && withdrawnOn.isBefore(enrolledOn))) {
             throw new IllegalArgumentException("the exit data of the enrollment does not match its status");
+        }
+        if (bookletNumber != null && (!BOOKLET_NUMBER.matcher(bookletNumber).matches()
+                || !bookletNumber.equals(bookletNumber.strip()))) {
+            throw new IllegalArgumentException("the booklet number of the enrollment is not in its format");
         }
     }
 
@@ -76,7 +87,7 @@ public record Enrollment(UUID id, UUID studentId, UUID sectionId, UUID academicY
         }
         requireRoom(place, activeInSection);
         return new Enrollment(id, student.id(), place.sectionId(), place.academicYearId(), enrolledOn,
-                EnrollmentStatus.ACTIVE, null, null, now, now);
+                EnrollmentStatus.ACTIVE, null, null, null, now, now);
     }
 
     /** The result of a transfer between sections: the enrollment in its new section and the history entry. */
@@ -113,7 +124,7 @@ public record Enrollment(UUID id, UUID studentId, UUID sectionId, UUID academicY
         String cleanReason = reason("reason", reason, false);
         requireRoom(target, activeInTarget);
         Enrollment moved = new Enrollment(id, studentId, target.sectionId(), academicYearId, enrolledOn, status,
-                null, null, createdAt, now);
+                null, null, bookletNumber, createdAt, now);
         return new Moved(moved, new EnrollmentTransfer(transferId, id, sectionId, target.sectionId(),
                 transferredOn, cleanReason, actorId, now));
     }
@@ -140,7 +151,30 @@ public record Enrollment(UUID id, UUID studentId, UUID sectionId, UUID academicY
         }
         String cleanReason = reason("withdrawalReason", reason, target != EnrollmentStatus.GRADUATED);
         return new Enrollment(id, studentId, sectionId, academicYearId, enrolledOn, target, on, cleanReason,
-                createdAt, now);
+                bookletNumber, createdAt, now);
+    }
+
+    /**
+     * The enrollment with {@code number} as its booklet number, stripped; blank removes it. Informational, so
+     * it changes in any status and in a closed year (docs/cortes/enrollments-booklet-number.md).
+     *
+     * @throws InvalidEnrollmentException on field {@code bookletNumber}: {@code size} when longer than 30
+     *     characters, {@code pattern} when a character is outside the format
+     */
+    public Enrollment withBookletNumber(String number, Instant now) {
+        String stripped = number == null ? "" : number.strip();
+        String clean = null;
+        if (!stripped.isEmpty()) {
+            if (stripped.length() > MAX_BOOKLET_NUMBER_LENGTH) {
+                throw new InvalidEnrollmentException("bookletNumber", "size");
+            }
+            if (!BOOKLET_NUMBER.matcher(stripped).matches()) {
+                throw new InvalidEnrollmentException("bookletNumber", "pattern");
+            }
+            clean = stripped;
+        }
+        return new Enrollment(id, studentId, sectionId, academicYearId, enrolledOn, status, withdrawnOn,
+                withdrawalReason, clean, createdAt, now);
     }
 
     private void requireActive() {

@@ -771,6 +771,17 @@
         "required" : [ "amount", "currency" ],
         "type" : "object"
       },
+      "ChangeBookletNumberRequest" : {
+        "properties" : {
+          "bookletNumber" : {
+            "description" : "Stripped: 1 to 30 characters, a letter or a digit first, then letters, digits, spaces, hyphens and slashes; null or blank removes the number",
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "ChargePlanDetailResponse" : {
         "properties" : {
           "academicYearId" : {
@@ -1867,6 +1878,12 @@
       },
       "EnrollStudentRequest" : {
         "properties" : {
+          "bookletNumber" : {
+            "description" : "The number of the paper payment booklet; optional. Stripped: 1 to 30 characters, a letter or a digit first, then letters, digits, spaces, hyphens and slashes; blank is none",
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
           "enrolledOn" : {
             "description" : "Inside the academic year of the section (both ends included) and not in the future",
             "format" : "date",
@@ -4326,6 +4343,10 @@
           },
           "academicYearName" : {
             "type" : "string"
+          },
+          "bookletNumber" : {
+            "description" : "The number of the paper payment booklet; null when none",
+            "type" : [ "string", "null" ]
           },
           "createdAt" : {
             "format" : "date-time",
@@ -10389,6 +10410,118 @@
         "summary" : "Reads an enrollment",
         "tags" : [ "enrollments" ],
         "x-required-permission" : "students:read"
+      }
+    },
+    "/api/v1/enrollments/{id}/booklet-number" : {
+      "put" : {
+        "description" : "Records the number of the paper payment booklet the student holds for this enrollment, or removes it with null or blank. Informational: it changes in any status and in a closed year, and the audit trail keeps the number before and after. Repeating the same body gives the same enrollment. Needs the permission students:update.",
+        "operationId" : "changeEnrollmentBookletNumber",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeBookletNumberRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StudentEnrollmentResponse"
+                }
+              }
+            },
+            "description" : "The enrollment with its booklet number, with its history"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The body or the identifier is not valid, or the number is longer than 30 characters or outside its format (validation-failed, with the field)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No credential (authentication-required), or a credential that cannot be accepted (token-expired, token-invalid)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The account does not hold students:update, or the Origin is missing or not allowed (forbidden, csrf-invalid)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The enrollment does not exist in the institution of the token (resource-not-found)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many requests from this address or account (too-many-requests)",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "Seconds to wait",
+                "schema" : {
+                  "type" : "integer"
+                },
+                "style" : "simple"
+              }
+            }
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unexpected failure (internal-error)"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Records the booklet number of an enrollment",
+        "tags" : [ "enrollments" ],
+        "x-required-permission" : "students:update"
       }
     },
     "/api/v1/enrollments/{id}/exit" : {

@@ -390,11 +390,11 @@ class EnrollmentTest {
         UUID id = UUID.randomUUID();
         LocalDate on = LocalDate.of(2026, 2, 1);
 
-        assertThatThrownBy(() -> new Enrollment(id, id, id, id, on, EnrollmentStatus.WITHDRAWN, null, "Motivo", NOW,
+        assertThatThrownBy(() -> new Enrollment(id, id, id, id, on, EnrollmentStatus.WITHDRAWN, null, "Motivo", null, NOW,
                 NOW)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new Enrollment(id, id, id, id, on, EnrollmentStatus.ACTIVE, on, null, NOW, NOW))
+        assertThatThrownBy(() -> new Enrollment(id, id, id, id, on, EnrollmentStatus.ACTIVE, on, null, null, NOW, NOW))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new Enrollment(id, id, id, id, on, EnrollmentStatus.ACTIVE, null, "Motivo", NOW,
+        assertThatThrownBy(() -> new Enrollment(id, id, id, id, on, EnrollmentStatus.ACTIVE, null, "Motivo", null, NOW,
                 NOW)).isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -409,5 +409,78 @@ class EnrollmentTest {
         Enrollment withdrawn = active().exit(EnrollmentStatus.WITHDRAWN, TODAY, "Motivo privado", place, TODAY, NOW);
 
         assertThat(withdrawn.toString()).doesNotContain("Motivo privado").contains(withdrawn.id().toString());
+    }
+
+    // --- Booklet number (docs/cortes/enrollments-booklet-number.md) ---
+
+    private static final Instant LATER = NOW.plusSeconds(60);
+
+    @Test
+    void aNewEnrollmentHasNoBookletNumberAndOneIsRecordedStrippedWithItsTime() {
+        Enrollment enrollment = active();
+
+        Enrollment numbered = enrollment.withBookletNumber("  T-2026/0457 ", LATER);
+
+        assertThat(enrollment.bookletNumber()).isNull();
+        assertThat(numbered.bookletNumber()).isEqualTo("T-2026/0457");
+        assertThat(numbered.updatedAt()).isEqualTo(LATER);
+        assertThat(numbered.createdAt()).isEqualTo(enrollment.createdAt());
+        assertThat(numbered).usingRecursiveComparison().ignoringFields("bookletNumber", "updatedAt")
+                .isEqualTo(enrollment);
+    }
+
+    @Test
+    void nullEmptyAndBlankRemoveTheBookletNumber() {
+        Enrollment numbered = active().withBookletNumber("0457", NOW);
+
+        for (String none : new String[] {null, "", "   "}) {
+            assertThat(numbered.withBookletNumber(none, LATER).bookletNumber()).isNull();
+        }
+    }
+
+    @Test
+    void thirtyCharactersAreAcceptedAndThirtyOneAreRefusedAsSize() {
+        String thirty = "A".repeat(30);
+
+        assertThat(active().withBookletNumber(thirty, NOW).bookletNumber()).isEqualTo(thirty);
+        InvalidEnrollmentException tooLong = invalid(null, () -> active().withBookletNumber("A".repeat(31), NOW));
+        assertThat(tooLong.field()).isEqualTo("bookletNumber");
+        assertThat(tooLong.reason()).isEqualTo("size");
+    }
+
+    @Test
+    void aCharacterOutsideTheFormatIsRefusedAsPattern() {
+        for (String value : new String[] {"Número1", "#457", "-457", "/457", "45#7", "T-2026" + "\n" + "0457", "45_7"}) {
+            InvalidEnrollmentException e = invalid(null, () -> active().withBookletNumber(value, NOW));
+            assertThat(e.field()).as(value).isEqualTo("bookletNumber");
+            assertThat(e.reason()).as(value).isEqualTo("pattern");
+        }
+    }
+
+    @Test
+    void theBookletNumberChangesInAnyStatusAndInAClosedYearAndSurvivesTransitions() {
+        Enrollment numbered = active().withBookletNumber("0457", NOW);
+        Enrollment withdrawn = numbered.exit(EnrollmentStatus.WITHDRAWN, TODAY, "Motivo", place, TODAY, NOW);
+        SectionPlace other = place(UUID.randomUUID(), yearId, true, false, 30);
+        Enrollment moved = numbered.transferTo(UUID.randomUUID(), UUID.randomUUID(), place, other, 0, TODAY, null,
+                TODAY, NOW).enrollment();
+
+        assertThat(withdrawn.bookletNumber()).isEqualTo("0457");
+        assertThat(moved.bookletNumber()).isEqualTo("0457");
+        assertThat(withdrawn.withBookletNumber("0458", LATER).bookletNumber()).isEqualTo("0458");
+        assertThat(withdrawn.withBookletNumber("0458", LATER).status()).isEqualTo(EnrollmentStatus.WITHDRAWN);
+    }
+
+    @Test
+    void theRecordRefusesABookletNumberOutsideTheFormatOrNotStripped() {
+        UUID id = UUID.randomUUID();
+        LocalDate on = LocalDate.of(2026, 2, 1);
+
+        assertThat(new Enrollment(id, id, id, id, on, EnrollmentStatus.ACTIVE, null, null, "A /-9", NOW, NOW)
+                .bookletNumber()).isEqualTo("A /-9");
+        for (String bad : new String[] {" 0457", "0457 ", "", "#1", "A".repeat(31)}) {
+            assertThatThrownBy(() -> new Enrollment(id, id, id, id, on, EnrollmentStatus.ACTIVE, null, null, bad, NOW,
+                    NOW)).as(bad).isInstanceOf(IllegalArgumentException.class);
+        }
     }
 }

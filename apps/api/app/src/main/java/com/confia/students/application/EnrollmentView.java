@@ -14,7 +14,7 @@ import java.util.UUID;
 public record EnrollmentView(UUID id, UUID studentId, String studentCode, String studentFirstName,
         String studentLastName, UUID academicYearId, String academicYearName, UUID sectionId, String sectionName,
         UUID gradeId, String gradeName, String modalityName, LocalDate enrolledOn, String status,
-        LocalDate withdrawnOn, String withdrawalReason, Instant createdAt, Instant updatedAt,
+        LocalDate withdrawnOn, String withdrawalReason, String bookletNumber, Instant createdAt, Instant updatedAt,
         List<TransferView> transfers) {
 
     /** Personal data of a minor never reaches a log through this method. */
