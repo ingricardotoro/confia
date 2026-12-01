@@ -27,7 +27,7 @@ con un motivo escrito, y que otra persona lo apruebe o lo rechace antes de que t
   tasa vigente para el periodo; si cambió respecto de lo que se mostró al solicitar, 409 `manual-charge-terms-changed`.
 - **Vence a las 72 horas** (`docs/03-seguridad.md` §5.3). Se deriva al leer, sin tarea en segundo plano: una solicitud pendiente
   con más de 72 horas se muestra `EXPIRED` y aprobarla responde 409 `approval-expired`. Sin notificación en este corte.
-- **Idempotencia** (regla 6). Solicitar y aprobar exigen `Idempotency-Key`; misma clave y mismo cuerpo devuelven el mismo
+- **Idempotencia** (regla 6). Solicitar, aprobar y rechazar exigen `Idempotency-Key`; misma clave y mismo cuerpo devuelven el mismo
   resultado; otro cuerpo u otro actor, 422 `idempotency-payload-mismatch`.
 - **Auditoría** (regla 14): `charges.manual_charge.requested`, `.approved`, `.rejected`. La bitácora guarda el hash SHA-256 del
   motivo, no el texto; el texto vive solo en la solicitud y en la decisión. El libro recibe una frase fija.
@@ -72,3 +72,40 @@ el estado de cuenta suma L 500.00 más impuesto, el libro cuadra y la bitácora 
 - Solicitan y aprueban Administrador o Super Administrador (`charges:create` / `charges:approve`), siempre persona distinta.
 - Las solicitudes pendientes vencen a las 72 horas, sin aviso.
 - Se captura concepto, mes, monto base y vencimiento; el impuesto lo aplica el servidor con la tasa vigente del concepto.
+
+## Lo que se construyó (backend y contrato, PR 4a)
+
+- **Migración V44.** `charges_manual_charge_request` y `charges_manual_charge_decision`, ambas de solo inserción (sin `UPDATE`,
+  `DELETE` ni `TRUNCATE` para nadie, ni siquiera el dueño), con RLS forzada por institución. El estado nunca se guarda: se deriva de
+  la decisión y del reloj. Disparadores de la base: quien solicita es la cuenta de la sesión y el estudiante tiene matrícula
+  (`student-not-enrolled`); quien decide es la cuenta de la sesión y no es quien solicitó (`self_chk`); la decisión llega dentro de las
+  72 horas de la solicitud y no antes; una aprobación nombra el cargo `MANUAL` que la solicitud pidió (mismo estudiante, concepto,
+  mes, vencimiento e importes, creado por el aprobador); una decisión por solicitud y una clave por decisión. Además, un cargo
+  `MANUAL` que ninguna aprobación nombra al terminar la transacción no se confirma (disparador diferido), de modo que no existe un cargo
+  manual sin segunda persona aunque falle la aplicación.
+- **«Estudiante con matrícula».** Ningún puerto de `students` dice si un estudiante tiene matrícula, y `charges` no puede leer sus
+  tablas; la regla vive en el disparador de la solicitud y el adaptador traduce su violación (`23514` con la restricción
+  `charges_manual_charge_request_enrolled_chk`) a `409 student-not-enrolled`. Un estudiante inactivo responde `409 inactive-reference`.
+- **Fecha del asiento.** El asiento `CHARGE` de un cargo manual se fecha el primer día del mes del cargo, como el del devengo
+  automático; el estado de cuenta de ese mes lo incluye aunque se apruebe después. La forma del asiento (cuenta por cobrar, ingreso de
+  la categoría, impuesto por pagar) es la misma que la del devengo: ambos usan `ChargePostings`.
+- **Impuesto.** El mismo cálculo del motor de devengo (`ChargeTax.taxable`, redondeo único `HALF_UP`) sobre la base, con la tasa vigente
+  el primer día del mes, sin descuento. Si la tasa del concepto no se puede aplicar al solicitar: `409 manual-charge-tax-unavailable`;
+  al aprobar, una tasa distinta, inactiva o fuera de vigencia, o un cambio de categoría del concepto, es `409
+  manual-charge-terms-changed`; un concepto desactivado es `409 inactive-reference`. Un mapa de cuentas que no puede contabilizar el
+  cargo es `409 posting-accounts-incomplete` (se comprueba al solicitar y otra vez al aprobar).
+- **Orden de las reglas al decidir:** primero la segunda persona (403), luego «ya decidida» (409), luego «vencida» (409): quien
+  solicitó nunca aprende el estado de su propia solicitud. Un vencimiento exacto de 72 horas todavía se puede decidir; pasado un
+  milisegundo, no.
+- **Concurrencia.** Aprobar bloquea la subcuenta del estudiante `FOR UPDATE` antes de releer la decisión (orden de ADR-0010);
+  aprobar y rechazar a la vez se resuelven en la base por la unicidad de la decisión por solicitud: gana una, la otra se revierte
+  entera y responde `409 manual-charge-already-decided`. Rechazar no toma ningún bloqueo (no toca el libro).
+- **Auditoría.** `charges.manual_charge.requested|approved|rejected`; el `reason` de la entrada es el SHA-256 del motivo y solo se
+  guarda su longitud; la aprobación registra al aprobador como `approver_id`. Las lecturas (bandeja y detalle) no se auditan.
+  `LedgerPostingApi.postCharge` no recibe motivo, así que no hay «frase fija» en el libro para un cargo (solo la hay en una reversa).
+- **Contrato.** Cinco operaciones nuevas bajo `/api/v1/charges/manual-charge-requests` (`requestManualCharge`,
+  `listManualChargeRequests`, `getManualChargeRequest`, `approveManualChargeRequest`, `rejectManualChargeRequest`). La respuesta
+  añade `studentCode`, `conceptCode`, `conceptName`, `taxRatePercent`, `expiresAt` y `decision` (con `chargeId` en una aprobación).
+  Códigos nuevos de Problem Details: `approval-expired`, `manual-charge-already-decided`, `manual-charge-terms-changed`,
+  `manual-charge-tax-unavailable` y `student-not-enrolled` (todos 409); `self-approval-forbidden` y `posting-accounts-incomplete` ya
+  existían. El frontend debe añadirlos a sus claves de error.

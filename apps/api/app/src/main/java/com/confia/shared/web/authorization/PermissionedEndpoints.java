@@ -49,7 +49,9 @@ public final class PermissionedEndpoints {
      * charges of a student and the three reads of the integrity runs need {@code charges:read}, and the void of a charge
      * {@code charges:void}, and the seven routes of the payments of F4 cut 2: the registration needs {@code payments:create}, the list
      * and the detail {@code payments:read}, the confirmation and the rejection of a transfer {@code payments:approve}, and the map of
-     * the cash and bank accounts {@code ledger:read} to read and {@code ledger:create} to set.
+     * the cash and bank accounts {@code ledger:read} to read and {@code ledger:create} to set, and the five routes of the manual charges
+     * of F3 cut 4a: the request needs {@code charges:create}, the list and the detail {@code charges:read}, and the approval and the
+     * rejection {@code charges:approve}.
      * A route of a later
      * change is added here, in the same commit as its controller.
      */
@@ -122,6 +124,16 @@ public final class PermissionedEndpoints {
                 Permission.CHARGES_READ));
         endpoints.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/charges/{chargeId}/void",
                 Permission.CHARGES_VOID));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/charges/manual-charge-requests",
+                Permission.CHARGES_CREATE));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/charges/manual-charge-requests",
+                Permission.CHARGES_READ));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/charges/manual-charge-requests/{id}",
+                Permission.CHARGES_READ));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/charges/manual-charge-requests/{id}/approve",
+                Permission.CHARGES_APPROVE));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/charges/manual-charge-requests/{id}/reject",
+                Permission.CHARGES_APPROVE));
         endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/charges/integrity-runs",
                 Permission.CHARGES_READ));
         endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/charges/integrity-runs/latest",

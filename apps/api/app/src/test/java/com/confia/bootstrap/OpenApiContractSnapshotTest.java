@@ -237,7 +237,9 @@ class OpenApiContractSnapshotTest {
                 "/api/v1/charges/plans/{planId}/simulation",
                 "/api/v1/charges/accrual-runs", "/api/v1/charges/accrual-runs/{runId}",
                 "/api/v1/charges/students/{studentId}/statement", "/api/v1/charges/students/{studentId}/charges",
-                "/api/v1/charges/{chargeId}/void", "/api/v1/charges/integrity-runs",
+                "/api/v1/charges/{chargeId}/void", "/api/v1/charges/manual-charge-requests",
+                "/api/v1/charges/manual-charge-requests/{id}", "/api/v1/charges/manual-charge-requests/{id}/approve",
+                "/api/v1/charges/manual-charge-requests/{id}/reject", "/api/v1/charges/integrity-runs",
                 "/api/v1/charges/integrity-runs/latest", "/api/v1/charges/integrity-runs/{runId}",
                 "/api/v1/charges/posting-accounts",
                 "/api/v1/cashbox/sessions", "/api/v1/cashbox/sessions/current", "/api/v1/cashbox/sessions/{sessionId}",
@@ -441,7 +443,7 @@ class OpenApiContractSnapshotTest {
             }
         }
 
-        assertThat(operations).isEqualTo(127);
+        assertThat(operations).isEqualTo(132);
         List<String> expected = new ArrayList<>(List.of("get " + ROLES_PATH,
                 "get /api/v1/catalog/payment-concepts", "post /api/v1/catalog/payment-concepts",
                 "put /api/v1/catalog/payment-concepts/{id}", "get /api/v1/catalog/price-lists",
@@ -457,6 +459,9 @@ class OpenApiContractSnapshotTest {
                 "post /api/v1/charges/plans/{id}/accrual-runs", "get /api/v1/charges/accrual-runs",
                 "get /api/v1/charges/accrual-runs/{runId}", "get /api/v1/charges/students/{studentId}/statement",
                 "get /api/v1/charges/students/{studentId}/charges", "post /api/v1/charges/{chargeId}/void",
+                "post /api/v1/charges/manual-charge-requests", "get /api/v1/charges/manual-charge-requests",
+                "get /api/v1/charges/manual-charge-requests/{id}", "post /api/v1/charges/manual-charge-requests/{id}/approve",
+                "post /api/v1/charges/manual-charge-requests/{id}/reject",
                 "get /api/v1/charges/integrity-runs", "get /api/v1/charges/integrity-runs/latest",
                 "get /api/v1/charges/integrity-runs/{runId}", "get /api/v1/charges/posting-accounts",
                 "put /api/v1/charges/posting-accounts", "post /api/v1/cashbox/sessions", "get /api/v1/cashbox/sessions/current",
