@@ -11,9 +11,12 @@ import { useDebouncedSearch } from "../../shared/resource-screen/use-debounced-s
 import { useListState } from "../../shared/resource-screen/use-list-state.ts";
 import { useStudentSearch } from "../../shared/student-lookups/use-student-search.ts";
 import type { StatementStudentSearchState } from "../../shared/student-lookups/components/StatementStudentPicker.tsx";
-import { StudentChargesView, type StudentChargesState } from "./components/StudentChargesView.tsx";
+import { ManualChargeRequestedDialog } from "./components/ManualChargeRequestedDialog.tsx";
+import { MANUAL_CHARGE_OPENER_ID, StudentChargesView, type StudentChargesState } from "./components/StudentChargesView.tsx";
+import { manualChargePath } from "./charges-paths.ts";
+import { ManualChargeRequestContainer } from "./ManualChargeRequestContainer.tsx";
 import type { StudentChargesSearch } from "./charges-search.ts";
-import type { StudentCharge } from "./charges-types.ts";
+import type { ManualCharge, StudentCharge } from "./charges-types.ts";
 import { periodProblemOf } from "./statement-model.ts";
 import { useStudentChargeList } from "./use-student-charge-queries.ts";
 import { VoidChargeContainer } from "./VoidChargeContainer.tsx";
@@ -28,6 +31,13 @@ interface NamedStudent {
   readonly id: string;
   readonly label: string;
 }
+
+/** After a dialog that did not come from a button of its own, the focus goes back to the action that opened the flow (once the dialog has let go of it). */
+const returnFocus = () => {
+  window.setTimeout(() => {
+    document.getElementById(MANUAL_CHARGE_OPENER_ID)?.focus();
+  }, 50);
+};
 
 const NO_FILTERS = { status: undefined, periodFrom: undefined, periodTo: undefined, sort: undefined } as const;
 
@@ -46,6 +56,9 @@ export function StudentChargesContainer({ search, onSearchChange }: StudentCharg
   const [named, setNamed] = useState<NamedStudent>();
   const [target, setTarget] = useState<StudentCharge>();
   const [notice, setNotice] = useState<ResourceNotice>();
+  /** The request of a manual charge: the form is open, or the server accepted it and its answer is on screen. */
+  const [requesting, setRequesting] = useState(false);
+  const [requested, setRequested] = useState<ManualCharge>();
 
   const periodProblem = periodProblemOf(search.periodFrom, search.periodTo);
   const { studentId, ...listSearch } = search;
@@ -142,6 +155,14 @@ export function StudentChargesContainer({ search, onSearchChange }: StudentCharg
         table={state.table}
         pagination={state.pagination}
         notice={notice}
+        onRequestManualCharge={
+          can("charges:create") && studentId !== undefined
+            ? () => {
+                setNotice(undefined);
+                setRequesting(true);
+              }
+            : undefined
+        }
         onVoid={
           can("charges:void")
             ? (row) => {
@@ -151,6 +172,33 @@ export function StudentChargesContainer({ search, onSearchChange }: StudentCharg
             : undefined
         }
       />
+      {requesting && studentId !== undefined ? (
+        <ManualChargeRequestContainer
+          studentId={studentId}
+          studentLabel={named?.id === studentId ? named.label : t("charges.studentCharges.studentUnnamed")}
+          onClose={() => {
+            setRequesting(false);
+            returnFocus();
+          }}
+          onRequested={(request) => {
+            setRequesting(false);
+            setRequested(request);
+          }}
+        />
+      ) : null}
+      {requested === undefined ? null : (
+        <ManualChargeRequestedDialog
+          request={requested}
+          onView={() => {
+            setRequested(undefined);
+            void navigate({ to: manualChargePath(requested.id) });
+          }}
+          onClose={() => {
+            setRequested(undefined);
+            returnFocus();
+          }}
+        />
+      )}
       {target === undefined ? null : (
         <VoidChargeContainer
           // A new dialog for each charge, so nothing typed for one is shown for another.

@@ -65,6 +65,7 @@ describe("the seven journeys of access", () => {
       "charges-accrual-preview.e2e.ts",
       "charges-accrual-run.e2e.ts",
       "charges-accrual-states.e2e.ts",
+      "charges-manual-charges.e2e.ts",
       "charges-plans-crud.e2e.ts",
       "charges-plans-keyboard.e2e.ts",
       "charges-plans-lists.e2e.ts",
