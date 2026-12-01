@@ -210,7 +210,7 @@ final class AccrualEngine {
         return pending == null ? issued : issued.add(pending);
     }
 
-    private static TaxRateInfo toInfo(PricingDirectory.TaxRateTerms terms) {
+    static TaxRateInfo toInfo(PricingDirectory.TaxRateTerms terms) {
         return new TaxRateInfo(terms.taxRateId(), terms.active(), terms.validities().stream()
                 .map(v -> new TaxRateInfo.Validity(v.periodId(), v.percent(), v.validFrom(), v.validTo())).toList());
     }

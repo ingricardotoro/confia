@@ -15,7 +15,6 @@ import com.confia.charges.domain.RunStatus;
 import com.confia.charges.domain.StudentPlacement;
 import com.confia.kernel.CurrencyCode;
 import com.confia.kernel.InstitutionId;
-import com.confia.kernel.Money;
 import com.confia.ledger.application.api.LedgerAccountDirectory;
 import com.confia.ledger.application.api.LedgerPostingApi;
 import com.confia.organization.application.directory.PlacementDirectory;
@@ -61,7 +60,6 @@ import java.util.UUID;
  */
 public final class ExecuteAccrualRun {
 
-    private static final String SOURCE_MODULE = "charges";
     private static final String SYSTEM = "system";
 
     private final TransactionRunner transactionRunner;
@@ -301,36 +299,10 @@ public final class ExecuteAccrualRun {
         runItems.insertAll(institution, runId, items);
     }
 
-    /**
-     * The ledger transaction of a charge, in one transaction: debit the receivable of the student for the total (the net base
-     * plus the tax), credit the revenue of the category for the GROSS base, debit the benefits account for the benefit and, when
-     * there is tax, credit the tax payable. It balances because the total is the base minus the benefit plus the tax, so the
-     * debits (total plus benefit) are the credits (base plus tax). Nothing is posted to the receivable when the benefit takes the
-     * whole base, because the ledger refuses an entry of zero.
-     */
+    /** The ledger transaction of an automatic charge: the shape every charge has ({@link ChargePostings}), dated at its period. */
     private LedgerPostingApi.ChargePosting postingOf(PostingAccountMap map, ComputedCharge charge, UUID chargeId) {
-        Money base = charge.amounts().base();
-        Money tax = charge.amounts().tax();
-        Money benefit = charge.amounts().discount();
-        UUID receivable = map.receivable().orElseThrow(() -> new IllegalStateException("no receivable account"));
-        UUID revenue = map.revenueFor(charge.conceptCategory())
-                .orElseThrow(() -> new IllegalStateException("no revenue account for the category"));
-        List<LedgerPostingApi.Line> lines = new ArrayList<>();
-        if (charge.amounts().total().isPositive()) {
-            lines.add(new LedgerPostingApi.Line(receivable, charge.studentId(), LedgerPostingApi.Side.DEBIT,
-                    charge.amounts().total()));
-        }
-        lines.add(new LedgerPostingApi.Line(revenue, null, LedgerPostingApi.Side.CREDIT, base));
-        if (benefit.isPositive()) {
-            UUID benefits = map.benefits().orElseThrow(() -> new IllegalStateException("no benefits account"));
-            lines.add(new LedgerPostingApi.Line(benefits, null, LedgerPostingApi.Side.DEBIT, benefit));
-        }
-        if (tax.isPositive()) {
-            UUID taxPayable = map.taxPayable().orElseThrow(() -> new IllegalStateException("no tax payable account"));
-            lines.add(new LedgerPostingApi.Line(taxPayable, null, LedgerPostingApi.Side.CREDIT, tax));
-        }
-        return new LedgerPostingApi.ChargePosting(charge.period().start(), SOURCE_MODULE, chargeId,
-                "charges:accrual:" + chargeId, lines);
+        return ChargePostings.of(map, charge.studentId(), charge.conceptCategory(), charge.amounts(),
+                charge.period().start(), chargeId, "charges:accrual:" + chargeId);
     }
 
     private static RunItem toItem(AccrualEngine.Line line, UUID chargeId) {
