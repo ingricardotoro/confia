@@ -1,6 +1,6 @@
 import { Alert, Button } from "@confia/ui";
 import { useAdminText } from "../../../i18n/use-admin-text.ts";
-import { FieldGrid, TextField } from "../../../shared/resource-screen/components/fields.tsx";
+import { FieldGrid, FullRow, TextField } from "../../../shared/resource-screen/components/fields.tsx";
 import { ResourceFormDialog, type ResourceFormView } from "../../../shared/resource-screen/components/ResourceFormDialog.tsx";
 import { ENROLL_CONTROL_IDS, type EnrollField, type EnrollValues } from "../enrollment-forms.ts";
 import type { OptionGroup } from "../enrollment-model.ts";
@@ -27,6 +27,7 @@ export interface EnrollFormProps {
 /**
  * The form to enroll a student, in a dialog: find the student, choose a section of the year in progress (grouped by
  * modality and grade) and the day of enrollment, which starts on today. The year is the section's, so it is not asked.
+ * The number of the paper payment booklet is optional and informational.
  * The submit button is never disabled for being incomplete: it names what is missing.
  */
 export function EnrollForm({ values, fieldErrors, picker, sectionsState, sectionGroups, onRetrySections, form, onChange, onBlur, onClose }: EnrollFormProps) {
@@ -82,6 +83,21 @@ export function EnrollForm({ values, fieldErrors, picker, sectionsState, section
           onBlur("enrolledOn");
         }}
       />
+      <FullRow>
+        <TextField
+          label={t("enrollments.enroll.bookletNumber")}
+          controlId={ENROLL_CONTROL_IDS.bookletNumber}
+          description={t("enrollments.enroll.bookletHelp")}
+          value={values.bookletNumber}
+          error={fieldErrors.bookletNumber}
+          onChange={(value) => {
+            onChange("bookletNumber", value);
+          }}
+          onBlur={() => {
+            onBlur("bookletNumber");
+          }}
+        />
+      </FullRow>
       </FieldGrid>
     </ResourceFormDialog>
   );

@@ -53,6 +53,27 @@ describe("EnrollmentDetail", () => {
     expect(onRetry).toHaveBeenCalledOnce();
   });
 
+  it("AW57: shows the booklet number, or says the enrollment has none", () => {
+    const { rerender } = renderWithAdminI18n(<EnrollmentDetail {...props({ state: { kind: "ready", row: studentEnrollment({ bookletNumber: "T-2026/0457" }) } })} />);
+    expect(screen.getByText("Número de talonario")).toBeInTheDocument();
+    expect(screen.getByText("T-2026/0457")).toBeInTheDocument();
+
+    rerender(<EnrollmentDetail {...props({ state: { kind: "ready", row: studentEnrollment({ bookletNumber: null }) } })} />);
+    expect(screen.getByText("Sin talonario")).toBeInTheDocument();
+  });
+
+  it("AW57: offers the change of the booklet number only when the action is given, and hands it the row", async () => {
+    const user = userEvent.setup();
+    const onChangeBooklet = vi.fn();
+    const row = studentEnrollment({ bookletNumber: "1" });
+    const { rerender } = renderWithAdminI18n(<EnrollmentDetail {...props()} />);
+    expect(screen.queryByRole("button", { name: "Cambiar talonario" })).not.toBeInTheDocument();
+
+    rerender(<EnrollmentDetail {...props({ state: { kind: "ready", row }, onChangeBooklet })} />);
+    await user.click(screen.getByRole("button", { name: "Cambiar talonario" }));
+    expect(onChangeBooklet).toHaveBeenCalledWith(row);
+  });
+
   it("AW57: closes with the button of the footer", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();

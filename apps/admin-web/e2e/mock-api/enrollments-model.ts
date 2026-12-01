@@ -1,4 +1,4 @@
-import { EnrollStudentRequest, ExitEnrollmentRequest, TransferEnrollmentRequest } from "@confia/contracts/admin";
+import { ChangeBookletNumberRequest, EnrollStudentRequest, ExitEnrollmentRequest, TransferEnrollmentRequest } from "@confia/contracts/admin";
 import {
   enrollmentPage,
   enrollmentRecord,
@@ -29,7 +29,9 @@ const MIN_REASON = 3;
 const MAX_REASON = 500;
 const SORT_FIELDS = ["enrolledOn", "studentLastName", "status"] as const;
 const STATUSES = ["ACTIVE", "WITHDRAWN", "TRANSFERRED", "GRADUATED"] as const;
-const ENROLL_MEMBERS = ["studentId", "sectionId", "enrolledOn"];
+const ENROLL_MEMBERS = ["studentId", "sectionId", "enrolledOn", "bookletNumber"];
+const BOOKLET_MEMBERS = ["bookletNumber"];
+const BOOKLET_FORMAT = /^[A-Za-z0-9][A-Za-z0-9 /-]{0,29}$/;
 const TRANSFER_MEMBERS = ["toSectionId", "transferredOn", "reason"];
 const EXIT_MEMBERS = ["status", "withdrawnOn", "withdrawalReason"];
 const collator = new Intl.Collator("es");
@@ -111,6 +113,7 @@ export function createEnrollmentsModel(
       status: row.status,
       withdrawnOn: row.withdrawnOn,
       withdrawalReason: row.withdrawalReason,
+      bookletNumber: row.bookletNumber,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
       ...(withTransfers
@@ -184,11 +187,33 @@ export function createEnrollmentsModel(
   };
   const outOfRange = (field: string): ModelResponse => invalid([{ field, reason: "enrollment-date-out-of-range" }]);
 
+  /** The booklet number as the server takes it: stripped, blank is none, else 1 to 30 characters of the allowed shape. */
+  function bookletOf(raw: string | null | undefined): { value: string | null; problem?: ModelResponse } {
+    const text = raw?.trim() ?? "";
+    if (text === "") return { value: null };
+    if (text.length > 30) return { value: null, problem: invalid([{ field: "bookletNumber", reason: "size" }]) };
+    if (!BOOKLET_FORMAT.test(text)) return { value: null, problem: invalid([{ field: "bookletNumber", reason: "pattern" }]) };
+    return { value: text };
+  }
+
+  function changeBooklet(id: string, body: unknown): ModelResponse {
+    if (options.writes === "forbidden") return failure("forbidden", 403);
+    const row = data.find((item) => item.id === id);
+    if (row === undefined) return failure("resource-not-found", 404);
+    const bad = badBody(ChangeBookletNumberRequest, BOOKLET_MEMBERS, body);
+    if (bad !== undefined) return bad;
+    const booklet = bookletOf((body as { bookletNumber?: string | null }).bookletNumber);
+    if (booklet.problem !== undefined) return booklet.problem;
+    row.bookletNumber = booklet.value;
+    row.updatedAt = now().toISOString();
+    return wrap(enrollmentRecord(present(row, true)));
+  }
+
   function enroll(body: unknown): ModelResponse {
     if (options.writes === "forbidden") return failure("forbidden", 403);
     const bad = badBody(EnrollStudentRequest, ENROLL_MEMBERS, body);
     if (bad !== undefined) return bad;
-    const values = body as { studentId: string; sectionId: string; enrolledOn: string };
+    const values = body as { studentId: string; sectionId: string; enrolledOn: string; bookletNumber?: string | null };
     const student = studentOf(values.studentId);
     const section = sectionOf(values.sectionId);
     if (student === undefined || section === undefined) return failure("resource-not-found", 404);
@@ -203,6 +228,9 @@ export function createEnrollmentsModel(
     if (data.some((row) => row.studentId === student.id && row.status === "ACTIVE" && sameYear(row))) return failure("duplicate-active-enrollment", 409);
     if (section.capacity !== null && activeIn(section.id) >= section.capacity) return failure("section-full", 409);
 
+    const booklet = bookletOf(values.bookletNumber);
+    if (booklet.problem !== undefined) return booklet.problem;
+
     counter += 1;
     const stamp = now().toISOString();
     const row: EnrollmentRow = {
@@ -213,6 +241,7 @@ export function createEnrollmentsModel(
       status: "ACTIVE",
       withdrawnOn: null,
       withdrawalReason: null,
+      bookletNumber: booklet.value,
       createdAt: stamp,
       updatedAt: stamp,
       transfers: [],
@@ -284,7 +313,7 @@ export function createEnrollmentsModel(
   return {
     rows: () => data,
     handle({ method, path, query, body }) {
-      const match = /^\/api\/v1\/enrollments(?:\/([^/]+)(?:\/(transfer|exit))?)?$/.exec(path);
+      const match = /^\/api\/v1\/enrollments(?:\/([^/]+)(?:\/(transfer|exit|booklet-number))?)?$/.exec(path);
       if (match === null) return undefined;
       const [, id, action] = match;
       if (id === undefined && method === "GET") return list(query);
@@ -295,6 +324,7 @@ export function createEnrollmentsModel(
       }
       if (id !== undefined && action === "transfer" && method === "POST") return transfer(id, body);
       if (id !== undefined && action === "exit" && method === "POST") return exit(id, body);
+      if (id !== undefined && action === "booklet-number" && method === "PUT") return changeBooklet(id, body);
       return undefined;
     },
   };

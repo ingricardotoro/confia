@@ -824,3 +824,142 @@ describe("registering an exit", () => {
     expect(document.body.innerHTML).not.toContain(REASON);
   });
 });
+
+describe("the booklet number", () => {
+  const BOOKLET = "T-2026/0457";
+  const puts = () => requests().filter((sent) => sent.method === "PUT");
+
+  async function openBookletDialog(user: ReturnType<typeof userEvent.setup>, enrollment = ANA) {
+    route("get", `${ENROLLMENTS}/${enrollment.id}`, enrollmentRecord({ ...enrollment, transfers: [] }));
+    await user.click(screen.getByRole("button", { name: /^Ver detalle de la matrícula de/ }));
+    const detail = await screen.findByRole("dialog", { name: "Detalle de la matrícula" });
+    const change = await within(detail).findByRole("button", { name: "Cambiar talonario" });
+    await user.click(change);
+    return { detail, change, dialog: await screen.findByRole("dialog", { name: "Cambiar talonario" }) };
+  }
+
+  it("enrolls with the number, stripped", async () => {
+    const user = userEvent.setup();
+    await openList();
+    const dialog = await openEnroll(user);
+    await within(dialog).findByRole("option", { name: "A" }, TIMEOUT);
+    await findAndChoose(user, dialog);
+    route("post", ENROLLMENTS, enrollmentRecord(studentEnrollment({ bookletNumber: BOOKLET }), 201));
+    await user.selectOptions(within(dialog).getByLabelText(/^Sección/), SECTION_B.id);
+    fireEvent.change(within(dialog).getByLabelText(/Fecha de matrícula/), { target: { value: "2026-02-03" } });
+    await user.type(within(dialog).getByLabelText("Número de talonario"), `  ${BOOKLET}  `);
+
+    await user.click(within(dialog).getByRole("button", { name: "Matricular" }));
+
+    await screen.findByText("Se matriculó a «Ana Pérez».");
+    expect(bodyOf(posts()[0])).toEqual({ studentId: PEREZ.id, sectionId: SECTION_B.id, enrolledOn: "2026-02-03", bookletNumber: BOOKLET });
+  });
+
+  it("refuses a number out of the format before sending, and names the field", async () => {
+    const user = userEvent.setup();
+    await openList();
+    const dialog = await openEnroll(user);
+    await within(dialog).findByRole("option", { name: "A" }, TIMEOUT);
+    await findAndChoose(user, dialog);
+    await user.selectOptions(within(dialog).getByLabelText(/^Sección/), SECTION_A.id);
+    await user.type(within(dialog).getByLabelText("Número de talonario"), "T#1");
+
+    await user.click(within(dialog).getByRole("button", { name: "Matricular" }));
+
+    expect(await within(dialog).findByText("Hay 1 campo con error.")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Número de talonario")).toHaveAccessibleDescription(expect.stringContaining(admin.field.invalid));
+    expect(posts()).toHaveLength(0);
+  });
+
+  it("puts the error of a 400 on the booklet number under its field when enrolling", async () => {
+    const user = userEvent.setup();
+    await openList();
+    const dialog = await openEnroll(user);
+    await within(dialog).findByRole("option", { name: "A" }, TIMEOUT);
+    await findAndChoose(user, dialog);
+    await user.selectOptions(within(dialog).getByLabelText(/^Sección/), SECTION_A.id);
+    route("post", ENROLLMENTS, problem("validation-failed", 400, { errors: [{ field: "bookletNumber", reason: "pattern" }] }));
+
+    await user.click(within(dialog).getByRole("button", { name: "Matricular" }));
+
+    expect(await within(dialog).findByText("Hay 1 campo con error.")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Número de talonario")).toHaveAccessibleDescription(expect.stringContaining(admin.field.invalid));
+  });
+
+  it("shows the number in the detail", async () => {
+    const user = userEvent.setup();
+    await openList([ANA]);
+    route("get", `${ENROLLMENTS}/${ANA.id}`, enrollmentRecord({ ...ANA, bookletNumber: BOOKLET, transfers: [] }));
+
+    await user.click(screen.getByRole("button", { name: /^Ver detalle de la matrícula de/ }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Detalle de la matrícula" });
+    expect(await within(dialog).findByText(BOOKLET)).toBeInTheDocument();
+  });
+
+  it("changes the number from the detail, sends the exact body, shows the new number and returns the focus to the action", async () => {
+    const user = userEvent.setup();
+    const current = studentEnrollment({ ...ANA, bookletNumber: BOOKLET });
+    await openList([current]);
+    const { detail, change, dialog } = await openBookletDialog(user, current);
+    expect(within(dialog).getByLabelText("Número de talonario")).toHaveValue(BOOKLET);
+    route("put", `${ENROLLMENTS}/${ANA.id}/booklet-number`, enrollmentRecord({ ...ANA, bookletNumber: "T-2026/0458", transfers: [] }));
+    route("get", `${ENROLLMENTS}/${ANA.id}`, enrollmentRecord({ ...ANA, bookletNumber: "T-2026/0458", transfers: [] }));
+    await user.clear(within(dialog).getByLabelText("Número de talonario"));
+    await user.type(within(dialog).getByLabelText("Número de talonario"), " T-2026/0458 ");
+
+    await user.click(within(dialog).getByRole("button", { name: "Guardar talonario" }));
+
+    expect(await screen.findByText("Se guardó el talonario de «Ana Pérez».")).toBeInTheDocument();
+    expect(puts()[0]?.path).toBe(`${ENROLLMENTS}/${ANA.id}/booklet-number`);
+    expect(bodyOf(puts()[0])).toEqual({ bookletNumber: "T-2026/0458" });
+    expect(puts()[0]?.headers.has("Idempotency-Key")).toBe(false);
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Cambiar talonario" })).not.toBeInTheDocument();
+    });
+    expect(await within(detail).findByText("T-2026/0458")).toBeInTheDocument();
+    expect(change).toHaveFocus();
+  });
+
+  it("removes the number with an empty field, sending null", async () => {
+    const user = userEvent.setup();
+    await openList([ANA]);
+    const { dialog } = await openBookletDialog(user, studentEnrollment({ ...ANA, bookletNumber: BOOKLET }));
+    route("put", `${ENROLLMENTS}/${ANA.id}/booklet-number`, enrollmentRecord({ ...ANA, bookletNumber: null, transfers: [] }));
+    await user.clear(within(dialog).getByLabelText("Número de talonario"));
+
+    await user.click(within(dialog).getByRole("button", { name: "Guardar talonario" }));
+
+    expect(await screen.findByText("Se quitó el talonario de «Ana Pérez».")).toBeInTheDocument();
+    expect(bodyOf(puts()[0])).toEqual({ bookletNumber: null });
+  });
+
+  it("puts the error of a 400 under the field and keeps the dialog open", async () => {
+    const user = userEvent.setup();
+    await openList([ANA]);
+    const { dialog } = await openBookletDialog(user);
+    route("put", `${ENROLLMENTS}/${ANA.id}/booklet-number`, problem("validation-failed", 400, { errors: [{ field: "bookletNumber", reason: "size" }] }));
+    await user.type(within(dialog).getByLabelText("Número de talonario"), "1");
+
+    await user.click(within(dialog).getByRole("button", { name: "Guardar talonario" }));
+
+    expect(await within(dialog).findByText("Hay 1 campo con error.")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Número de talonario")).toHaveAccessibleDescription(expect.stringContaining(admin.field.tooLong));
+    expect(within(dialog).getByRole("group", { name: "Hay 1 campo con error." })).toHaveFocus();
+  });
+
+  it("does not offer the change without the permission to update an enrollment", async () => {
+    const user = userEvent.setup();
+    routeLookups();
+    route("get", ENROLLMENTS, enrollmentPage([ANA]));
+    renderFeature(enrollmentsFeature, OPEN, { permissions: ["students:read"] });
+    await loaded();
+    route("get", `${ENROLLMENTS}/${ANA.id}`, enrollmentRecord({ ...ANA, transfers: [] }));
+
+    await user.click(screen.getByRole("button", { name: /^Ver detalle de la matrícula de/ }));
+
+    const detail = await screen.findByRole("dialog", { name: "Detalle de la matrícula" });
+    await within(detail).findByText("Sin talonario");
+    expect(within(detail).queryByRole("button", { name: "Cambiar talonario" })).not.toBeInTheDocument();
+  });
+});

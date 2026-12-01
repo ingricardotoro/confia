@@ -10,6 +10,8 @@ export type EnrollmentDetailState =
 
 export interface EnrollmentDetailProps {
   readonly state: EnrollmentDetailState;
+  /** Absent when the person cannot change the booklet number: the action is not offered. */
+  readonly onChangeBooklet?: ((row: Enrollment) => void) | undefined;
   readonly onClose: () => void;
 }
 
@@ -23,11 +25,12 @@ function Fact({ term, children }: { readonly term: string; readonly children: st
 }
 
 /**
- * The detail of an enrollment, read only, in a dialog: who, where, since when and, if it ended, how and why; and the history
- * of section transfers, oldest first, which nothing edits. Loading is a skeleton with the shape of the facts, a failure
+ * The detail of an enrollment in a dialog: who, where, since when, the booklet number ("Sin talonario" when it has none) and,
+ * if it ended, how and why; and the history of section transfers, oldest first, which nothing edits. Only the booklet number
+ * can be changed, with an action of the footer for whoever may. Loading is a skeleton with the shape of the facts, a failure
  * offers a retry, and an enrollment that never changed section says so.
  */
-export function EnrollmentDetail({ state, onClose }: EnrollmentDetailProps) {
+export function EnrollmentDetail({ state, onChangeBooklet, onClose }: EnrollmentDetailProps) {
   const { t } = useAdminText();
   return (
     <Dialog
@@ -38,9 +41,22 @@ export function EnrollmentDetail({ state, onClose }: EnrollmentDetailProps) {
       title={t("enrollments.detail.title")}
       description={t("enrollments.detail.description")}
       footer={
-        <Button variant="secondary" size="sm" onClick={onClose}>
-          {t("enrollments.detail.close")}
-        </Button>
+        <>
+          {state.kind === "ready" && onChangeBooklet !== undefined ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                onChangeBooklet(state.row);
+              }}
+            >
+              {t("enrollments.detail.changeBooklet")}
+            </Button>
+          ) : null}
+          <Button variant="secondary" size="sm" onClick={onClose}>
+            {t("enrollments.detail.close")}
+          </Button>
+        </>
       }
     >
       <div aria-live="polite" className="flex flex-col gap-3">
@@ -71,6 +87,7 @@ function Facts({ row }: { readonly row: Enrollment }) {
         <Fact term={t("enrollments.detail.gradeSection")}>{`${row.gradeName} · ${row.sectionName}`}</Fact>
         <Fact term={t("enrollments.columns.enrolledOn")}>{formatIsoDate(row.enrolledOn)}</Fact>
         <Fact term={t("enrollments.columns.status")}>{t(`enrollments.status.${row.status}`)}</Fact>
+        <Fact term={t("enrollments.detail.bookletNumber")}>{row.bookletNumber == null || row.bookletNumber === "" ? t("enrollments.detail.noBooklet") : row.bookletNumber}</Fact>
         {row.withdrawnOn == null ? null : <Fact term={t("enrollments.columns.withdrawnOn")}>{formatIsoDate(row.withdrawnOn)}</Fact>}
         {row.status === "ACTIVE" ? null : (
           <Fact term={t("enrollments.detail.exitReason")}>{row.withdrawalReason == null || row.withdrawalReason === "" ? t("enrollments.detail.noReason") : row.withdrawalReason}</Fact>

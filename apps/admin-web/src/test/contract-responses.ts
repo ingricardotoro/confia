@@ -416,6 +416,7 @@ export function studentEnrollment(override: Partial<StudentEnrollmentResponseOut
     status: "ACTIVE",
     withdrawnOn: null,
     withdrawalReason: null,
+    bookletNumber: null,
     createdAt: STAMP,
     updatedAt: STAMP,
     ...override,

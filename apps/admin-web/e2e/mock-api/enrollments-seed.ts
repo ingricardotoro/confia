@@ -28,6 +28,7 @@ export interface EnrollmentRow {
   status: EnrollmentStatus;
   withdrawnOn: string | null;
   withdrawalReason: string | null;
+  bookletNumber: string | null;
   createdAt: string;
   updatedAt: string;
   transfers: EnrollmentTransferRow[];
@@ -53,6 +54,7 @@ export function seededEnrollments(): EnrollmentRow[] {
       status: "ACTIVE",
       withdrawnOn: null,
       withdrawalReason: null,
+      bookletNumber: null,
       createdAt: STAMP,
       updatedAt: STAMP,
       transfers: [],

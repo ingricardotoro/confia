@@ -38,6 +38,25 @@ describe("EnrollForm", () => {
     expect(within(dialog).queryByLabelText(/Año lectivo/)).not.toBeInTheDocument();
   });
 
+  it("AW57: offers an optional booklet number with its rule as help, and reports what is typed", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    renderWithAdminI18n(<EnrollForm {...props({ onChange })} />);
+
+    const field = screen.getByLabelText("Número de talonario");
+    expect(field).not.toBeRequired();
+    expect(field).toHaveAccessibleDescription(/Opcional\. Hasta 30 caracteres/);
+    await user.type(field, "T");
+    expect(onChange).toHaveBeenCalledWith("bookletNumber", "T");
+  });
+
+  it("AW58: shows the error of the booklet number under its field", () => {
+    renderWithAdminI18n(<EnrollForm {...props({ fieldErrors: { bookletNumber: "Este dato no es válido." } })} />);
+
+    expect(screen.getByLabelText("Número de talonario")).toBeInvalid();
+    expect(screen.getByLabelText("Número de talonario")).toHaveAccessibleDescription(expect.stringContaining("Este dato no es válido."));
+  });
+
   it("AW58: shows the errors under their fields, and the pending request in the submit button", () => {
     renderWithAdminI18n(
       <EnrollForm

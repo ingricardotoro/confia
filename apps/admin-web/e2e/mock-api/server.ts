@@ -372,7 +372,7 @@ export function createMockServer(options: MockServerOptions = {}): MockServer {
       const session = scenario.model.currentSession(bearerOf(req));
       if (session.status !== 200) { deliver(res, scenario, "enrollments", session); return; }
       const url = new URL(req.url ?? "/", "http://localhost");
-      const body = method === "POST" ? await readBody(req) : undefined;
+      const body = method === "POST" || method === "PUT" ? await readBody(req) : undefined;
       const answer = scenario.enrollments.handle({ method, path, query: url.searchParams, body });
       if (answer !== undefined) { deliver(res, scenario, "enrollments", answer); return; }
     }

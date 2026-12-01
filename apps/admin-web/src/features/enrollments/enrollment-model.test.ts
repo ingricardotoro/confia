@@ -67,10 +67,10 @@ describe("the search of the enrollments", () => {
 });
 
 describe("the forms", () => {
-  it("send no year, and the enroll body is the three fields", () => {
-    expect(enrollBodyOf({ studentId: UUID, sectionId: UUID, enrolledOn: "2026-02-02" })).toEqual({ studentId: UUID, sectionId: UUID, enrolledOn: "2026-02-02" });
+  it("send no year, and the enroll body is the three fields when there is no booklet number", () => {
+    expect(enrollBodyOf({ studentId: UUID, sectionId: UUID, enrolledOn: "2026-02-02", bookletNumber: "" })).toEqual({ studentId: UUID, sectionId: UUID, enrolledOn: "2026-02-02" });
     expect(validateEnroll(initialEnrollValues())).toEqual({ studentId: "required", sectionId: "required" });
-    expect(validateEnroll({ studentId: UUID, sectionId: UUID, enrolledOn: "" })).toEqual({ enrolledOn: "required" });
+    expect(validateEnroll({ studentId: UUID, sectionId: UUID, enrolledOn: "", bookletNumber: "" })).toEqual({ enrolledOn: "required" });
   });
 
   it("leave an empty reason out of a transfer and refuse one under three characters or over five hundred", () => {
