@@ -1,6 +1,6 @@
 import { useRef } from "react";
-import type { AccessFailure } from "../../shared/forms/access-failure.ts";
-import { intentFor, type IdempotentIntent } from "../../shared/forms/idempotent-intent.ts";
+import type { AccessFailure } from "./access-failure.ts";
+import { intentFor, type IdempotentIntent } from "./idempotent-intent.ts";
 
 /** What a failed decision holds: the failure a dialog shows, and whether the server may have done it (so the same intent is sent again). */
 export interface DecisionFailure {

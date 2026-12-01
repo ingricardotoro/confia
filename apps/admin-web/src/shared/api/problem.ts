@@ -76,6 +76,11 @@ export const KNOWN_PROBLEM_CODES = [
   "discount-pending-approval",
   "invalid-discount-change-state",
   "discount-terms-changed",
+  "approval-expired",
+  "manual-charge-already-decided",
+  "manual-charge-terms-changed",
+  "manual-charge-tax-unavailable",
+  "student-not-enrolled",
 ] as const;
 
 export type ProblemCode = (typeof KNOWN_PROBLEM_CODES)[number];

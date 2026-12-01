@@ -131,7 +131,12 @@
     "invalidDiscountAssignmentState": "La asignación ya no está en el estado que se mostraba, por lo que no admite esta acción. Los datos ya se recargaron: revise su estado actual.",
     "discountPendingApproval": "Este descuento espera la aprobación de otra persona (su creación o una propuesta sobre él), por lo que no se puede editar ni reactivar. Se puede desactivar. Cuando otra persona con permiso de aprobación lo decida, podrá editarlo.",
     "invalidDiscountChangeState": "El descuento ya no tiene pendiente lo que se mostraba, por lo que no admite esta decisión. Los datos ya se recargaron: revise su estado actual.",
-    "discountTermsChanged": "Los términos del descuento cambiaron después de solicitar esta asignación, por lo que no se puede aprobar. Rechácela y solicite la asignación otra vez con los términos actuales."
+    "discountTermsChanged": "Los términos del descuento cambiaron después de solicitar esta asignación, por lo que no se puede aprobar. Rechácela y solicite la asignación otra vez con los términos actuales.",
+    "approvalExpired": "Esta solicitud venció sin que nadie la decidiera, así que ya no se puede aprobar ni rechazar. Si el cargo todavía hace falta, solicítelo de nuevo.",
+    "manualChargeAlreadyDecided": "Esta solicitud ya había sido aprobada o rechazada, así que no se hizo ningún cambio. Los datos ya se actualizaron.",
+    "manualChargeTermsChanged": "El impuesto del concepto cambió desde que se hizo la solicitud, así que no se aprobó. Rechácela y solicite el cargo de nuevo con el impuesto vigente.",
+    "manualChargeTaxUnavailable": "No se pudo calcular el impuesto de este concepto para el mes elegido. Revise la tasa del concepto en el catálogo o elija otro concepto.",
+    "studentNotEnrolled": "El estudiante no tiene matrícula en su institución, así que no se puede solicitar un cargo. Verifique su matrícula."
   },
   "field": {
     "required": "Este dato es obligatorio.",
@@ -222,7 +227,8 @@
     "awards": "Otorgamientos",
     "simulator": "Simulador de cargos",
     "discounts": "Descuentos",
-    "discountAssignments": "Asignaciones de convenio"
+    "discountAssignments": "Asignaciones de convenio",
+    "manualCharges": "Cargos manuales"
   },
   "catalog": {
     "title": "Catálogo",
@@ -1035,6 +1041,150 @@
         "ORPHAN_POSTING": "Asiento de cargos sin cargo",
         "RECEIVABLE_MISMATCH": "Las cuentas por cobrar no coinciden con los cargos",
         "unknown": "Discrepancia no reconocida"
+      }
+    },
+    "manualCharge": {
+      "request": {
+        "action": "Solicitar cargo manual",
+        "title": "Solicitar cargo manual",
+        "description": "Pida un cargo fuera del plan de cobro. Otra persona con permiso de aprobación debe aprobarlo antes de que cambie la cuenta del estudiante.",
+        "submit": "Enviar solicitud",
+        "sending": "Enviando la solicitud.",
+        "forStudent": "Estudiante: {student}",
+        "taxNote": "El impuesto y el total los calcula el sistema al enviar la solicitud; aquí solo escribe el monto base.",
+        "noActiveConcepts": "No hay conceptos activos en el catálogo. Active o cree uno antes de solicitar un cargo.",
+        "fields": {
+          "concept": "Concepto",
+          "currency": "Moneda",
+          "amount": "Monto base",
+          "period": "Mes del cargo",
+          "dueOn": "Vence",
+          "reason": "Motivo"
+        },
+        "help": {
+          "amount": "Escriba el monto antes del impuesto, con punto decimal y hasta dos decimales, por ejemplo 500.00.",
+          "period": "Elija el primer día del mes al que corresponde el cargo, por ejemplo el 1 de febrero.",
+          "dueOn": "Debe estar entre el primer día del mes del cargo y 28 días después de su último día.",
+          "reason": "Explique por qué se solicita el cargo, de {min} a {max} caracteres. No escriba nombres, números de documento ni datos de salud o familiares: el motivo queda registrado."
+        },
+        "currencies": {
+          "HNL": "Lempiras (HNL)",
+          "USD": "Dólares (USD)"
+        },
+        "counter": "{count} de {max} caracteres"
+      },
+      "requested": {
+        "title": "Solicitud enviada",
+        "description": "La solicitud espera la decisión de otra persona. La cuenta del estudiante todavía no cambió.",
+        "concept": "Concepto",
+        "period": "Mes del cargo",
+        "dueOn": "Vence",
+        "base": "Monto base",
+        "tax": "Impuesto",
+        "total": "Total",
+        "taxRate": "Tasa aplicada",
+        "expiresAt": "Vence el",
+        "status": "Estado",
+        "note": "Los importes los calculó el sistema. Si nadie decide la solicitud antes de la fecha de vencimiento, se anula sin aviso.",
+        "view": "Ver la solicitud",
+        "close": "Listo"
+      },
+      "statuses": {
+        "PENDING": "Pendiente de aprobación",
+        "APPROVED": "Aprobada",
+        "REJECTED": "Rechazada",
+        "EXPIRED": "Vencida"
+      },
+      "list": {
+        "heading": "Solicitudes de cargos manuales",
+        "description": "Cargos pedidos fuera del plan de cobro. Cada solicitud la decide otra persona; hasta entonces no cambia la cuenta del estudiante.",
+        "caption": "Solicitudes de cargos manuales",
+        "filterStatus": "Estado",
+        "columns": {
+          "requestedAt": "Solicitada",
+          "student": "Estudiante",
+          "concept": "Concepto",
+          "period": "Mes",
+          "dueOn": "Vence",
+          "total": "Total",
+          "status": "Estado"
+        },
+        "noValue": "—",
+        "emptyTitle": "No hay solicitudes de cargos manuales",
+        "emptyDescription": "Las solicitudes aparecen aquí cuando alguien pide un cargo desde los cargos de un estudiante.",
+        "emptyAction": "Ir a los cargos del estudiante",
+        "loadFailed": "No se pudieron cargar las solicitudes"
+      },
+      "detail": {
+        "heading": "Solicitud de {concept}",
+        "headingNoConcept": "Solicitud de cargo manual",
+        "back": "Volver a las solicitudes",
+        "loading": "Cargando la solicitud.",
+        "loadFailed": "No se pudo cargar la solicitud",
+        "notFoundTitle": "No encontramos esta solicitud",
+        "notFoundDescription": "La solicitud no existe o no pertenece a su institución. Vuelva a la bandeja para ver las solicitudes vigentes.",
+        "forbiddenTitle": "No tiene permiso para ver esta solicitud",
+        "forbiddenDescription": "Si lo necesita para su trabajo, solicite el permiso de consulta de cobros a un administrador de su institución.",
+        "summaryHeading": "Resumen",
+        "amountsHeading": "Importes calculados por el sistema",
+        "decisionHeading": "Decisión",
+        "fields": {
+          "student": "Estudiante",
+          "concept": "Concepto",
+          "period": "Mes del cargo",
+          "dueOn": "Vence",
+          "reason": "Motivo",
+          "requestedBy": "Solicitada por",
+          "requestedAt": "Solicitada el",
+          "expiresAt": "Vence el",
+          "base": "Monto base",
+          "tax": "Impuesto",
+          "taxRate": "Tasa de impuesto",
+          "total": "Total",
+          "decision": "Resultado",
+          "decidedBy": "Decidida por",
+          "decidedAt": "Decidida el",
+          "decisionReason": "Motivo del rechazo"
+        },
+        "requesterYou": "Usted",
+        "noValue": "—",
+        "decisionKinds": {
+          "APPROVED": "Aprobada",
+          "REJECTED": "Rechazada"
+        },
+        "pendingNote": "Esta solicitud todavía no cambia la cuenta del estudiante. Si nadie la decide antes del {date}, vence sin aviso.",
+        "ownRequestNote": "Usted hizo esta solicitud, así que otra persona con permiso de aprobación debe decidirla.",
+        "expiredNote": "La solicitud venció sin decisión y ya no se puede aprobar. Si el cargo todavía hace falta, solicítelo de nuevo desde los cargos del estudiante.",
+        "approvedNote": "La solicitud se aprobó y el cargo ya está en la cuenta del estudiante.",
+        "rejectedNote": "La solicitud se rechazó y no cambió la cuenta del estudiante.",
+        "approve": "Aprobar",
+        "reject": "Rechazar",
+        "viewStudentCharges": "Ver cargos del estudiante"
+      },
+      "approve": {
+        "title": "Aprobar cargo manual",
+        "description": "Al aprobar, el cargo se crea en la cuenta del estudiante y se registra en el libro mayor. No se puede deshacer; si fue un error, se anula el cargo.",
+        "submit": "Aprobar cargo",
+        "sending": "Aprobando la solicitud.",
+        "approvedNotice": "Se aprobó la solicitud. El cargo ya está en la cuenta del estudiante."
+      },
+      "reject": {
+        "title": "Rechazar cargo manual",
+        "description": "Al rechazar, la solicitud se cierra y la cuenta del estudiante no cambia. Escriba el motivo para que quede registrado.",
+        "submit": "Rechazar solicitud",
+        "sending": "Rechazando la solicitud.",
+        "reason": "Motivo del rechazo",
+        "reasonHelp": "Explique por qué se rechaza, de {min} a {max} caracteres. No escriba nombres, números de documento ni datos de salud o familiares.",
+        "rejectedNotice": "Se rechazó la solicitud. La cuenta del estudiante no cambió."
+      },
+      "restatement": {
+        "student": "Estudiante",
+        "concept": "Concepto",
+        "period": "Mes del cargo",
+        "total": "Total"
+      },
+      "errors": {
+        "selfApproval": "Quien solicitó el cargo no puede aprobarlo ni rechazarlo. Pida a otra persona con permiso de aprobación que lo revise."
       }
     }
   },

@@ -7,12 +7,15 @@ import {
   ChargeSimulationResponse,
   DiscountPageResponse,
   DiscountResponse,
+  ManualChargePageResponse,
+  ManualChargeRequestResponse,
   ScholarshipPageResponse,
   ScholarshipResponse,
   type AssignmentResponseOutput,
   type AwardResponseOutput,
   type ChargeSimulationResponseOutput,
   type DiscountResponseOutput,
+  type ManualChargeRequestResponseOutput,
   type ScholarshipResponseOutput,
 } from "@confia/contracts/admin";
 import { PERMISSION_CODES } from "../shared/permissions/permission-codes.ts";
@@ -1513,4 +1516,45 @@ export function chargeSimulation(override: Partial<ChargeSimulationResponseOutpu
 
 export function chargeSimulationRecord(row: unknown): ContractResponse {
   return { status: 200, body: checked("charge simulation", ChargeSimulationResponse, row), contentType: JSON_TYPE };
+}
+
+// The manual charges cut (charges-manual-charges): a request for a charge outside the plan, born pending and decided by another person.
+
+/** One manual charge request as the API answers it: pending, L 500.00 of base, the tax and the total the server computed. */
+export function manualChargeRequest(override: Partial<ManualChargeRequestResponseOutput> = {}): ManualChargeRequestResponseOutput {
+  return checked("ManualChargeRequestResponse", ManualChargeRequestResponse, {
+    id: crypto.randomUUID(),
+    studentId: "00000000-0000-4000-8000-0000000000b1",
+    studentCode: "EST-0001",
+    paymentConceptId: "00000000-0000-4000-8000-000000007001",
+    conceptCode: "CARNE",
+    conceptName: "Reposición de carné",
+    conceptCategory: "OTHER",
+    periodStart: "2027-02-01",
+    periodEnd: "2027-02-28",
+    periodLabel: "2027-02",
+    dueOn: "2027-02-10",
+    base: money("500.00"),
+    tax: money("75.00"),
+    total: money("575.00"),
+    taxRatePercent: "15.00",
+    reason: "El estudiante perdió su carné y necesita uno nuevo",
+    status: "PENDING",
+    requestedAt: STAMP,
+    requestedBy: "00000000-0000-4000-8000-0000000000a1",
+    expiresAt: "2026-11-04T12:00:00Z",
+    ...override,
+  });
+}
+
+export function manualChargeRecord(row: unknown, status: 200 | 201 = 200): ContractResponse {
+  return { status, body: checked("manual charge record", ManualChargeRequestResponse, row), contentType: JSON_TYPE };
+}
+
+export function manualChargePage(
+  items: readonly unknown[],
+  paging: { readonly page?: number; readonly size?: number; readonly total?: number } = {},
+): ContractResponse {
+  const body = checked("manual charges page", ManualChargePageResponse, { items, page: paging.page ?? 0, size: paging.size ?? 25, total: paging.total ?? items.length });
+  return { status: 200, body, contentType: JSON_TYPE };
 }

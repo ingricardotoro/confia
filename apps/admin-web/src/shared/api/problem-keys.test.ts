@@ -89,6 +89,11 @@ describe("PROBLEM_KEYS", () => {
     ["discount-pending-approval", "problem.discountPendingApproval"],
     ["invalid-discount-change-state", "problem.invalidDiscountChangeState"],
     ["discount-terms-changed", "problem.discountTermsChanged"],
+    ["approval-expired", "problem.approvalExpired"],
+    ["manual-charge-already-decided", "problem.manualChargeAlreadyDecided"],
+    ["manual-charge-terms-changed", "problem.manualChargeTermsChanged"],
+    ["manual-charge-tax-unavailable", "problem.manualChargeTaxUnavailable"],
+    ["student-not-enrolled", "problem.studentNotEnrolled"],
   ] as const)("maps %s to %s", (code, key) => {
     expect(PROBLEM_KEYS[code]).toBe(key);
   });

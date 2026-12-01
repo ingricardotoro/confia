@@ -17,6 +17,7 @@ export const PERMISSION_CODES = [
   "charges:create",
   "charges:update",
   "charges:void",
+  "charges:approve",
   "guardians:read",
   "guardians:create",
   "guardians:update",

@@ -101,6 +101,11 @@ describe("the known codes", () => {
         "discount-pending-approval",
         "invalid-discount-change-state",
         "discount-terms-changed",
+        "approval-expired",
+        "manual-charge-already-decided",
+        "manual-charge-terms-changed",
+        "manual-charge-tax-unavailable",
+        "student-not-enrolled",
       ].sort(),
     );
   });
