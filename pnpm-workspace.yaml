@@ -91,6 +91,16 @@ overrides:
   # undici 7.30.0: GHSA-xjj6-f33q-929c, GHSA-4w7w-5xrc-9h26, GHSA-2m5v-pch6-74hx and GHSA-qrxm-fqhp-jwvm,
   # all high, fixed in 7.30.1 (published 2026-10-15, past the two-week age rule on 2026-10-29).
   "undici@>=7.29.1 <7.30.1": 7.30.1
+  # @storybook/react-vite > @joshwooding/vite-plugin-react-docgen-typescript > glob 13.0.6: GHSA-3g3m-2fjr-6pw4
+  # (AbortSignal cancellation bypass, fixed in 13.0.7) and GHSA-qxr8-q827-836c (ignore patterns without the
+  # brace expansion limit, fixed in 14.0.6), both moderate. 14.0.6 was published 2026-11-12, past the age rule.
+  "glob@>=13.0.5 <14.0.6": 14.0.6
+  # minimatch 10.2.6 (eslint, typescript-eslint and glob): GHSA-g3hv-75wg-m249 (denial of service through
+  # globparts amplification), moderate, fixed in 11.0.1. 11.0.9 was published 2026-11-16, past the age rule.
+  "minimatch@>=7.0.0 <11.0.1": 11.0.9
+  # vitest > @vitest/browser-playwright > @vitest/browser > ws 8.22.0: GHSA-37g9-w4hg-h9qr (memory exhaustion
+  # through unbounded automatic pong responses), high, fixed in 8.23.0, published 2026-11-12, past the age rule.
+  "ws@>=8.0.0 <8.23.0": 8.23.0
 
 # Advisories with no fixed version, accepted with their reason (owner decision 2026-11-17). Review on
 # 2027-01-15, or as soon as the dependency ships a fix: then remove the entry and let the audit judge.
@@ -101,3 +111,10 @@ auditConfig:
     # typescript-eslint, storybook) that match patterns written by the team, never input from a user, and none of
     # it is bundled into the admin app that runs in the browser.
     - GHSA-fc5q-39xc-vjpf
+    # cross-spawn 7.0.6, GHSA-ghv9-86vm-4v8m: command injection on Windows when spawning batch files, critical.
+    # The only fixed line, 7.1.x, was first published 2026-11-28 and the age rule above blocks it until
+    # 2026-12-12 (owner decision 2026-12-01: ignore until then, no exception to the age rule). It reaches the
+    # repository only through eslint, a development tool that spawns the team's own commands, and nothing of
+    # it is bundled into the admin app. On 2026-12-12 remove this entry and add the override
+    # "cross-spawn@>=7.0.0 <7.1.0" to the fixed version.
+    - GHSA-ghv9-86vm-4v8m
