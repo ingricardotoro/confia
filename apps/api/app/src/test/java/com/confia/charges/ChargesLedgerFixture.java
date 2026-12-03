@@ -3,11 +3,14 @@ package com.confia.charges;
 import com.confia.catalog.infrastructure.JooqPaymentConceptDirectory;
 import com.confia.catalog.infrastructure.JooqPricingDirectory;
 import com.confia.charges.application.AccrualRunView;
+import com.confia.charges.application.DecideManualCharge;
 import com.confia.charges.application.ExecuteAccrualRun;
 import com.confia.charges.application.ListStudentCharges;
 import com.confia.charges.application.ManageAccrual;
+import com.confia.charges.application.RequestManualCharge;
 import com.confia.charges.application.RunChargesIntegrityCheck;
 import com.confia.charges.application.ViewIntegrityRuns;
+import com.confia.charges.application.ViewManualCharges;
 import com.confia.charges.application.VoidCharge;
 import com.confia.charges.infrastructure.JobAccrualRunScheduler;
 import com.confia.charges.infrastructure.JooqAccrualRunItemRepository;
@@ -17,6 +20,7 @@ import com.confia.charges.infrastructure.JooqChargePlanRepository;
 import com.confia.charges.infrastructure.JooqChargeRepository;
 import com.confia.charges.infrastructure.JooqChargeVoidRepository;
 import com.confia.charges.infrastructure.JooqIntegrityRunRepository;
+import com.confia.charges.infrastructure.JooqManualChargeRepository;
 import com.confia.charges.infrastructure.JooqPostingAccountRepository;
 import com.confia.ledger.application.LedgerApi;
 import com.confia.ledger.application.LedgerPosting;
@@ -92,6 +96,23 @@ public abstract class ChargesLedgerFixture extends CommittingPostgresIntegration
     protected VoidCharge voidCharge() {
         return new VoidCharge(transactionRunner(), new JooqChargeRepository(dsl), new JooqChargeVoidRepository(dsl),
                 ledger(), com.confia.charges.NoChargePayments.INSTANCE, new JooqAuditLogWriter(dsl), CLOCK);
+    }
+
+    protected RequestManualCharge requestManualCharge(Clock clock) {
+        return new RequestManualCharge(transactionRunner(), new JooqManualChargeRepository(dsl),
+                new JooqStudentDirectory(dsl), new JooqPricingDirectory(dsl), new JooqPostingAccountRepository(dsl),
+                new JooqPaymentConceptDirectory(dsl), new JooqAuditLogWriter(dsl), clock);
+    }
+
+    protected DecideManualCharge decideManualCharge(Clock clock) {
+        return new DecideManualCharge(transactionRunner(), new JooqManualChargeRepository(dsl),
+                new JooqStudentDirectory(dsl), new JooqPaymentConceptDirectory(dsl), new JooqPricingDirectory(dsl),
+                new JooqPostingAccountRepository(dsl), ledger(), new JooqAuditLogWriter(dsl), clock);
+    }
+
+    protected ViewManualCharges viewManualCharges(Clock clock) {
+        return new ViewManualCharges(transactionRunner(), new JooqManualChargeRepository(dsl),
+                new JooqStudentDirectory(dsl), new JooqPaymentConceptDirectory(dsl), clock);
     }
 
     protected ListStudentCharges listStudentCharges() {

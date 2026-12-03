@@ -2,6 +2,10 @@ package com.confia.charges.application;
 
 import com.confia.charges.domain.ChargePlan;
 import com.confia.charges.domain.ChargePlanItem;
+import com.confia.charges.domain.ManualChargeDecision;
+import com.confia.charges.domain.ManualChargeDecisionKind;
+import com.confia.charges.domain.ManualChargeRequest;
+import com.confia.charges.domain.ManualChargeStatus;
 import com.confia.charges.domain.PlanStatus;
 import com.confia.shared.audit.AuditEntry;
 import com.confia.shared.audit.AuditJson;
@@ -24,6 +28,7 @@ final class ChargesAudit {
     static final String STUDENT_CHARGES = "charges.student_charges";
     static final String INTEGRITY_RUN = "charges.integrity_run";
     static final String SIMULATION = "charges.simulation";
+    static final String MANUAL_CHARGE = "charges.manual_charge";
 
     private static final String ACTOR_KIND_STAFF = "staff";
     private static final String OUTCOME_SUCCESS = "success";
@@ -89,6 +94,55 @@ final class ChargesAudit {
                 AuditJson.object().text("voidId", charge.id().toString()).text("studentId", studentId.toString())
                         .text("reversalTransactionId", charge.reversalTransactionId().toString())
                         .number("reasonLength", charge.reason().length()).toJson());
+    }
+
+    /**
+     * The request for a manual charge: who asked, for which student and concept, the month, the due date and the three amounts the
+     * server computed. The reason is free text that may name a person: only its length is in the entry and its SHA-256 is in the
+     * {@code reason} column; the text lives in the request record.
+     */
+    static AuditEntry manualChargeRequested(AuthenticatedActor actor, UUID requestId, ManualChargeRequest request) {
+        AuditJson.Builder after = AuditJson.object().text("status", ManualChargeStatus.PENDING.name())
+                .text("studentId", request.studentId().toString())
+                .text("paymentConceptId", request.paymentConceptId().toString())
+                .text("periodStart", request.period().start().toString()).text("dueOn", request.period().dueOn().toString())
+                .text("base", request.amounts().base().toPlainString()).text("tax", request.amounts().tax().toPlainString())
+                .text("total", request.amounts().total().toPlainString())
+                .text("currency", request.currency().name()).number("reasonLength", request.reason().length());
+        return new AuditEntry(actor.institutionId(), actor.accountId(), ACTOR_KIND_STAFF, actor.accountId().toString(), null, null,
+                requestId, null, MANUAL_CHARGE + ".requested", MANUAL_CHARGE, request.id().toString(), OUTCOME_SUCCESS, null,
+                after.toJson(), sha256Hex(request.reason().text()), null);
+    }
+
+    /**
+     * The decision on a request: the second person is recorded as the approver, so the trail holds two different actors for the
+     * request and its approval. A rejection carries the SHA-256 of its reason and its length, never its text; an approval names the
+     * charge it created.
+     */
+    static AuditEntry manualChargeDecided(AuthenticatedActor actor, UUID requestId, ManualChargeRequest request,
+            ManualChargeDecision decision) {
+        AuditJson.Builder after = AuditJson.object().text("status", decision.kind().leadsTo().name())
+                .text("decisionId", decision.id().toString()).text("studentId", request.studentId().toString())
+                .text("requestedBy", request.requestedBy().toString())
+                .text("total", request.amounts().total().toPlainString()).text("currency", request.currency().name());
+        if (decision.chargeId() != null) {
+            after.text("chargeId", decision.chargeId().toString());
+        }
+        String reasonHash = null;
+        if (decision.reason() != null) {
+            after.number("reasonLength", decision.reason().length());
+            reasonHash = sha256Hex(decision.reason().text());
+        }
+        String before = AuditJson.object().text("status", ManualChargeStatus.PENDING.name()).toJson();
+        String action = decision.kind() == ManualChargeDecisionKind.APPROVED ? ".approved" : ".rejected";
+        return new AuditEntry(actor.institutionId(), actor.accountId(), ACTOR_KIND_STAFF, actor.accountId().toString(), null, null,
+                requestId, null, MANUAL_CHARGE + action, MANUAL_CHARGE, request.id().toString(), OUTCOME_SUCCESS, before,
+                after.toJson(), reasonHash, decision.decidedBy());
+    }
+
+    /** The SHA-256 of a text in UTF-8, as 64 lowercase hexadecimal characters. */
+    static String sha256Hex(String text) {
+        return ManualChargeSupport.sha256Hex(text);
     }
 
     /**

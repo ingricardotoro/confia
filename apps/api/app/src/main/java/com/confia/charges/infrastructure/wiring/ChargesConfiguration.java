@@ -7,6 +7,11 @@ import com.confia.charges.application.AccrualRunRepository;
 import com.confia.charges.application.AccrualRunScheduler;
 import com.confia.charges.application.ChargeRepository;
 import com.confia.charges.application.ChargeVoidRepository;
+import com.confia.charges.application.DecideManualCharge;
+import com.confia.charges.application.ManualChargeRepository;
+import com.confia.charges.application.RequestManualCharge;
+import com.confia.charges.application.ViewManualCharges;
+import com.confia.charges.infrastructure.JooqManualChargeRepository;
 import com.confia.charges.application.PayableChargesService;
 import com.confia.charges.application.api.ChargePayments;
 import com.confia.charges.application.api.PayableCharges;
@@ -124,6 +129,39 @@ public class ChargesConfiguration {
             Clock clock) {
         return new VoidCharge(transactionRunner, charges, voids, ledger, payments,
                 auditLogWriter, clock);
+    }
+
+    @Bean
+    ManualChargeRepository manualChargeRepository(DSLContext dsl) {
+        return new JooqManualChargeRepository(dsl);
+    }
+
+    /** The request for a manual charge: a record and an audit entry; it posts nothing (charges:create). */
+    @Bean
+    RequestManualCharge requestManualCharge(TransactionRunner transactionRunner, ManualChargeRepository manualCharges,
+            StudentDirectory students, PricingDirectory pricing, PostingAccountRepository postingAccounts,
+            PaymentConceptDirectory concepts, AuditLogWriter auditLogWriter, Clock clock) {
+        return new RequestManualCharge(transactionRunner, manualCharges, students, pricing, postingAccounts, concepts,
+                auditLogWriter, clock);
+    }
+
+    /**
+     * The approval or rejection of a request by another person (charges:approve): an approval posts the charge in the ledger, inserts
+     * it and the decision in one database transaction.
+     */
+    @Bean
+    DecideManualCharge decideManualCharge(TransactionRunner transactionRunner, ManualChargeRepository manualCharges,
+            StudentDirectory students, PaymentConceptDirectory concepts, PricingDirectory pricing,
+            PostingAccountRepository postingAccounts, LedgerPostingApi ledger, AuditLogWriter auditLogWriter, Clock clock) {
+        return new DecideManualCharge(transactionRunner, manualCharges, students, concepts, pricing, postingAccounts, ledger,
+                auditLogWriter, clock);
+    }
+
+    /** The inbox and the detail of the requests for a manual charge (charges:read). */
+    @Bean
+    ViewManualCharges viewManualCharges(TransactionRunner transactionRunner, ManualChargeRepository manualCharges,
+            StudentDirectory students, PaymentConceptDirectory concepts, Clock clock) {
+        return new ViewManualCharges(transactionRunner, manualCharges, students, concepts, clock);
     }
 
     /** The charges of a student, to pick one to void. A read, with one audit entry. */
