@@ -1,16 +1,20 @@
 package com.confia.charges.web.wiring;
 
+import com.confia.charges.application.DecideManualCharge;
 import com.confia.charges.application.ManageAccrual;
 import com.confia.charges.application.ManageChargePlans;
 import com.confia.charges.application.ManagePostingAccounts;
 import com.confia.charges.application.ListStudentCharges;
 import com.confia.charges.application.SimulateCharges;
+import com.confia.charges.application.RequestManualCharge;
 import com.confia.charges.application.ViewIntegrityRuns;
+import com.confia.charges.application.ViewManualCharges;
 import com.confia.charges.application.VoidCharge;
 import com.confia.charges.web.AccrualController;
 import com.confia.charges.web.ChargeController;
 import com.confia.charges.web.ChargeSimulationController;
 import com.confia.charges.web.IntegrityController;
+import com.confia.charges.web.ManualChargeController;
 import com.confia.charges.web.ChargePlanController;
 import com.confia.charges.web.PostingAccountController;
 import com.confia.charges.application.ViewStudentStatement;
@@ -43,6 +47,12 @@ public class ChargesWebConfiguration {
     @Bean
     ChargeController chargeController(VoidCharge voidCharge, ListStudentCharges listStudentCharges) {
         return new ChargeController(voidCharge, listStudentCharges);
+    }
+
+    @Bean
+    ManualChargeController manualChargeController(RequestManualCharge requestManualCharge,
+            DecideManualCharge decideManualCharge, ViewManualCharges viewManualCharges) {
+        return new ManualChargeController(requestManualCharge, decideManualCharge, viewManualCharges);
     }
 
     @Bean

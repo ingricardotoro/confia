@@ -52,7 +52,8 @@ class IdempotencyScopeExclusionInventoryTest {
      * no type of {@code shared.security} for it: the allowlist of dependencies above still applies to them.
      */
     private static final Set<String> HEADER_LITERAL_ALSO_ALLOWED = Set.of("com.confia.charges.web.AccrualController",
-            "com.confia.charges.web.ChargeController", "com.confia.cashbox.web.CashboxController",
+            "com.confia.charges.web.ChargeController", "com.confia.charges.web.ManualChargeController",
+            "com.confia.cashbox.web.CashboxController",
             "com.confia.payments.web.PaymentController", "com.confia.scholarships.web.ScholarshipAwardController",
             "com.confia.scholarships.web.DiscountAssignmentController", "com.confia.scholarships.web.DiscountController");
 
