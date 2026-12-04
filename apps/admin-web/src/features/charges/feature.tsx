@@ -10,6 +10,7 @@ import {
   accrualSearch,
   chargePlansSearch,
   integrityRunsSearch,
+  manualChargesSearch,
   statementSearch,
   studentChargesSearch,
   type AccrualRunSearch,
@@ -17,6 +18,7 @@ import {
   type AccrualSearch,
   type ChargePlansSearch,
   type IntegrityRunsSearch,
+  type ManualChargesSearch,
   type StatementSearch,
   type StudentChargesSearch,
 } from "./charges-search.ts";
@@ -28,6 +30,8 @@ import { ChargePlansContainer } from "./ChargePlansContainer.tsx";
 import { ChargesContainer } from "./ChargesContainer.tsx";
 import { IntegrityRunDetailContainer } from "./IntegrityRunDetailContainer.tsx";
 import { IntegrityRunsContainer } from "./IntegrityRunsContainer.tsx";
+import { ManualChargeDetailContainer } from "./ManualChargeDetailContainer.tsx";
+import { ManualChargesContainer } from "./ManualChargesContainer.tsx";
 import { StatementContainer } from "./StatementContainer.tsx";
 import { StudentChargesContainer } from "./StudentChargesContainer.tsx";
 
@@ -97,6 +101,17 @@ function IntegrityRunsRoute() {
   return <IntegrityRunsContainer search={search} onSearchChange={onSearchChange} />;
 }
 
+function ManualChargesRoute() {
+  const [search, onSearchChange] = useListSearch<ManualChargesSearch>((raw) => manualChargesSearch.parse(raw));
+  return <ManualChargesContainer search={search} onSearchChange={onSearchChange} />;
+}
+
+function ManualChargeRoute() {
+  const params: unknown = useParams({ strict: false });
+  const { requestId } = z.object({ requestId: z.string().optional() }).parse(params);
+  return requestId === undefined ? null : <ManualChargeDetailContainer requestId={requestId} />;
+}
+
 function IntegrityRunRoute() {
   const params: unknown = useParams({ strict: false });
   const { runId } = z.object({ runId: z.string().optional() }).parse(params);
@@ -113,7 +128,8 @@ const below = (path: string): string => path.slice(CHARGES_PATH.length + 1);
  * The generation of charges has its own entry beside it: its page (the plan and the period in the address), the list of runs and one run below it.
  * The statement of account of a student has an entry of its own too: its page keeps the student, the currency, the period and the page in the address.
  * So do the charges of a student (the student, the status, the period, the order and the page in the address, and the void of a charge) and the integrity check
- * (the nightly runs and one run below it).
+ * (the nightly runs and one run below it). The inbox of manual charge requests has its entry too: the list (status, order and page in the address) and one request below it,
+ * which a person with `charges:approve` who did not make it approves or rejects.
  */
 export const chargesFeature: FeatureModule = {
   navigation: { id: "charges", labelKey: "navigation.charges", to: CHARGES_PATHS.plans, group: "finance", permission: "charges:read" },
@@ -122,6 +138,7 @@ export const chargesFeature: FeatureModule = {
     { id: "charges-statement", labelKey: "navigation.statement", to: CHARGES_PATHS.statement, group: "finance", permission: "charges:read" },
     { id: "charges-student-charges", labelKey: "navigation.studentCharges", to: CHARGES_PATHS.studentCharges, group: "finance", permission: "charges:read" },
     { id: "charges-integrity", labelKey: "navigation.integrity", to: CHARGES_PATHS.integrity, group: "finance", permission: "charges:read" },
+    { id: "charges-manual", labelKey: "navigation.manualCharges", to: CHARGES_PATHS.manualCharges, group: "finance", permission: "charges:read" },
   ],
   // The page that generates charges previews and runs them (charges:create); the list of runs below it only reads.
   routePermissions: [
@@ -192,6 +209,14 @@ export const chargesFeature: FeatureModule = {
           component: IntegrityRunsRoute,
         }),
         createRoute({ getParentRoute: () => area, path: `${below(CHARGES_PATHS.integrity)}/$runId`, component: IntegrityRunRoute }),
+        createRoute({
+          getParentRoute: () => area,
+          path: below(CHARGES_PATHS.manualCharges),
+          validateSearch: (raw: Record<string, unknown>) => manualChargesSearch.parse(raw),
+          search,
+          component: ManualChargesRoute,
+        }),
+        createRoute({ getParentRoute: () => area, path: `${below(CHARGES_PATHS.manualCharges)}/$requestId`, component: ManualChargeRoute }),
       ]),
     ];
   },

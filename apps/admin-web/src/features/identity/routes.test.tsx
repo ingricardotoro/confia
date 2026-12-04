@@ -97,6 +97,8 @@ describe("the routes and the screens", () => {
       "/charges/accrual/runs/$runId",
       "/charges/integrity",
       "/charges/integrity/$runId",
+      "/charges/manual-charges",
+      "/charges/manual-charges/$requestId",
       "/charges/plans",
       "/charges/plans/$planId",
       "/charges/statement",

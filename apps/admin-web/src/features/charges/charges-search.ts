@@ -96,3 +96,19 @@ export const statementSearch = z.object({
 });
 
 export type StatementSearch = z.infer<typeof statementSearch>;
+
+/** The states a manual charge request is listed in, as the server derives them. */
+export const MANUAL_CHARGE_LIST_STATUSES = ["PENDING", "APPROVED", "REJECTED", "EXPIRED"] as const;
+
+/**
+ * The inbox of manual charge requests: the common paging, the order the API accepts (when it was requested, the due date or the total) and its filter,
+ * the status. A part that does not hold is dropped, so a bad address never breaks the screen.
+ */
+export const manualChargesSearch = z.object({
+  page,
+  pageSize,
+  sort: sortOf(["requestedAt", "dueOn", "total"]),
+  status: z.enum(MANUAL_CHARGE_LIST_STATUSES).optional().catch(undefined),
+});
+
+export type ManualChargesSearch = z.infer<typeof manualChargesSearch>;

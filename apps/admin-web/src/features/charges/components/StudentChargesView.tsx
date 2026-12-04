@@ -35,7 +35,12 @@ export interface StudentChargesViewProps {
   readonly notice?: ResourceNotice | undefined;
   /** Absent when the person cannot void charges: the column of actions is not drawn. */
   readonly onVoid?: ((row: StudentCharge) => void) | undefined;
+  /** Absent when the person cannot request manual charges, or no student is chosen: the action is not drawn. */
+  readonly onRequestManualCharge?: (() => void) | undefined;
 }
+
+/** The id of the action that opens the request of a manual charge, so the focus can return to it when the dialogs close. */
+export const MANUAL_CHARGE_OPENER_ID = "student-charges-request-manual";
 
 const focusField = (id: string) => () => {
   document.getElementById(id)?.focus();
@@ -47,7 +52,7 @@ const focusField = (id: string) => () => {
  * the server's, and nothing here adds, subtracts or rounds an amount. The session carries no permissions, so the action is offered on
  * every charge in force and the server's refusal (403) comes back as a message in the dialog.
  */
-export function StudentChargesView({ state, picker, chosen, filters, rows, table, pagination, notice, onVoid }: StudentChargesViewProps) {
+export function StudentChargesView({ state, picker, chosen, filters, rows, table, pagination, notice, onVoid, onRequestManualCharge }: StudentChargesViewProps) {
   const { t } = useAdminText();
   const statusOptions: readonly Option[] = [
     { value: "ACTIVE", label: t("charges.studentCharges.statuses.ACTIVE") },
@@ -102,7 +107,17 @@ export function StudentChargesView({ state, picker, chosen, filters, rows, table
 
   return (
     <section aria-labelledby="student-charges-heading" className="flex flex-col gap-3">
-      <PageHeader title={t("charges.studentCharges.heading")} headingLevel={2} headingId="student-charges-heading" description={t("charges.studentCharges.description")} />
+      <PageHeader title={t("charges.studentCharges.heading")} headingLevel={2} headingId="student-charges-heading" description={t("charges.studentCharges.description")}
+        {...(chosen === undefined || onRequestManualCharge === undefined
+          ? {}
+          : {
+              actions: (
+                <Button id={MANUAL_CHARGE_OPENER_ID} size="sm" onClick={onRequestManualCharge}>
+                  {t("charges.manualCharge.request.action")}
+                </Button>
+              ),
+            })}
+      />
       <div className="flex flex-col gap-3 rounded-lg border border-border-subtle p-3">
         {chosen === undefined ? (
           <StatementStudentPicker {...picker} />

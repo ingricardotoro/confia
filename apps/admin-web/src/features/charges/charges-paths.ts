@@ -11,6 +11,7 @@ export const CHARGES_PATHS = {
   accrualRuns: `${CHARGES_PATH}/accrual/runs`,
   studentCharges: STUDENT_CHARGES_PATH,
   integrity: `${CHARGES_PATH}/integrity`,
+  manualCharges: `${CHARGES_PATH}/manual-charges`,
 } as const;
 
 /** The address of one plan. The id is encoded, so it can never change the path. */
@@ -21,3 +22,6 @@ export const accrualRunPath = (id: string): string => `${CHARGES_PATHS.accrualRu
 
 /** The address of one integrity run. The id is encoded, so it can never change the path. */
 export const integrityRunPath = (id: string): string => `${CHARGES_PATHS.integrity}/${encodeURIComponent(id)}`;
+
+/** The address of one manual charge request. The id is encoded, so it can never change the path. */
+export const manualChargePath = (id: string): string => `${CHARGES_PATHS.manualCharges}/${encodeURIComponent(id)}`;
