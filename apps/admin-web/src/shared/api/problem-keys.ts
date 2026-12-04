@@ -82,5 +82,10 @@ export const PROBLEM_KEYS: Readonly<Record<ProblemCode | "unknown", AdminKey>> =
   "discount-pending-approval": "problem.discountPendingApproval",
   "invalid-discount-change-state": "problem.invalidDiscountChangeState",
   "discount-terms-changed": "problem.discountTermsChanged",
+  "approval-expired": "problem.approvalExpired",
+  "manual-charge-already-decided": "problem.manualChargeAlreadyDecided",
+  "manual-charge-terms-changed": "problem.manualChargeTermsChanged",
+  "manual-charge-tax-unavailable": "problem.manualChargeTaxUnavailable",
+  "student-not-enrolled": "problem.studentNotEnrolled",
   unknown: "problem.unexpected",
 };

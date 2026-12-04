@@ -13,6 +13,7 @@ import { DEFAULT_DISCOUNTS, createDiscountsModel, type DiscountsModel, type Disc
 import { DEFAULT_SCHOLARSHIPS, createScholarshipsModel, type ScholarshipsModel, type ScholarshipsOptions } from "./scholarships-model.ts";
 import { DEFAULT_PAYMENTS, createPaymentsModel, type PaymentsModel, type PaymentsOptions } from "./payments-model.ts";
 import { DEFAULT_CHARGE_VOID, createChargeVoidModel, type ChargeVoidModel, type ChargeVoidOptions } from "./charge-void-model.ts";
+import { DEFAULT_MANUAL_CHARGES, createManualChargesModel, type ManualChargesModel, type ManualChargesOptions } from "./manual-charges-model.ts";
 import { DEFAULT_STATEMENT, createStatementModel, type StatementModel, type StatementOptions } from "./statement-model.ts";
 import { DEFAULT_LEDGER, createLedgerModel, type LedgerModel, type LedgerOptions } from "./ledger-model.ts";
 import { DEFAULT_IMPORTS, createImportsModel, type ImportsModel, type ImportsOptions } from "./imports-model.ts";
@@ -74,6 +75,8 @@ interface PresetDefinition {
   readonly statement?: StatementOptions;
   /** The charges of a student, their void and the integrity check the scenario holds, over its students; the seeded ones, with every write allowed, when absent. */
   readonly chargeVoid?: ChargeVoidOptions;
+  /** The manual charge requests the scenario holds, over its students, its catalog and its charges; the seeded ones, with every write allowed, when absent. */
+  readonly manualCharges?: ManualChargesOptions;
   /** The cashbox sessions the scenario holds; the seeded ones, with every write allowed, when absent. */
   readonly cashbox?: CashboxOptions;
   /** The payments the scenario holds; the seeded ones, with every write allowed and the cash and bank accounts set, when absent. */
@@ -175,6 +178,10 @@ const PRESETS: Readonly<Record<string, PresetDefinition>> = {
   "charge-void-read-forbidden": { login: "authenticated", enrolled: false, chargeVoid: { ...DEFAULT_CHARGE_VOID, access: "forbidden" } },
   "charge-void-server-error": { login: "authenticated", enrolled: false, chargeVoid: { ...DEFAULT_CHARGE_VOID, reads: "failing-first" } },
   "integrity-discrepancies": { login: "authenticated", enrolled: false, chargeVoid: { ...DEFAULT_CHARGE_VOID, integrity: "discrepancies" } },
+  // The manual charge requests (charges-manual-charges cut): no requests, a person who cannot write, and reads that fail first. Each one signs in as the default does.
+  "manual-charges-empty": { login: "authenticated", enrolled: false, manualCharges: { ...DEFAULT_MANUAL_CHARGES, seed: "empty" } },
+  "manual-charges-forbidden": { login: "authenticated", enrolled: false, manualCharges: { ...DEFAULT_MANUAL_CHARGES, writes: "forbidden" } },
+  "manual-charges-server-error": { login: "authenticated", enrolled: false, manualCharges: { ...DEFAULT_MANUAL_CHARGES, reads: "failing-first" } },
   // The cashbox (cashbox-sessions cut): no session at all, the person with a session already open, a person without the permission, and reads that
   // fail first. Each one signs in as the default does.
   "cashbox-empty": { login: "authenticated", enrolled: false, cashbox: { ...DEFAULT_CASHBOX, seed: "none" } },
@@ -221,6 +228,7 @@ export interface Scenario {
   readonly ledger: LedgerModel;
   readonly statement: StatementModel;
   readonly chargeVoid: ChargeVoidModel;
+  readonly manualCharges: ManualChargesModel;
   readonly cashbox: CashboxModel;
   readonly payments: PaymentsModel;
   readonly scholarships: ScholarshipsModel;
@@ -263,6 +271,7 @@ function build(preset: string, definition: PresetDefinition): Scenario {
   });
   const statement = createStatementModel(definition.statement ?? DEFAULT_STATEMENT, { students });
   const chargeVoid = createChargeVoidModel(definition.chargeVoid ?? DEFAULT_CHARGE_VOID, { students });
+  const manualCharges = createManualChargesModel(definition.manualCharges ?? DEFAULT_MANUAL_CHARGES, { students, concepts: () => catalog.rows(), charges: chargeVoid });
   const cashbox = createCashboxModel(definition.cashbox ?? DEFAULT_CASHBOX);
   return {
     preset,
@@ -277,6 +286,7 @@ function build(preset: string, definition: PresetDefinition): Scenario {
     ledger: createLedgerModel(definition.ledger ?? DEFAULT_LEDGER),
     statement,
     chargeVoid,
+    manualCharges,
     cashbox,
     payments: createPaymentsModel(definition.payments ?? DEFAULT_PAYMENTS, { students, charges: chargeVoid, statement, cashbox }),
     scholarships,

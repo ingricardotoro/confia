@@ -36,3 +36,15 @@ export const integrityKeys = {
   details: () => [...integrityKeys.all, "detail"] as const,
   detail: (runId: string) => [...integrityKeys.details(), runId] as const,
 };
+
+/**
+ * Query keys of the manual charge requests, general to specific, so a prefix invalidates what it covers: every request, every list, one list, every
+ * detail, one detail. Requesting, approving and rejecting invalidate the `all` prefix; an approval also reads again the charges and the statements.
+ */
+export const manualChargeKeys = {
+  all: ["charges", "manual-requests"] as const,
+  lists: () => [...manualChargeKeys.all, "list"] as const,
+  list: (params: object) => [...manualChargeKeys.lists(), params] as const,
+  details: () => [...manualChargeKeys.all, "detail"] as const,
+  detail: (id: string) => [...manualChargeKeys.details(), id] as const,
+};

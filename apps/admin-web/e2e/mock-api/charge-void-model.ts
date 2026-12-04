@@ -84,6 +84,22 @@ export interface ChargeVoidModel {
   cover(chargeId: string, cents: number): void;
   /** The voids that took effect, in order. */
   voids(): readonly RecordedVoid[];
+  /** An approved manual charge request becomes a `MANUAL` charge of the student: it appears in their list, and returns its id. */
+  addManual(charge: NewManualCharge): string;
+}
+
+/** What an approval gives the charges: the request as the simulator kept it, with the tax already computed. */
+export interface NewManualCharge {
+  readonly studentId: string;
+  readonly periodStart: string;
+  readonly periodEnd: string;
+  readonly dueOn: string;
+  readonly baseCents: number;
+  readonly taxCents: number;
+  readonly conceptId: string;
+  readonly conceptCode: string;
+  readonly conceptName: string;
+  readonly currency: string;
 }
 
 interface SeedCharge {
@@ -96,6 +112,8 @@ interface SeedCharge {
   readonly taxCents: number;
   voidedAt?: string;
   voidReason?: string;
+  /** A charge that an approved manual request created: its own concept and currency, and the `MANUAL` origin. */
+  manual?: { readonly conceptId: string; readonly conceptCode: string; readonly conceptName: string; readonly currency: string };
 }
 
 const wrap = (response: ContractResponse): ModelResponse => ({ ...response, headers: {}, setCookies: [] });
@@ -103,9 +121,9 @@ const failure = (code: Parameters<typeof problem>[0], status: number, options: P
 const invalid = (errors: { field: string; reason: string }[]): ModelResponse => failure("validation-failed", 400, { errors });
 
 /** Whole units and two decimals of an amount in cents. */
-const amountOf = (cents: number): { amount: string; currency: string } => ({
+const amountOf = (cents: number, currency = "HNL"): { amount: string; currency: string } => ({
   amount: `${String(Math.floor(cents / 100))}.${String(cents % 100).padStart(2, "0")}`,
-  currency: "HNL",
+  currency,
 });
 
 const chargeIdOf = (student: number, k: number): string => `00000000-0000-4000-8000-${String(200_000 + student * 100 + k).padStart(12, "0")}`;
@@ -173,21 +191,23 @@ export function createChargeVoidModel(options: ChargeVoidOptions, dependencies: 
 
   function rowOf(charge: SeedCharge) {
     const totalCents = charge.baseCents + charge.taxCents;
+    const cents = (value: number) => amountOf(value, charge.manual?.currency);
     return studentCharge({
       id: charge.id,
-      paymentConceptId: conceptId(1),
+      paymentConceptId: charge.manual?.conceptId ?? conceptId(1),
+      ...(charge.manual === undefined ? {} : { origin: "MANUAL" as const, conceptCode: charge.manual.conceptCode, conceptName: charge.manual.conceptName }),
       periodStart: charge.periodStart,
       periodEnd: charge.periodEnd,
       periodLabel: charge.periodStart.slice(0, 7),
       dueOn: charge.dueOn,
-      base: amountOf(charge.baseCents),
-      benefitAmount: amountOf(0),
+      base: cents(charge.baseCents),
+      benefitAmount: cents(0),
       benefits: [],
-      netBase: amountOf(charge.baseCents),
-      tax: amountOf(charge.taxCents),
-      total: amountOf(totalCents),
-      paid: amountOf(covered.get(charge.id) ?? 0),
-      outstanding: amountOf(charge.voidedAt === undefined ? totalCents - (covered.get(charge.id) ?? 0) : 0),
+      netBase: cents(charge.baseCents),
+      tax: cents(charge.taxCents),
+      total: cents(totalCents),
+      paid: cents(covered.get(charge.id) ?? 0),
+      outstanding: cents(charge.voidedAt === undefined ? totalCents - (covered.get(charge.id) ?? 0) : 0),
       status: statusOf(charge),
       settled: charge.voidedAt === undefined && owedCents(charge) === 0,
       ...(charge.voidedAt === undefined
@@ -320,14 +340,29 @@ export function createChargeVoidModel(options: ChargeVoidOptions, dependencies: 
         .filter((charge) => charge.studentId === studentId && charge.voidedAt === undefined)
         .map((charge) => ({
           id: charge.id,
-          conceptCode: "COL",
-          conceptName: "Colegiatura",
+          conceptCode: charge.manual?.conceptCode ?? "COL",
+          conceptName: charge.manual?.conceptName ?? "Colegiatura",
           periodLabel: charge.periodStart.slice(0, 7),
           dueOn: charge.dueOn,
           outstandingCents: charge.baseCents + charge.taxCents - (covered.get(charge.id) ?? 0),
         }))
         .filter((charge) => charge.outstandingCents > 0)
         .sort((a, b) => a.dueOn.localeCompare(b.dueOn) || a.periodLabel.localeCompare(b.periodLabel) || a.id.localeCompare(b.id)),
+    addManual: (manual) => {
+      const id = chargeIdOf(900, charges.length);
+      const { conceptId: manualConceptId, conceptCode, conceptName, currency } = manual;
+      charges.push({
+        id,
+        studentId: manual.studentId,
+        periodStart: manual.periodStart,
+        periodEnd: manual.periodEnd,
+        dueOn: manual.dueOn,
+        baseCents: manual.baseCents,
+        taxCents: manual.taxCents,
+        manual: { conceptId: manualConceptId, conceptCode, conceptName, currency },
+      });
+      return id;
+    },
     cover: (chargeId, cents) => {
       covered.set(chargeId, (covered.get(chargeId) ?? 0) + cents);
     },

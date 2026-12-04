@@ -4,7 +4,7 @@ import { ApproveDiscountDialog, DISCOUNT_REJECT_REASON_ID, RejectDiscountDialog 
 import { awardReasonOf } from "./award-model.ts";
 import type { Discount } from "./discounts-types.ts";
 import { discountFailureOf } from "./scholarships-failure.ts";
-import { useDecisionIntent } from "./use-decision-intent.ts";
+import { useDecisionIntent } from "../../shared/forms/use-decision-intent.ts";
 import { useApproveDiscount, useRejectDiscount } from "./use-discount-queries.ts";
 
 export interface DiscountDecisionContainerProps {

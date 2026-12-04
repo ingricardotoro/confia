@@ -11,7 +11,7 @@ import { awardReasonOf } from "./award-model.ts";
 import type { DiscountAssignment } from "./discounts-types.ts";
 import { assignmentFailureOf } from "./scholarships-failure.ts";
 import { useApproveAssignment, useRejectAssignment, useRevokeAssignment } from "./use-assignment-queries.ts";
-import { useDecisionIntent } from "./use-decision-intent.ts";
+import { useDecisionIntent } from "../../shared/forms/use-decision-intent.ts";
 
 export interface AssignmentDecisionContainerProps {
   readonly assignment: DiscountAssignment;
