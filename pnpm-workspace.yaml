@@ -118,3 +118,7 @@ auditConfig:
     # it is bundled into the admin app. On 2026-12-12 remove this entry and add the override
     # "cross-spawn@>=7.0.0 <7.1.0" to the fixed version.
     - GHSA-ghv9-86vm-4v8m
+    # cross-spawn 7.0.6, GHSA-m6qr-m48x-3xhh: argument injection on Windows through backslashes before a double
+    # quote, high, fixed in the same 7.1.x line. Same reach, same reason and same removal date as the entry above
+    # (owner decision 2026-12-04); the override that replaces that entry fixes this one too.
+    - GHSA-m6qr-m48x-3xhh
