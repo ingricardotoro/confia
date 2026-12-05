@@ -334,6 +334,7 @@ class VoidChargeTest {
     }
 
     private static final class FakeCharges implements ChargeRepository {
+@Override        public java.util.Optional<ChargeForAdjustment> findAdjustable(com.confia.kernel.InstitutionId institution, java.util.UUID chargeId) {            return java.util.Optional.empty();        }        @Override        public java.util.Map<java.util.UUID, com.confia.kernel.Money> adjustedByCharge(com.confia.kernel.InstitutionId institution,                java.util.Collection<java.util.UUID> chargeIds) {            return java.util.Map.of();        }
 
         private final Map<UUID, ChargeForVoid> byId = new HashMap<>();
         InstitutionId askedInstitution;
@@ -436,6 +437,7 @@ class VoidChargeTest {
 
         final List<String> calls = new ArrayList<>();
         final List<AccountKey> lockedKeys = new ArrayList<>();
+@Override        public Posted postAdjustment(Actor actor, AdjustmentPosting posting) {            throw new UnsupportedOperationException("a void posts no adjustment");        }
         final UUID reversalId = UUID.randomUUID();
         ChargeReversal reversal;
         ReversalRefusal refusal;

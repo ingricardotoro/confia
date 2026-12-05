@@ -4,11 +4,12 @@ package com.confia.charges.domain;
  * What an account of the chart is used for when a charge is posted: the receivable, the revenue, the tax payable and the benefits
  * (the scholarships granted). Each purpose names the types its account may have and whether the account carries the balance of each
  * student, which is what the accrual engine requires of the account it posts to; the map is validated against the same rule when it
- * is loaded. {@code BENEFITS} accepts a contra-revenue ({@code INCOME}) or an {@code EXPENSE} account: assumption S4 of
+ * is loaded. {@code BENEFITS} and {@code ADJUSTMENTS} accept a contra-revenue ({@code INCOME}) or an {@code EXPENSE} account: assumption S4 of
  * docs/cortes/scholarships-awards.md, pending the accountant.
  */
 public enum PostingPurpose {
-    RECEIVABLE(true, "ASSET"), REVENUE(false, "INCOME"), TAX_PAYABLE(false, "LIABILITY"), BENEFITS(false, "EXPENSE", "INCOME");
+    RECEIVABLE(true, "ASSET"), REVENUE(false, "INCOME"), TAX_PAYABLE(false, "LIABILITY"), BENEFITS(false, "EXPENSE", "INCOME"),
+    ADJUSTMENTS(false, "EXPENSE", "INCOME");
 
     private final java.util.List<String> accountTypes;
     private final boolean holdsStudentBalances;

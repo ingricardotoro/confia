@@ -38,15 +38,25 @@ public interface PayableCharges {
             LocalDate dueOn) {
     }
 
-    /** An active charge as a payment sees it; {@code conceptCode} is null when the concept has no readable code. */
+    /**
+     * An active charge as a payment sees it; {@code conceptCode} is null when the concept has no readable code. {@code adjusted} is
+     * the sum of the approved adjustments in favor of the student, which reduce what is outstanding like a payment does.
+     */
     record ActiveCharge(UUID chargeId, UUID paymentConceptId, String conceptCode, LocalDate periodStart,
-            LocalDate dueOn, Money total) {
+            LocalDate dueOn, Money total, Money adjusted) {
 
         public ActiveCharge {
             Objects.requireNonNull(chargeId, "chargeId");
             Objects.requireNonNull(periodStart, "periodStart");
             Objects.requireNonNull(dueOn, "dueOn");
             Objects.requireNonNull(total, "total");
+            Objects.requireNonNull(adjusted, "adjusted");
+        }
+
+        /** An active charge with no adjustments. */
+        public ActiveCharge(UUID chargeId, UUID paymentConceptId, String conceptCode, LocalDate periodStart,
+                LocalDate dueOn, Money total) {
+            this(chargeId, paymentConceptId, conceptCode, periodStart, dueOn, total, Money.zero(total.currency()));
         }
     }
 }

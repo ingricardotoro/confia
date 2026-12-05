@@ -74,6 +74,19 @@ public interface ChargeRepository {
     /** Every charge of the institution as the integrity check compares it: its transaction, its total and its void. */
     List<com.confia.charges.domain.IntegrityCheck.ChargeFact> integrityFacts(InstitutionId institution);
 
+    /** The charge as an adjustment needs it, with its voided state; absent for another institution. */
+    java.util.Optional<ChargeForAdjustment> findAdjustable(InstitutionId institution, UUID chargeId);
+
+    /**
+     * The sum of the APPROVED adjustments of each of these charges, in the currency of the charge, in one query; a charge with none is
+     * absent. What is outstanding on a charge is derived from it, from the allocations of the payments and from the total.
+     */
+    java.util.Map<UUID, Money> adjustedByCharge(InstitutionId institution, java.util.Collection<UUID> chargeIds);
+
+    /** What an adjustment needs of a charge: the charge itself and the first day of its period, the earliest date of an adjustment. */
+    record ChargeForAdjustment(com.confia.charges.domain.AdjustableCharge charge, LocalDate periodStart) {
+    }
+
     /** What the void of a charge needs to know about it. */
     record ChargeForVoid(UUID id, UUID studentId, UUID ledgerTransactionId, Money total, LocalDate periodStart) {
     }

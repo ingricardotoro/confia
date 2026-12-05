@@ -7,7 +7,12 @@ import com.confia.charges.application.AccrualRunRepository;
 import com.confia.charges.application.AccrualRunScheduler;
 import com.confia.charges.application.ChargeRepository;
 import com.confia.charges.application.ChargeVoidRepository;
+import com.confia.charges.application.AdjustmentRepository;
+import com.confia.charges.application.DecideAdjustment;
 import com.confia.charges.application.DecideManualCharge;
+import com.confia.charges.application.RequestAdjustment;
+import com.confia.charges.application.ViewAdjustments;
+import com.confia.charges.infrastructure.JooqAdjustmentRepository;
 import com.confia.charges.application.ManualChargeRepository;
 import com.confia.charges.application.RequestManualCharge;
 import com.confia.charges.application.ViewManualCharges;
@@ -162,6 +167,39 @@ public class ChargesConfiguration {
     ViewManualCharges viewManualCharges(TransactionRunner transactionRunner, ManualChargeRepository manualCharges,
             StudentDirectory students, PaymentConceptDirectory concepts, Clock clock) {
         return new ViewManualCharges(transactionRunner, manualCharges, students, concepts, clock);
+    }
+
+    @Bean
+    AdjustmentRepository adjustmentRepository(DSLContext dsl) {
+        return new JooqAdjustmentRepository(dsl);
+    }
+
+    /** The request for an adjustment in favor of the student: a record and an audit entry; it posts nothing (charges:create). */
+    @Bean
+    RequestAdjustment requestAdjustment(TransactionRunner transactionRunner, AdjustmentRepository adjustments,
+            ChargeRepository charges, ChargePayments payments, StudentDirectory students, PaymentConceptDirectory concepts,
+            AuditLogWriter auditLogWriter, Clock clock) {
+        return new RequestAdjustment(transactionRunner, adjustments, charges, payments, students, concepts, auditLogWriter,
+                clock);
+    }
+
+    /**
+     * The approval or rejection of a request by another person (ledger:approve): an approval posts the ADJUSTMENT in the ledger and
+     * inserts the decision in one database transaction.
+     */
+    @Bean
+    DecideAdjustment decideAdjustment(TransactionRunner transactionRunner, AdjustmentRepository adjustments,
+            ChargeRepository charges, ChargePayments payments, StudentDirectory students, PaymentConceptDirectory concepts,
+            PostingAccountRepository postingAccounts, LedgerPostingApi ledger, AuditLogWriter auditLogWriter, Clock clock) {
+        return new DecideAdjustment(transactionRunner, adjustments, charges, payments, students, concepts, postingAccounts,
+                ledger, auditLogWriter, clock);
+    }
+
+    /** The inbox and the detail of the requests for an adjustment (charges:read). */
+    @Bean
+    ViewAdjustments viewAdjustments(TransactionRunner transactionRunner, AdjustmentRepository adjustments,
+            ChargeRepository charges, StudentDirectory students, PaymentConceptDirectory concepts, Clock clock) {
+        return new ViewAdjustments(transactionRunner, adjustments, charges, students, concepts, clock);
     }
 
     /** The charges of a student, to pick one to void. A read, with one audit entry. */

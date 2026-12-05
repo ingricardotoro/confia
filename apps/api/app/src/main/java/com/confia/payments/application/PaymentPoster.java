@@ -106,7 +106,7 @@ final class PaymentPoster {
         List<OpenCharge> open = new ArrayList<>();
         for (PayableCharges.ActiveCharge charge : active) {
             open.add(new OpenCharge(charge.chargeId(), charge.paymentConceptId(), charge.conceptCode(),
-                    charge.periodStart(), charge.dueOn(), charge.total(), allocated.getOrDefault(charge.chargeId(), none)));
+                    charge.periodStart(), charge.dueOn(), charge.total(), allocated.getOrDefault(charge.chargeId(), none), charge.adjusted()));
         }
         return AllocationPlan.of(amount, open);
     }

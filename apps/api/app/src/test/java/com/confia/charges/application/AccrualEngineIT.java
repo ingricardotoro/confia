@@ -626,6 +626,7 @@ class AccrualEngineIT extends CommittingPostgresIntegrationTest {
         LedgerPostingApi real = ledger();
         AtomicInteger calls = new AtomicInteger();
         LedgerPostingApi failingOnTheSecondPost = new LedgerPostingApi() {
+@Override            public Posted postAdjustment(Actor actor, AdjustmentPosting posting) {                return real.postAdjustment(actor, posting);            }
             @Override
             public Posted postCharge(Actor actor, ChargePosting posting) {
                 if (calls.incrementAndGet() == 2) {
@@ -678,6 +679,7 @@ class AccrualEngineIT extends CommittingPostgresIntegrationTest {
         LedgerPostingApi real = ledger();
         AtomicInteger calls = new AtomicInteger();
         LedgerPostingApi crashing = new LedgerPostingApi() {
+@Override            public Posted postAdjustment(Actor actor, AdjustmentPosting posting) {                return real.postAdjustment(actor, posting);            }
             @Override
             public Posted postCharge(Actor actor, ChargePosting posting) {
                 if (calls.incrementAndGet() == 2) {

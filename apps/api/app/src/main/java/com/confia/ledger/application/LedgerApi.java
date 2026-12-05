@@ -42,6 +42,18 @@ public final class LedgerApi implements LedgerPostingApi, LedgerAccountDirectory
     }
 
     @Override
+    public Posted postAdjustment(Actor actor, AdjustmentPosting adjustment) {
+        Objects.requireNonNull(actor, "actor");
+        Objects.requireNonNull(adjustment, "adjustment");
+        List<LedgerEntry> entries = adjustment.lines().stream().map(line -> new LedgerEntry(line.accountId(),
+                line.studentId(), line.side() == Side.DEBIT ? EntrySide.DEBIT : EntrySide.CREDIT, line.amount())).toList();
+        LedgerPosting.Posted posted = posting.postWithinCurrentTransaction(toActor(actor),
+                new LedgerPosting.PostCommand(TransactionKind.ADJUSTMENT, adjustment.effectiveOn(), adjustment.sourceModule(),
+                        adjustment.sourceRefId(), adjustment.reason(), adjustment.idempotencyKey(), entries));
+        return new Posted(posted.stored().transaction().id(), posted.created());
+    }
+
+    @Override
     public Posted postPayment(Actor actor, PaymentPosting payment) {
         Objects.requireNonNull(actor, "actor");
         Objects.requireNonNull(payment, "payment");

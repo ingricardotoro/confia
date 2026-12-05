@@ -76,12 +76,15 @@ public final class ListStudentCharges {
         Map<UUID, PaymentConceptLabel> labels = concepts.labels(institution, conceptIds);
         // What each charge has been paid is derived from the allocations of the payments, never stored.
         Map<UUID, Money> allocated = payments.allocatedByCharge(institution, rows.stream().map(ChargeRow::id).toList());
+        // The approved adjustments are derived the same way: from the adjustment records, never stored on the charge.
+        Map<UUID, Money> adjustedBy = charges.adjustedByCharge(institution, rows.stream().map(ChargeRow::id).toList());
         return rows.stream().map(row -> {
             PaymentConceptLabel label = labels.get(row.paymentConceptId());
             Money paid = allocated.getOrDefault(row.id(), Money.zero(row.total().currency()));
-            ChargeBalance balance = ChargeBalance.of(row.total(), paid, row.voided() != null);
+            Money adjusted = adjustedBy.getOrDefault(row.id(), Money.zero(row.total().currency()));
+            ChargeBalance balance = ChargeBalance.of(row.total(), paid, adjusted, row.voided() != null);
             return new StudentChargeView(row, label == null ? null : label.code(), label == null ? null : label.name(),
-                    balance.paid(), balance.outstanding());
+                    balance.paid(), balance.adjusted(), balance.outstanding());
         }).toList();
     }
 

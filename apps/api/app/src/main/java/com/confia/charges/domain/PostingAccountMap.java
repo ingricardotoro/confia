@@ -31,6 +31,7 @@ public final class PostingAccountMap {
     private final UUID receivable;
     private final UUID taxPayable;
     private final UUID benefits;
+    private final UUID adjustments;
     private final UUID defaultRevenue;
     private final Map<String, UUID> revenueByCategory;
 
@@ -38,6 +39,7 @@ public final class PostingAccountMap {
         UUID receivableAccount = null;
         UUID taxAccount = null;
         UUID benefitsAccount = null;
+        UUID adjustmentsAccount = null;
         UUID revenueDefault = null;
         Map<String, UUID> byCategory = new HashMap<>();
         for (Entry entry : Objects.requireNonNull(entries, "entries")) {
@@ -45,6 +47,7 @@ public final class PostingAccountMap {
                 case RECEIVABLE -> receivableAccount = entry.ledgerAccountId();
                 case TAX_PAYABLE -> taxAccount = entry.ledgerAccountId();
                 case BENEFITS -> benefitsAccount = entry.ledgerAccountId();
+                case ADJUSTMENTS -> adjustmentsAccount = entry.ledgerAccountId();
                 case REVENUE -> {
                     if (entry.conceptCategory() == null) {
                         revenueDefault = entry.ledgerAccountId();
@@ -57,6 +60,7 @@ public final class PostingAccountMap {
         this.receivable = receivableAccount;
         this.taxPayable = taxAccount;
         this.benefits = benefitsAccount;
+        this.adjustments = adjustmentsAccount;
         this.defaultRevenue = revenueDefault;
         this.revenueByCategory = Map.copyOf(byCategory);
     }
@@ -72,6 +76,11 @@ public final class PostingAccountMap {
     /** The account that receives the debit of the benefits (the scholarships granted). */
     public Optional<UUID> benefits() {
         return Optional.ofNullable(benefits);
+    }
+
+    /** The account that receives the debit of an adjustment in favor of the student. */
+    public Optional<UUID> adjustments() {
+        return Optional.ofNullable(adjustments);
     }
 
     /** The revenue account of the category, or the default one when the category has none of its own. */

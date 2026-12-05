@@ -70,6 +70,23 @@ public interface LedgerPostingApi {
             lines = List.copyOf(lines);
         }
     }
+    /**
+     * An {@code ADJUSTMENT} transaction to post (docs/cortes/charges-adjustments.md): dated, with its origin, its permanent key, the
+     * reason that the ledger requires (20 to 500 characters) and its entries.
+     */
+    record AdjustmentPosting(LocalDate effectiveOn, String sourceModule, UUID sourceRefId, String reason,
+            String idempotencyKey, List<Line> lines) {
+
+        public AdjustmentPosting {
+            Objects.requireNonNull(effectiveOn, "effectiveOn");
+            Objects.requireNonNull(sourceModule, "sourceModule");
+            Objects.requireNonNull(sourceRefId, "sourceRefId");
+            Objects.requireNonNull(reason, "reason");
+            Objects.requireNonNull(idempotencyKey, "idempotencyKey");
+            lines = List.copyOf(lines);
+        }
+    }
+
 
     /** The transaction as posted and whether this call created it ({@code false} when the key was already posted). */
     record Posted(UUID transactionId, boolean created) {
@@ -124,6 +141,12 @@ public interface LedgerPostingApi {
     }
 
     Posted postCharge(Actor actor, ChargePosting posting);
+    /**
+     * Posts an {@code ADJUSTMENT} transaction inside the transaction of the caller. Same contract as {@link #postCharge}: no
+     * transaction opened, no security context applied, no retry; an account under review refuses the write.
+     */
+    Posted postAdjustment(Actor actor, AdjustmentPosting posting);
+
 
     /**
      * Posts a {@code PAYMENT} transaction inside the transaction of the caller. Same contract as {@link #postCharge}: no

@@ -2,6 +2,7 @@ package com.confia.charges.application;
 
 import com.confia.charges.application.api.ChargePayments;
 import com.confia.charges.domain.ChargeAlreadyVoidedException;
+import com.confia.charges.domain.ChargeHasAdjustmentsException;
 import com.confia.charges.domain.ChargeHasPaymentsException;
 import com.confia.charges.domain.ChargeNotVoidableException;
 import com.confia.charges.domain.ChargeVoid;
@@ -84,6 +85,7 @@ public final class VoidCharge {
      * @throws ChargeAlreadyVoidedException when the charge was voided with another key
      * @throws ChargeNotVoidableException when the ledger refuses the reversal
      * @throws ChargeHasPaymentsException when a payment has been allocated to the charge
+     * @throws ChargeHasAdjustmentsException when an adjustment was approved on the charge
      * @throws ResourceNotFoundException when the charge does not exist in the institution of the actor
      */
     public ChargeVoidView voidCharge(AuthenticatedActor actor, String requestId, String idempotencyKey, UUID chargeId,
@@ -137,6 +139,11 @@ public final class VoidCharge {
             // Under the same lock every payment of the student takes, so a payment that committed first is seen now (INV-17).
             if (payments.hasAllocations(institution, chargeId)) {
                 throw new ChargeHasPaymentsException();
+            }
+            // An approved adjustment already credited part of what the original transaction debited: reversing the whole of it would
+            // credit that part twice, so such a charge is not voided.
+            if (charges.adjustedByCharge(institution, List.of(chargeId)).containsKey(chargeId)) {
+                throw new ChargeHasAdjustmentsException();
             }
             LocalDate today = LocalDate.now(clock.withZone(INSTITUTION_ZONE));
             LocalDate effectiveOn = today.isBefore(charge.periodStart()) ? charge.periodStart() : today;
