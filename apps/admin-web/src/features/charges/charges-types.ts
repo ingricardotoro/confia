@@ -5,6 +5,7 @@ import type {
   ChargePlanResponseOutput,
   IntegrityFindingResponseOutput,
   IntegrityRunDetailResponseOutput,
+  AdjustmentRequestResponseOutput,
   IntegrityRunResponseOutput,
   ManualChargeRequestResponseOutput,
   StudentChargeResponseOutput,
@@ -35,3 +36,7 @@ export type IntegrityKind = IntegrityFindingResponseOutput["kind"];
 // The manual charge requests (charges-manual-charges cut).
 export type ManualCharge = ManualChargeRequestResponseOutput;
 export type ManualChargeStatus = ManualChargeRequestResponseOutput["status"];
+
+// The adjustment requests (charges-adjustments cut).
+export type Adjustment = AdjustmentRequestResponseOutput;
+export type AdjustmentStatus = AdjustmentRequestResponseOutput["status"];

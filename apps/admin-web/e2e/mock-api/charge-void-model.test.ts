@@ -96,6 +96,63 @@ describe("the void of a charge", () => {
     expect(voidIt(target, next.id, { reason: REASON })?.status).toBe(200);
   });
 
+  it("takes an approved adjustment off what is outstanding, shows it as adjusted, and keeps the total, the paid and the status of the charge", () => {
+    const target = model();
+    const [oldest] = target.payable(studentId(1));
+    if (oldest === undefined) throw new Error("student 1 has charges");
+    target.cover(oldest.id, 50_000);
+
+    target.adjust(oldest.id, 10_000);
+
+    const row = pageOf(list(target, 1)).items.find((item) => item.id === oldest.id) as Row & {
+      total: { amount: string };
+      paid: { amount: string };
+      adjusted: { amount: string; currency: string };
+      outstanding: { amount: string };
+      settled: boolean;
+    };
+    expect(row.total.amount).toBe("1150.00");
+    expect(row.paid.amount).toBe("500.00");
+    expect(row.adjusted).toEqual({ amount: "100.00", currency: "HNL" });
+    expect(row.outstanding.amount).toBe("550.00");
+    expect(row.status).toBe("ACTIVE");
+    expect(row.settled).toBe(false);
+    expect(target.payable(studentId(1)).find((charge) => charge.id === oldest.id)?.outstandingCents).toBe(55_000);
+  });
+
+  it("serves an adjusted amount of zero on a charge nobody adjusted, and settles a charge whose adjustments cover what was left", () => {
+    const target = model();
+    const [oldest] = target.payable(studentId(1));
+    if (oldest === undefined) throw new Error("student 1 has charges");
+    expect((pageOf(list(target, 1)).items[0] as Row & { adjusted: { amount: string } }).adjusted.amount).toBe("0.00");
+
+    target.adjust(oldest.id, oldest.outstandingCents);
+
+    const row = pageOf(list(target, 1)).items.find((item) => item.id === oldest.id) as Row & { outstanding: { amount: string }; settled: boolean };
+    expect(row.outstanding.amount).toBe("0.00");
+    expect(row.settled).toBe(true);
+    expect(target.payable(studentId(1)).some((charge) => charge.id === oldest.id)).toBe(false);
+  });
+
+  it("tells what an adjustment needs to know of a charge: whose it is, how it is worded, its currency, whether it is voided and what is outstanding", () => {
+    const target = model();
+    const [oldest] = target.payable(studentId(1));
+    if (oldest === undefined) throw new Error("student 1 has charges");
+
+    expect(target.chargeOf(oldest.id)).toEqual({
+      studentId: studentId(1),
+      conceptCode: "COL",
+      conceptName: "Colegiatura",
+      periodLabel: "2026-09",
+      currency: "HNL",
+      voided: false,
+      outstandingCents: 115_000,
+    });
+    expect(target.chargeOf("00000000-0000-4000-8000-00000000ffff")).toBeUndefined();
+    voidIt(target, oldest.id, { reason: REASON });
+    expect(target.chargeOf(oldest.id)).toMatchObject({ voided: true, outstandingCents: 0 });
+  });
+
   it("lists only the charges with something outstanding in allocation order when asked, and says which are settled", () => {
     const target = model();
     const [oldest] = target.payable(studentId(1));

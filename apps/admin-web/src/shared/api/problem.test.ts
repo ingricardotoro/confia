@@ -106,6 +106,10 @@ describe("the known codes", () => {
         "manual-charge-terms-changed",
         "manual-charge-tax-unavailable",
         "student-not-enrolled",
+        "adjustment-exceeds-balance",
+        "charge-not-adjustable",
+        "adjustment-already-decided",
+        "charge-has-adjustments",
       ].sort(),
     );
   });

@@ -1,5 +1,7 @@
 import { randomBytes } from "node:crypto";
 import {
+  AdjustmentPageResponse,
+  AdjustmentRequestResponse,
   AssignmentPageResponse,
   AssignmentResponse,
   AwardPageResponse,
@@ -11,6 +13,7 @@ import {
   ManualChargeRequestResponse,
   ScholarshipPageResponse,
   ScholarshipResponse,
+  type AdjustmentRequestResponseOutput,
   type AssignmentResponseOutput,
   type AwardResponseOutput,
   type ChargeSimulationResponseOutput,
@@ -1556,5 +1559,39 @@ export function manualChargePage(
   paging: { readonly page?: number; readonly size?: number; readonly total?: number } = {},
 ): ContractResponse {
   const body = checked("manual charges page", ManualChargePageResponse, { items, page: paging.page ?? 0, size: paging.size ?? 25, total: paging.total ?? items.length });
+  return { status: 200, body, contentType: JSON_TYPE };
+}
+
+// The adjustments cut (charges-adjustments): a request to take an amount off what is owed on one charge, born pending and decided by another person.
+
+/** One adjustment request as the API answers it: pending, L 100.00 off a charge, asked by an account that is not the session's. */
+export function adjustmentRequest(override: Partial<AdjustmentRequestResponseOutput> = {}): AdjustmentRequestResponseOutput {
+  return checked("AdjustmentRequestResponse", AdjustmentRequestResponse, {
+    id: crypto.randomUUID(),
+    chargeId: "00000000-0000-4000-8000-00000000d001",
+    studentId: "00000000-0000-4000-8000-0000000000b1",
+    studentCode: "EST-0001",
+    conceptCode: "MENS",
+    conceptName: "Mensualidad",
+    periodLabel: "2027-02",
+    amount: money("100.00"),
+    reason: "Se cobró de más por un error de captura en la caja",
+    status: "PENDING",
+    requestedAt: STAMP,
+    requestedBy: "00000000-0000-4000-8000-0000000000a1",
+    expiresAt: "2026-11-04T12:00:00Z",
+    ...override,
+  });
+}
+
+export function adjustmentRecord(row: unknown, status: 200 | 201 = 200): ContractResponse {
+  return { status, body: checked("adjustment record", AdjustmentRequestResponse, row), contentType: JSON_TYPE };
+}
+
+export function adjustmentPage(
+  items: readonly unknown[],
+  paging: { readonly page?: number; readonly size?: number; readonly total?: number } = {},
+): ContractResponse {
+  const body = checked("adjustments page", AdjustmentPageResponse, { items, page: paging.page ?? 0, size: paging.size ?? 25, total: paging.total ?? items.length });
   return { status: 200, body, contentType: JSON_TYPE };
 }

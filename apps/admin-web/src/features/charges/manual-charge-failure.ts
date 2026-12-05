@@ -8,7 +8,7 @@ import { classifyOrganizationFailure } from "../../shared/resource-screen/resour
 const OWN_CODES = ["approval-expired", "manual-charge-already-decided", "manual-charge-terms-changed", "manual-charge-tax-unavailable", "student-not-enrolled"] as const;
 
 /** What the server says of one field, as the form words it: the amount travels nested, and the reason and the amount have bounded texts of their own. */
-function fieldOf(error: { readonly field: string; readonly reason: string }): { readonly field: string; readonly reason: string } {
+export function fieldOf(error: { readonly field: string; readonly reason: string }): { readonly field: string; readonly reason: string } {
   if (error.field === "amount.currency") return { field: "currency", reason: error.reason };
   if (error.field === "amount.amount") {
     return { field: "amount", reason: error.reason === "pattern" ? "amount-format" : error.reason === "positive" || error.reason === "decimal-min" || error.reason === "min" ? "amount-positive" : error.reason };

@@ -7,7 +7,7 @@ export const REVENUE_CATEGORIES = ["TUITION", "ENROLLMENT", "TRANSPORT", "MATERI
 export type RevenueCategory = (typeof REVENUE_CATEGORIES)[number];
 
 /** The name of one row of the map: the purpose, and for the revenue the category (or `DEFAULT`). It is also the end of its catalog keys. */
-export type RoleId = "RECEIVABLE" | "TAX_PAYABLE" | "BENEFITS" | "REVENUE_DEFAULT" | `REVENUE_${RevenueCategory}` | PaymentPurpose;
+export type RoleId = "RECEIVABLE" | "TAX_PAYABLE" | "BENEFITS" | "ADJUSTMENTS" | "REVENUE_DEFAULT" | `REVENUE_${RevenueCategory}` | PaymentPurpose;
 
 /**
  * One row of the map and the kind of account it needs. The type rule is the one the server applies (docs/cortes/ledger-chart-of-accounts.md):
@@ -43,6 +43,8 @@ export const POSTING_ROLES: readonly PostingRole[] = [
   { id: "TAX_PAYABLE", purpose: "TAX_PAYABLE", category: null, accountType: "LIABILITY", holdsStudentBalances: false, group: "core" },
   // Becas y descuentos otorgados: the benefit of a scholarship is debited here, a contra-revenue (income) or an expense account (docs/cortes/scholarships-awards.md).
   { id: "BENEFITS", purpose: "BENEFITS", category: null, accountType: "INCOME", alsoAccountType: "EXPENSE", holdsStudentBalances: false, group: "core" },
+  // Ajustes a favor del estudiante: the approved adjustment is debited here, an income or an expense account that holds no student balance (docs/cortes/charges-adjustments.md).
+  { id: "ADJUSTMENTS", purpose: "ADJUSTMENTS", category: null, accountType: "INCOME", alsoAccountType: "EXPENSE", holdsStudentBalances: false, group: "core" },
   { id: "REVENUE_DEFAULT", purpose: "REVENUE", category: null, accountType: "INCOME", holdsStudentBalances: false, group: "revenue" },
   ...REVENUE_CATEGORIES.map(
     (category): PostingRole => ({

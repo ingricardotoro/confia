@@ -129,6 +129,7 @@ describe("the reasons of a price", () => {
   it.each([
     ["amount-format", "catalog.priceLists.errors.amountFormat"],
     ["amount-positive", "catalog.priceLists.errors.amountPositive"],
+    ["amount-above-outstanding", "charges.adjustment.errors.amountAboveOutstanding"],
     ["validity-order", "catalog.priceLists.errors.validityOrder"],
   ] as const)("gives %s its own text", (reason, key) => {
     expect(fieldErrorKey(reason)).toBe(key);

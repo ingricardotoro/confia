@@ -42,11 +42,11 @@ function props(override: Partial<PostingMapViewProps> = {}): PostingMapViewProps
 }
 
 describe("PostingMapView", () => {
-  it("lists one select for each of the twelve roles, in three groups, with the status of each told in text", () => {
+  it("lists one select for each of the thirteen roles, in three groups, with the status of each told in text", () => {
     renderWithAdminI18n(<PostingMapView {...props({ rows: rows(["RECEIVABLE"]) })} />);
 
     expect(screen.getByRole("heading", { level: 2, name: "Mapa de cuentas de cargos" })).toBeInTheDocument();
-    expect(screen.getAllByRole("combobox")).toHaveLength(12);
+    expect(screen.getAllByRole("combobox")).toHaveLength(13);
     expect(screen.getByLabelText("Cuentas por cobrar a estudiantes")).toHaveValue(ASSET);
     expect(screen.getByLabelText("Ingreso por colegiatura")).toHaveValue("");
     expect(screen.getByRole("region", { name: "Cuentas principales" })).toBeInTheDocument();
@@ -55,8 +55,9 @@ describe("PostingMapView", () => {
     expect(screen.getByRole("region", { name: "Cuentas de pagos" })).toBeInTheDocument();
     expect(screen.getByLabelText("Caja (efectivo)")).toHaveValue("");
     expect(screen.getByLabelText("Banco (transferencias)")).toHaveValue("");
-    expect(screen.getAllByText("Sin configurar")).toHaveLength(11);
+    expect(screen.getAllByText("Sin configurar")).toHaveLength(12);
     expect(screen.getByLabelText("Becas y descuentos")).toHaveValue("");
+    expect(screen.getByLabelText("Ajustes a favor del estudiante")).toHaveValue("");
   });
 
   it("explains that an incomplete map blocks the generation of charges and names what is missing", () => {
