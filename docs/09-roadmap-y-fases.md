@@ -450,6 +450,12 @@ sesión de trabajo con la administración recorriendo casos reales antes de espe
 9. Estado de cuenta del estudiante calculado y consultable desde el panel administrativo.
 10. Ajustes administrativos con motivo y aprobador distinto del solicitante.
 
+**Avance (2026-12-04).** Entregable 8 construido en el corte `charges-manual-charges` (PR #374 a #377): la solicitud de un
+cargo manual lleva concepto, mes, monto base, vencimiento y motivo; el servidor calcula el impuesto con la tasa vigente del
+concepto y la solicitud no toca el libro hasta que la aprueba otra persona con `charges:approve`, que crea el cargo `MANUAL` y su
+asiento; rechazar exige motivo y una solicitud pendiente vence a las 72 horas. Sigue el entregable 10 (ajustes, corte
+`charges-adjustments`).
+
 **Criterios de salida:**
 
 - [ ] Ejecutar el motor de devengo dos veces sobre el mismo período produce el mismo conteo de cargos. Cero duplicados (INV-14).
