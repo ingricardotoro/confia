@@ -74,6 +74,7 @@ describe("the signed in shell", () => {
         "Cargos del estudiante",
         "Integridad de cargos",
         "Cargos manuales",
+        "Ajustes",
         "Becas",
         "Otorgamientos",
         "Descuentos",

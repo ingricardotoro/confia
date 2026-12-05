@@ -4,6 +4,7 @@ import { BenefitList } from "../../../shared/benefits/components/BenefitList.tsx
 import { formatInstant, formatIsoDate } from "../../../shared/format/format-date.ts";
 import { OptionField, TextField, type Option } from "../../../shared/resource-screen/components/fields.tsx";
 import type { ListTableState, ResourceNotice, ResourcePagination } from "../../../shared/resource-screen/components/ResourceScreen.tsx";
+import { mayOfferAdjustment } from "../adjustment-model.ts";
 import type { StudentCharge } from "../charges-types.ts";
 import { ChargeStatusBadge } from "./ChargeStatusBadge.tsx";
 import { StatementStudentPicker, type StatementStudentPickerProps } from "../../../shared/student-lookups/components/StatementStudentPicker.tsx";
@@ -37,10 +38,15 @@ export interface StudentChargesViewProps {
   readonly onVoid?: ((row: StudentCharge) => void) | undefined;
   /** Absent when the person cannot request manual charges, or no student is chosen: the action is not drawn. */
   readonly onRequestManualCharge?: (() => void) | undefined;
+  /** Absent when the person cannot request adjustments: the action is not drawn. It is offered only on a charge in force with something outstanding. */
+  readonly onAdjust?: ((row: StudentCharge) => void) | undefined;
 }
 
 /** The id of the action that opens the request of a manual charge, so the focus can return to it when the dialogs close. */
 export const MANUAL_CHARGE_OPENER_ID = "student-charges-request-manual";
+
+/** The id of the action that opens the request of an adjustment on one charge, so the focus can return to it when the dialogs close. */
+export const adjustOpenerId = (chargeId: string): string => `student-charges-adjust-${chargeId}`;
 
 const focusField = (id: string) => () => {
   document.getElementById(id)?.focus();
@@ -52,7 +58,7 @@ const focusField = (id: string) => () => {
  * the server's, and nothing here adds, subtracts or rounds an amount. The session carries no permissions, so the action is offered on
  * every charge in force and the server's refusal (403) comes back as a message in the dialog.
  */
-export function StudentChargesView({ state, picker, chosen, filters, rows, table, pagination, notice, onVoid, onRequestManualCharge }: StudentChargesViewProps) {
+export function StudentChargesView({ state, picker, chosen, filters, rows, table, pagination, notice, onVoid, onRequestManualCharge, onAdjust }: StudentChargesViewProps) {
   const { t } = useAdminText();
   const statusOptions: readonly Option[] = [
     { value: "ACTIVE", label: t("charges.studentCharges.statuses.ACTIVE") },
@@ -71,6 +77,12 @@ export function StudentChargesView({ state, picker, chosen, filters, rows, table
     { id: "tax", header: t("charges.studentCharges.columns.tax"), align: "end", cell: (row) => <MoneyAmount value={row.tax} size="sm" /> },
     { id: "total", header: t("charges.studentCharges.columns.total"), sortable: true, align: "end", cell: (row) => <MoneyAmount value={row.total} size="sm" emphasis="strong" /> },
     { id: "paid", header: t("charges.studentCharges.columns.paid"), align: "end", cell: (row) => <MoneyAmount value={row.paid} size="sm" /> },
+    {
+      id: "adjusted",
+      header: t("charges.studentCharges.columns.adjusted"),
+      align: "end",
+      cell: (row) => (row.adjusted === undefined ? t("charges.adjustment.list.noValue") : <MoneyAmount value={row.adjusted} size="sm" />),
+    },
     { id: "outstanding", header: t("charges.studentCharges.columns.outstanding"), align: "end", cell: (row) => <MoneyAmount value={row.outstanding} size="sm" emphasis="strong" /> },
     {
       id: "status",
@@ -82,25 +94,41 @@ export function StudentChargesView({ state, picker, chosen, filters, rows, table
         </span>
       ),
     },
-    ...(onVoid === undefined
+    ...(onVoid === undefined && onAdjust === undefined
       ? []
       : [
           {
             id: "actions",
             header: t("charges.studentCharges.columns.actions"),
-            cell: (row: StudentCharge) =>
-              row.status === "ACTIVE" ? (
-                <Button
-                  variant="destructive-soft"
-                  size="xs"
-                  aria-label={t("charges.studentCharges.voidActionFor", { concept: conceptOf(row), period: row.periodLabel })}
-                  onClick={() => {
-                    onVoid(row);
-                  }}
-                >
-                  {t("charges.studentCharges.voidAction")}
-                </Button>
-              ) : null,
+            cell: (row: StudentCharge) => (
+              <span className="flex flex-wrap items-center gap-1.5">
+                {onAdjust !== undefined && mayOfferAdjustment(row) ? (
+                  <Button
+                    id={adjustOpenerId(row.id)}
+                    variant="secondary"
+                    size="xs"
+                    aria-label={t("charges.adjustment.request.actionFor", { concept: conceptOf(row), period: row.periodLabel })}
+                    onClick={() => {
+                      onAdjust(row);
+                    }}
+                  >
+                    {t("charges.adjustment.request.action")}
+                  </Button>
+                ) : null}
+                {onVoid !== undefined && row.status === "ACTIVE" ? (
+                  <Button
+                    variant="destructive-soft"
+                    size="xs"
+                    aria-label={t("charges.studentCharges.voidActionFor", { concept: conceptOf(row), period: row.periodLabel })}
+                    onClick={() => {
+                      onVoid(row);
+                    }}
+                  >
+                    {t("charges.studentCharges.voidAction")}
+                  </Button>
+                ) : null}
+              </span>
+            ),
           },
         ] satisfies TableColumn<StudentCharge>[]),
   ];
