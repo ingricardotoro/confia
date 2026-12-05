@@ -96,6 +96,16 @@ class PermissionedEndpointsTest {
                 Permission.CHARGES_APPROVE));
         expected.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/charges/manual-charge-requests/{id}/reject",
                 Permission.CHARGES_APPROVE));
+        expected.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/charges/adjustment-requests",
+                Permission.CHARGES_CREATE));
+        expected.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/charges/adjustment-requests",
+                Permission.CHARGES_READ));
+        expected.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/charges/adjustment-requests/{id}",
+                Permission.CHARGES_READ));
+        expected.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/charges/adjustment-requests/{id}/approve",
+                Permission.LEDGER_APPROVE));
+        expected.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/charges/adjustment-requests/{id}/reject",
+                Permission.LEDGER_APPROVE));
         expected.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/charges/integrity-runs",
                 Permission.CHARGES_READ));
         expected.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/charges/integrity-runs/latest",

@@ -175,7 +175,7 @@ public class ChargeController {
                 row.conceptCategory(), row.periodLabel(), row.periodStart(), row.periodEnd(), row.dueOn(), row.origin(),
                 AccrualMoney.of(row.base()), AccrualMoney.of(row.benefit()), AccrualMoney.of(row.netBase()),
                 row.scholarshipAwardId(), row.scholarshipCode(), AccrualMoney.of(row.tax()), AccrualMoney.of(row.total()),
-                AccrualMoney.of(view.paid()), AccrualMoney.of(view.outstanding()), view.settled(), row.statusName(),
+                AccrualMoney.of(view.paid()), AccrualMoney.of(view.adjusted()), AccrualMoney.of(view.outstanding()), view.settled(), row.statusName(),
                 voided, AppliedBenefitResponse.of(row.benefits()));
     }
 }
