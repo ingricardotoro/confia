@@ -104,6 +104,7 @@ function fits(purpose: PostingPurpose, account: LedgerAccountRow): boolean {
       return account.type === "INCOME" && !account.holdsStudentBalances;
     // Becas y descuentos: a contra-revenue (income) or an expense account that holds no student balance, until the accountant answers.
     case "BENEFITS":
+    case "ADJUSTMENTS":
       return (account.type === "INCOME" || account.type === "EXPENSE") && !account.holdsStudentBalances;
   }
 }
