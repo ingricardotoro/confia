@@ -49,4 +49,40 @@ class ChargeBalanceTest {
         assertThat(balance.paid().isZero()).isTrue();
         assertThat(balance.outstanding().isZero()).isTrue();
     }
+
+    @Test
+    void anApprovedAdjustmentReducesWhatIsOutstandingWithoutChangingWhatWasPaid() {
+        ChargeBalance balance = ChargeBalance.of(hnl("1500.00"), hnl("200.00"), hnl("100.00"), false);
+
+        assertThat(balance.paid()).isEqualTo(hnl("200.00"));
+        assertThat(balance.adjusted()).isEqualTo(hnl("100.00"));
+        assertThat(balance.outstanding()).isEqualTo(hnl("1200.00"));
+    }
+
+    @Test
+    void anAdjustmentWithNoPaymentLeavesTheTotalMinusTheAdjustmentOutstanding() {
+        ChargeBalance balance = ChargeBalance.of(hnl("1500.00"), Money.zero(CurrencyCode.HNL), hnl("100.00"), false);
+
+        assertThat(balance.outstanding()).isEqualTo(hnl("1400.00"));
+    }
+
+    @Test
+    void paymentsPlusAdjustmentsThatReachTheTotalLeaveNothingOutstandingAndNeverANegativeBalance() {
+        assertThat(ChargeBalance.of(hnl("1500.00"), hnl("1400.00"), hnl("100.00"), false).outstanding().isZero()).isTrue();
+        assertThat(ChargeBalance.of(hnl("1500.00"), hnl("1450.00"), hnl("100.00"), false).outstanding().isZero()).isTrue();
+    }
+
+    @Test
+    void aVoidedChargeOwesNothingWhateverWasAdjusted() {
+        ChargeBalance balance = ChargeBalance.of(hnl("1500.00"), Money.zero(CurrencyCode.HNL), hnl("100.00"), true);
+
+        assertThat(balance.outstanding().isZero()).isTrue();
+        assertThat(balance.adjusted().isZero()).isTrue();
+    }
+
+    @Test
+    void theBalanceWithoutAdjustmentsIsTheOneOfBefore() {
+        assertThat(ChargeBalance.of(hnl("1265.00"), hnl("235.00"), false))
+                .isEqualTo(ChargeBalance.of(hnl("1265.00"), hnl("235.00"), Money.zero(CurrencyCode.HNL), false));
+    }
 }

@@ -1,5 +1,7 @@
 package com.confia.charges.infrastructure;
 
+import static confia.generated.jooq.tables.ChargesAdjustmentDecision.CHARGES_ADJUSTMENT_DECISION;
+import static confia.generated.jooq.tables.ChargesAdjustmentRequest.CHARGES_ADJUSTMENT_REQUEST;
 import static confia.generated.jooq.tables.ChargesCharge.CHARGES_CHARGE;
 import static confia.generated.jooq.tables.ChargesChargeBenefit.CHARGES_CHARGE_BENEFIT;
 import static confia.generated.jooq.tables.ChargesChargeVoid.CHARGES_CHARGE_VOID;
@@ -213,6 +215,43 @@ public final class JooqChargeRepository implements ChargeRepository {
                         row.get(CHARGES_CHARGE.LEDGER_TRANSACTION_ID),
                         MoneyColumns.toMoney(row.get(CHARGES_CHARGE.TOTAL_AMOUNT), row.get(CHARGES_CHARGE.TOTAL_CURRENCY)),
                         row.get(CHARGES_CHARGE.PERIOD_START)));
+    }
+
+    @Override
+    public java.util.Optional<ChargeForAdjustment> findAdjustable(InstitutionId institution, UUID chargeId) {
+        return dsl.select(CHARGES_CHARGE.ID, CHARGES_CHARGE.STUDENT_ID, CHARGES_CHARGE.TOTAL_AMOUNT,
+                CHARGES_CHARGE.TOTAL_CURRENCY, CHARGES_CHARGE.PERIOD_START,
+                DSL.exists(DSL.selectOne().from(CHARGES_CHARGE_VOID)
+                        .where(CHARGES_CHARGE_VOID.INSTITUTION_ID.eq(CHARGES_CHARGE.INSTITUTION_ID))
+                        .and(CHARGES_CHARGE_VOID.CHARGE_ID.eq(CHARGES_CHARGE.ID))).as("voided"))
+                .from(CHARGES_CHARGE)
+                .where(CHARGES_CHARGE.INSTITUTION_ID.eq(institution.value()))
+                .and(CHARGES_CHARGE.ID.eq(chargeId))
+                .fetchOptional(row -> new ChargeForAdjustment(new com.confia.charges.domain.AdjustableCharge(
+                        row.get(CHARGES_CHARGE.ID), row.get(CHARGES_CHARGE.STUDENT_ID),
+                        MoneyColumns.toMoney(row.get(CHARGES_CHARGE.TOTAL_AMOUNT), row.get(CHARGES_CHARGE.TOTAL_CURRENCY)),
+                        row.get("voided", Boolean.class)), row.get(CHARGES_CHARGE.PERIOD_START)));
+    }
+
+    @Override
+    public java.util.Map<UUID, Money> adjustedByCharge(InstitutionId institution, java.util.Collection<UUID> chargeIds) {
+        if (chargeIds.isEmpty()) {
+            return java.util.Map.of();
+        }
+        var amount = DSL.sum(CHARGES_ADJUSTMENT_REQUEST.AMOUNT);
+        java.util.Map<UUID, Money> adjusted = new java.util.HashMap<>();
+        dsl.select(CHARGES_ADJUSTMENT_REQUEST.CHARGE_ID, CHARGES_ADJUSTMENT_REQUEST.CURRENCY, amount)
+                .from(CHARGES_ADJUSTMENT_REQUEST)
+                .join(CHARGES_ADJUSTMENT_DECISION)
+                .on(CHARGES_ADJUSTMENT_DECISION.INSTITUTION_ID.eq(CHARGES_ADJUSTMENT_REQUEST.INSTITUTION_ID))
+                .and(CHARGES_ADJUSTMENT_DECISION.REQUEST_ID.eq(CHARGES_ADJUSTMENT_REQUEST.ID))
+                .where(CHARGES_ADJUSTMENT_REQUEST.INSTITUTION_ID.eq(institution.value()))
+                .and(CHARGES_ADJUSTMENT_DECISION.DECISION.eq("APPROVED"))
+                .and(CHARGES_ADJUSTMENT_REQUEST.CHARGE_ID.in(chargeIds))
+                .groupBy(CHARGES_ADJUSTMENT_REQUEST.CHARGE_ID, CHARGES_ADJUSTMENT_REQUEST.CURRENCY)
+                .forEach(row -> adjusted.put(row.get(CHARGES_ADJUSTMENT_REQUEST.CHARGE_ID),
+                        MoneyColumns.toMoney(row.get(amount), row.get(CHARGES_ADJUSTMENT_REQUEST.CURRENCY))));
+        return adjusted;
     }
 
     @Override

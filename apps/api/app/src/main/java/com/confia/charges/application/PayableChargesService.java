@@ -6,6 +6,7 @@ import com.confia.charges.application.api.PayableCharges;
 import com.confia.charges.domain.PostingAccountMap;
 import com.confia.kernel.CurrencyCode;
 import com.confia.kernel.InstitutionId;
+import com.confia.kernel.Money;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -55,13 +56,15 @@ public final class PayableChargesService implements PayableCharges {
     @Override
     public List<ActiveCharge> activeCharges(InstitutionId institutionId, UUID studentId, CurrencyCode currency) {
         List<ChargeRepository.ChargeForPayment> found = charges.findActiveByStudent(institutionId, studentId, currency);
+        Map<UUID, Money> adjusted = charges.adjustedByCharge(institutionId, found.stream().map(ChargeRepository.ChargeForPayment::id).toList());
         Set<UUID> conceptIds = new HashSet<>();
         found.forEach(charge -> conceptIds.add(charge.paymentConceptId()));
         Map<UUID, PaymentConceptLabel> labels = concepts.labels(institutionId, conceptIds);
         return found.stream().map(charge -> {
             PaymentConceptLabel label = labels.get(charge.paymentConceptId());
             return new ActiveCharge(charge.id(), charge.paymentConceptId(), label == null ? null : label.code(),
-                    charge.periodStart(), charge.dueOn(), charge.total());
+                    charge.periodStart(), charge.dueOn(), charge.total(),
+                    adjusted.getOrDefault(charge.id(), Money.zero(charge.total().currency())));
         }).toList();
     }
 }

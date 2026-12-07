@@ -3,6 +3,11 @@ package com.confia.charges;
 import com.confia.catalog.infrastructure.JooqPaymentConceptDirectory;
 import com.confia.catalog.infrastructure.JooqPricingDirectory;
 import com.confia.charges.application.AccrualRunView;
+import com.confia.charges.application.DecideAdjustment;
+import com.confia.charges.application.RequestAdjustment;
+import com.confia.charges.application.ViewAdjustments;
+import com.confia.charges.application.api.ChargePayments;
+import com.confia.charges.infrastructure.JooqAdjustmentRepository;
 import com.confia.charges.application.DecideManualCharge;
 import com.confia.charges.application.ExecuteAccrualRun;
 import com.confia.charges.application.ListStudentCharges;
@@ -112,6 +117,31 @@ public abstract class ChargesLedgerFixture extends CommittingPostgresIntegration
 
     protected ViewManualCharges viewManualCharges(Clock clock) {
         return new ViewManualCharges(transactionRunner(), new JooqManualChargeRepository(dsl),
+                new JooqStudentDirectory(dsl), new JooqPaymentConceptDirectory(dsl), clock);
+    }
+
+    protected RequestAdjustment requestAdjustment(Clock clock) {
+        return requestAdjustment(clock, NoChargePayments.INSTANCE);
+    }
+
+    protected RequestAdjustment requestAdjustment(Clock clock, ChargePayments payments) {
+        return new RequestAdjustment(transactionRunner(), new JooqAdjustmentRepository(dsl), new JooqChargeRepository(dsl),
+                payments, new JooqStudentDirectory(dsl), new JooqPaymentConceptDirectory(dsl), new JooqAuditLogWriter(dsl),
+                clock);
+    }
+
+    protected DecideAdjustment decideAdjustment(Clock clock) {
+        return decideAdjustment(clock, NoChargePayments.INSTANCE);
+    }
+
+    protected DecideAdjustment decideAdjustment(Clock clock, ChargePayments payments) {
+        return new DecideAdjustment(transactionRunner(), new JooqAdjustmentRepository(dsl), new JooqChargeRepository(dsl),
+                payments, new JooqStudentDirectory(dsl), new JooqPaymentConceptDirectory(dsl),
+                new JooqPostingAccountRepository(dsl), ledger(), new JooqAuditLogWriter(dsl), clock);
+    }
+
+    protected ViewAdjustments viewAdjustments(Clock clock) {
+        return new ViewAdjustments(transactionRunner(), new JooqAdjustmentRepository(dsl), new JooqChargeRepository(dsl),
                 new JooqStudentDirectory(dsl), new JooqPaymentConceptDirectory(dsl), clock);
     }
 
@@ -302,6 +332,23 @@ public abstract class ChargesLedgerFixture extends CommittingPostgresIntegration
         }
         return account;
     }
+    /**
+     * Adds to the map of posting accounts the account of the adjustments, of the type given ({@code INCOME} as a contra-revenue or
+     * {@code EXPENSE}), and answers its identifier. Fictional account.
+     */
+    protected static UUID addAdjustmentsAccount(Env env, String accountType) throws SQLException {
+        UUID account = UUID.randomUUID();
+        try (Connection c = StaffRoleFixtures.ownerTransaction(env.institution())) {
+            exec(c, "insert into ledger_account (institution_id, id, code, name, account_type, holds_student_balances) "
+                    + "values (?, ?, '5106', 'Ajustes a favor del estudiante', ?, false)", env.institution(), account,
+                    accountType);
+            exec(c, "insert into charges_posting_account (institution_id, id, purpose, ledger_account_id) "
+                    + "values (?, ?, 'ADJUSTMENTS', ?)", env.institution(), UUID.randomUUID(), account);
+            c.commit();
+        }
+        return account;
+    }
+
 
     /** The balance of a student in the ledger: what its receivable debits exceed its credits by. */
     protected static BigDecimal balanceOf(Env env, UUID student) throws SQLException {

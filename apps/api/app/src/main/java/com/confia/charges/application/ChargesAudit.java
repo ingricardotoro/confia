@@ -1,5 +1,7 @@
 package com.confia.charges.application;
 
+import com.confia.charges.domain.AdjustmentDecision;
+import com.confia.charges.domain.AdjustmentRequest;
 import com.confia.charges.domain.ChargePlan;
 import com.confia.charges.domain.ChargePlanItem;
 import com.confia.charges.domain.ManualChargeDecision;
@@ -29,6 +31,7 @@ final class ChargesAudit {
     static final String INTEGRITY_RUN = "charges.integrity_run";
     static final String SIMULATION = "charges.simulation";
     static final String MANUAL_CHARGE = "charges.manual_charge";
+    static final String ADJUSTMENT = "charges.adjustment";
 
     private static final String ACTOR_KIND_STAFF = "staff";
     private static final String OUTCOME_SUCCESS = "success";
@@ -137,6 +140,46 @@ final class ChargesAudit {
         String action = decision.kind() == ManualChargeDecisionKind.APPROVED ? ".approved" : ".rejected";
         return new AuditEntry(actor.institutionId(), actor.accountId(), ACTOR_KIND_STAFF, actor.accountId().toString(), null, null,
                 requestId, null, MANUAL_CHARGE + action, MANUAL_CHARGE, request.id().toString(), OUTCOME_SUCCESS, before,
+                after.toJson(), reasonHash, decision.decidedBy());
+    }
+
+    /**
+     * The request for an adjustment: who asked, for which charge and student and the amount. The reason is free text that may name a
+     * person: only its length is in the entry and its SHA-256 is in the {@code reason} column; the text lives in the request record.
+     */
+    static AuditEntry adjustmentRequested(AuthenticatedActor actor, UUID requestId, AdjustmentRequest request) {
+        AuditJson.Builder after = AuditJson.object().text("status", ManualChargeStatus.PENDING.name())
+                .text("chargeId", request.chargeId().toString()).text("studentId", request.studentId().toString())
+                .text("amount", request.amount().toPlainString()).text("currency", request.currency().name())
+                .number("reasonLength", request.reason().length());
+        return new AuditEntry(actor.institutionId(), actor.accountId(), ACTOR_KIND_STAFF, actor.accountId().toString(), null, null,
+                requestId, null, ADJUSTMENT + ".requested", ADJUSTMENT, request.id().toString(), OUTCOME_SUCCESS, null,
+                after.toJson(), sha256Hex(request.reason().text()), null);
+    }
+
+    /**
+     * The decision on a request: the second person is recorded as the approver, so the trail holds two different actors for the
+     * request and its approval. A rejection carries the SHA-256 of its reason and its length, never its text; an approval carries the
+     * SHA-256 of the reason of the request it posted and names the ledger transaction.
+     */
+    static AuditEntry adjustmentDecided(AuthenticatedActor actor, UUID requestId, AdjustmentRequest request,
+            AdjustmentDecision decision) {
+        AuditJson.Builder after = AuditJson.object().text("status", decision.kind().leadsTo().name())
+                .text("decisionId", decision.id().toString()).text("chargeId", request.chargeId().toString())
+                .text("studentId", request.studentId().toString()).text("requestedBy", request.requestedBy().toString())
+                .text("amount", request.amount().toPlainString()).text("currency", request.currency().name());
+        String reasonHash;
+        if (decision.ledgerTransactionId() != null) {
+            after.text("ledgerTransactionId", decision.ledgerTransactionId().toString());
+            reasonHash = sha256Hex(request.reason().text());
+        } else {
+            after.number("reasonLength", decision.reason().length());
+            reasonHash = sha256Hex(decision.reason().text());
+        }
+        String before = AuditJson.object().text("status", ManualChargeStatus.PENDING.name()).toJson();
+        String action = decision.kind() == ManualChargeDecisionKind.APPROVED ? ".approved" : ".rejected";
+        return new AuditEntry(actor.institutionId(), actor.accountId(), ACTOR_KIND_STAFF, actor.accountId().toString(), null, null,
+                requestId, null, ADJUSTMENT + action, ADJUSTMENT, request.id().toString(), OUTCOME_SUCCESS, before,
                 after.toJson(), reasonHash, decision.decidedBy());
     }
 

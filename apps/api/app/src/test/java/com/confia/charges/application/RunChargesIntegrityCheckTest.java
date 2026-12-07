@@ -195,6 +195,7 @@ class RunChargesIntegrityCheckTest {
     // --- Fakes ---
 
     private static final class FakeCharges implements ChargeRepository {
+@Override        public java.util.Optional<ChargeForAdjustment> findAdjustable(com.confia.kernel.InstitutionId institution, java.util.UUID chargeId) {            return java.util.Optional.empty();        }        @Override        public java.util.Map<java.util.UUID, com.confia.kernel.Money> adjustedByCharge(com.confia.kernel.InstitutionId institution,                java.util.Collection<java.util.UUID> chargeIds) {            return java.util.Map.of();        }
 
         java.util.function.Supplier<List<IntegrityCheck.ChargeFact>> facts = List::of;
         int readings;
