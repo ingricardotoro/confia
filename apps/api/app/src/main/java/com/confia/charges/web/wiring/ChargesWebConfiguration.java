@@ -1,6 +1,10 @@
 package com.confia.charges.web.wiring;
 
+import com.confia.charges.application.DecideAdjustment;
 import com.confia.charges.application.DecideManualCharge;
+import com.confia.charges.application.RequestAdjustment;
+import com.confia.charges.application.ViewAdjustments;
+import com.confia.charges.web.AdjustmentController;
 import com.confia.charges.application.ManageAccrual;
 import com.confia.charges.application.ManageChargePlans;
 import com.confia.charges.application.ManagePostingAccounts;
@@ -49,6 +53,12 @@ public class ChargesWebConfiguration {
         return new ChargeController(voidCharge, listStudentCharges);
     }
 
+
+    @Bean
+    AdjustmentController adjustmentController(RequestAdjustment requestAdjustment, DecideAdjustment decideAdjustment,
+            ViewAdjustments viewAdjustments) {
+        return new AdjustmentController(requestAdjustment, decideAdjustment, viewAdjustments);
+    }
     @Bean
     ManualChargeController manualChargeController(RequestManualCharge requestManualCharge,
             DecideManualCharge decideManualCharge, ViewManualCharges viewManualCharges) {

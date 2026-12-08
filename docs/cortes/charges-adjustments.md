@@ -64,3 +64,44 @@ L 1,400.00, el libro cuadra y la bitácora tiene ambos actores.
 - El ajuste es solo a favor del estudiante y sobre un cargo concreto, hasta su saldo.
 - Solicita el Administrador (`charges:create`); aprueba solo el Super Administrador (`ledger:approve`), como dice §5.3.
 - Las solicitudes pendientes vencen a las 72 horas, sin aviso.
+
+## Lo que se construyó (backend y contrato, PR 4b)
+
+- **Migración V45.** `charges_adjustment_request` y `charges_adjustment_decision`, ambas de solo inserción (sin `UPDATE`, `DELETE` ni
+  `TRUNCATE` para nadie, ni siquiera el dueño), con RLS forzada por institución. El estado nunca se guarda: se deriva de la decisión y
+  del reloj. Disparadores de la base: quien solicita es la cuenta de la sesión, el cargo existe, no está anulado, es del estudiante
+  indicado, está en su moneda y el monto no supera su total; quien decide es la cuenta de la sesión y no es quien solicitó (`self_chk`);
+  la decisión llega dentro de las 72 horas y no antes; una aprobación nombra el asiento `ADJUSTMENT` que esa misma transacción de base de
+  datos registró para la solicitud (origen `charges`, motivo igual al de la solicitud, creado por el aprobador, un débito a la cuenta de
+  ajustes y un crédito a la cuenta por cobrar del estudiante, ambos por el monto pedido), sobre un cargo no anulado y sin que los ajustes
+  aprobados del cargo superen su total. Un asiento `ADJUSTMENT` con origen `charges` que ninguna aprobación nombra al terminar la
+  transacción no se confirma (disparador diferido sobre `ledger_transaction`). Nuevo propósito `ADJUSTMENTS` en
+  `charges_posting_account` (cuenta de tipo `INCOME` o `EXPENSE`, como `BENEFITS`).
+- **Saldo del cargo.** `ChargeBalance` ahora deriva `total − pagos aplicados − ajustes aprobados` (nunca por debajo de cero). Se usa en
+  la lista de cargos del estudiante (nuevo campo opcional `adjusted` en la respuesta) y en la imputación de pagos
+  (`PayableCharges.ActiveCharge.adjusted`, `OpenCharge.pending`). El cargo original no cambia (INV-47). El estado de cuenta, que sale del
+  libro, muestra la línea `ADJUSTMENT` con su motivo.
+- **Asiento.** Nuevo `LedgerPostingApi.postAdjustment` (tipo `ADJUSTMENT`, motivo obligatorio del libro), por la misma ruta de
+  registro que los cargos y dentro de la misma transacción, con el bloqueo `FOR UPDATE` de la subcuenta del estudiante. Se fecha el día
+  de la aprobación en `America/Tegucigalpa`, pero nunca antes del primer día del período del cargo.
+- **Orden de las comprobaciones al aprobar.** Llave (reproducción), solicitud (404), segunda persona **antes de tomar el bloqueo**,
+  bloqueo, llave otra vez, regla de dominio (decidido, vencimiento con el reloj del servidor), relectura del cargo con sus pagos y
+  ajustes, cuentas contables, asiento, decisión, bitácora.
+- **Rutas.** Cinco rutas bajo `/api/v1/charges/adjustment-requests`; `charges:create` solicita, `charges:read` lee, `ledger:approve`
+  decide. `Idempotency-Key` en las tres escrituras, guardada de forma permanente en la solicitud o en la decisión.
+- **Bitácora.** `charges.adjustment.requested|approved|rejected`: nunca el texto del motivo, solo su longitud y su SHA-256 en la columna
+  `reason` (en la aprobación, el de la solicitud que se asentó; en el rechazo, el del rechazo); la aprobación lleva al aprobador.
+
+### Desviaciones respecto de esta nota
+
+1. **Códigos de error.** Además de `adjustment-exceeds-balance` y `charge-not-adjustable` se agregaron `adjustment-already-decided`
+   (doble aprobación; `manual-charge-already-decided` habla de cargos manuales) y `charge-has-adjustments`. La nota dice
+   `posting-account-missing` para la cuenta de ajustes sin configurar, pero ese código no existe: se usa el existente
+   `409 posting-accounts-incomplete`.
+2. **Anular un cargo ajustado.** No estaba en la nota. Un cargo con ajustes aprobados no se anula (`409 charge-has-adjustments`): el
+   reverso espejo del cargo acreditaría otra vez lo que el ajuste ya acreditó y dejaría la cuenta por cobrar en negativo.
+3. **Cargo facturado.** No existe facturación todavía (F5): no hay señal para la nota de crédito. Queda para F5.
+4. **Verificación nocturna de integridad.** Ignora los asientos `ADJUSTMENT` (compara solo `CHARGE` y `REVERSAL`); ampliarla para
+   conciliar ajustes queda como seguimiento.
+5. **Reutilización de tipos del corte 4a.** El estado, el tipo de decisión y el motivo (`ManualChargeStatus`,
+   `ManualChargeDecisionKind`, `ManualChargeReason`) se reutilizan tal cual para los ajustes; conservan el nombre del corte 4a.

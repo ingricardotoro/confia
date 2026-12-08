@@ -37,8 +37,11 @@ public record StudentChargeResponse(
         @Schema(requiredMode = RequiredMode.REQUIRED) AccrualMoney total,
         @Schema(requiredMode = RequiredMode.REQUIRED,
                 description = "What the payments have covered of the charge, derived from their allocations") AccrualMoney paid,
+        @Schema(requiredMode = RequiredMode.NOT_REQUIRED,
+                description = "What the approved adjustments in favor of the student have taken off the charge, derived and never stored")
+        AccrualMoney adjusted,
         @Schema(requiredMode = RequiredMode.REQUIRED,
-                description = "What is still owed on the charge (total minus paid; zero when voided), derived and never stored")
+                description = "What is still owed on the charge (total minus paid minus adjusted; zero when voided), derived and never stored")
         AccrualMoney outstanding,
         @Schema(requiredMode = RequiredMode.REQUIRED,
                 description = "Derived, never stored: the charge is active and nothing is outstanding on it (a voided charge is not settled)")
