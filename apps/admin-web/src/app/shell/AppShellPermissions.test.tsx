@@ -52,6 +52,7 @@ describe("the shell with a restricted role", () => {
       "Cargos del estudiante",
       "Integridad de cargos",
       "Cargos manuales",
+      "Ajustes",
       // The simulator of charges only reads the charges, so it is listed for a session that reads them; the scholarships need their own permission.
       "Simulador de cargos",
       "Estructura académica",

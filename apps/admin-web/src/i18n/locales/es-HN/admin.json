@@ -1201,7 +1201,7 @@
         "description": "Pida rebajar lo que se debe de este cargo sin anularlo. Otra persona con permiso de aprobación debe aprobarlo antes de que cambie la cuenta del estudiante.",
         "submit": "Enviar solicitud",
         "sending": "Enviando la solicitud.",
-        "forCharge": "Cargo: {concept}, {period}",
+        "forCharge": "Cargo: {charge}",
         "outstanding": "Pendiente del cargo",
         "fields": {
           "amount": "Monto del ajuste",
@@ -1212,7 +1212,8 @@
           "reason": "Explique por qué se solicita el ajuste, de {min} a {max} caracteres. No escriba nombres, números de documento ni datos de salud o familiares: el motivo queda registrado."
         },
         "counter": "{count} de {max} caracteres",
-        "taxNote": "El ajuste solo rebaja lo que se debe. No reversa el impuesto: si el cargo ya se facturó, la corrección fiscal es una nota de crédito."
+        "taxNote": "El ajuste solo rebaja lo que se debe. No reversa el impuesto: si el cargo ya se facturó, la corrección fiscal es una nota de crédito.",
+        "chargeLabel": "{concept}, {period}"
       },
       "requested": {
         "title": "Solicitud enviada",

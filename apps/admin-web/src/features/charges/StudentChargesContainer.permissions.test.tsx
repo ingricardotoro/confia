@@ -24,8 +24,8 @@ async function openAs(permissions: readonly string[]) {
 }
 
 describe("the charges of a student with a restricted role", () => {
-  it("draws no void action, and no column for it, for a role that can read the charges but not void them", async () => {
-    const table = await openAs(["charges:read", "charges:create", "charges:update"]);
+  it("draws no void action, and no column for it, for a role that can read the charges but neither void them nor create (the adjustment, which creates, has its own action)", async () => {
+    const table = await openAs(["charges:read", "charges:update"]);
 
     expect(within(table).getByRole("row", { name: /2027-02/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Anular el cargo/ })).not.toBeInTheDocument();

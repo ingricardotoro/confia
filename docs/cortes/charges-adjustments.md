@@ -105,3 +105,36 @@ L 1,400.00, el libro cuadra y la bitácora tiene ambos actores.
    conciliar ajustes queda como seguimiento.
 5. **Reutilización de tipos del corte 4a.** El estado, el tipo de decisión y el motivo (`ManualChargeStatus`,
    `ManualChargeDecisionKind`, `ManualChargeReason`) se reutilizan tal cual para los ajustes; conservan el nombre del corte 4a.
+
+## Lo que se construyó (pantallas, PR 4b del frontend)
+
+- **Cliente y modelo.** `shared/api/adjustment-operations.ts` (las cinco operaciones, con `Idempotency-Key` en las tres escrituras), `adjustmentKeys`, ganchos con
+  invalidación explícita y sin actualización optimista: solicitar relee las solicitudes; aprobar relee además toda lista de cargos de estudiante y todo
+  estado de cuenta; rechazar solo relee las solicitudes. Si el servidor dice que la pantalla quedó desactualizada (`adjustment-already-decided`,
+  `approval-expired`, `resource-not-found`, y para `adjustment-exceeds-balance` y `charge-not-adjustable` también los cargos) se releen los datos afectados.
+  `adjustment-model.ts` valida con el esquema Zod generado más comprobaciones propias (caracteres y escala del monto, mayor que cero, no mayor que lo pendiente
+  que mostró la lista, comparado como texto dígito a dígito sin convertir a número; moneda del cargo; motivo de 20 a 500) y decide quién ve «Aprobar» y
+  «Rechazar» (`ledger:approve` y no ser quien solicitó). `adjustment-failure.ts` clasifica los códigos del corte y manda `amount.amount` al campo del monto.
+- **Pantallas.** En los cargos del estudiante, «Solicitar ajuste» en la fila de un cargo vigente con saldo pendiente y solo con `charges:create`, con diálogo de monto
+  y motivo, diálogo de éxito y el foco de vuelta en el botón de la fila; la lista muestra la nueva columna «Ajustado». Bandeja `/charges/adjustments` (estado,
+  orden por fecha o monto y página en la dirección, todo en el servidor) y detalle `/charges/adjustments/$requestId`. Entrada de navegación «Ajustes»
+  (`charges:read`); «Solicitudes de ajuste» no cabe en los 240 px de la barra lateral y axe marcaba el enlace como parcialmente tapado, igual que en el corte 4a.
+- **Simulador y recorrido.** `e2e/mock-api/adjustments-model.ts` (aprobar baja lo pendiente del cargo y agrega la línea `ADJUSTMENT` al estado de cuenta),
+  ganchos `adjust` y `chargeOf` en el modelo de cargos y `postAdjustment` en el del estado de cuenta, y el recorrido `charges-adjustments.e2e.ts` con el criterio
+  de aceptación (L 100.00 sobre L 1,500.00 deja L 1,400.00) y axe en la bandeja y el detalle.
+
+### Desviaciones del frontend respecto de esta nota
+
+1. **Cuenta de ajustes en el mapa del libro.** La nota del backend agregó el propósito `ADJUSTMENTS`, pero el mapa de cuentas de cargos de la interfaz no tenía fila
+   para configurarlo, y sin esa cuenta toda aprobación fallaba con `posting-accounts-incomplete`. Se agregó la fila «Ajustes a favor del estudiante» (cuenta de
+   tipo Ingreso o Gasto sin saldos de estudiantes, como la de becas), que no se exige para completar el mapa. También el cliente generado dejó de compilar el
+   simulador del libro hasta incluir ese propósito.
+2. **Permiso `ledger:approve`.** Se agregó a la lista de permisos de la interfaz (lo publica el contrato en las rutas de decisión). El Administrador no lo tiene, así que
+   no ve «Aprobar» ni «Rechazar»; el servidor decide siempre.
+3. **Cargo de L 1,500.00 en el recorrido.** Los cargos sembrados del simulador suman L 1,150.00 o más y no se pueden cambiar sin romper otros recorridos; el escenario
+   `adjustments-acceptance` agrega un cargo «Matrícula anual» de L 1,500.00 al estudiante 1 y una solicitud de L 100.00 hecha por otra cuenta. La sesión del
+   simulador es una sola cuenta fija, así que «otro administrador» es esa solicitud sembrada, y el 403 `self-approval-forbidden` se prueba con MSW porque la
+   interfaz oculta la acción al solicitante.
+4. **Dos pruebas de registro** fuera de la superficie habitual (`structure.test.ts`, rutas, navegación) y una de permisos de los cargos del estudiante se
+   actualizaron: la acción «Solicitar ajuste» se ofrece con `charges:create`, así que un rol con ese permiso ya tiene columna de acciones.
+5. **Diálogos y axe.** Como en el corte 4a, axe corre en el recorrido con ningún diálogo abierto; los diálogos los cubre la puerta de la biblioteca de componentes.

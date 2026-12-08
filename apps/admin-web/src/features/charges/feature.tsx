@@ -6,6 +6,7 @@ import { useListSearch } from "../../shared/resource-screen/use-list-search.ts";
 import { CHARGES_PATH, CHARGES_PATHS } from "./charges-paths.ts";
 import {
   accrualRunSearch,
+  adjustmentsSearch,
   accrualRunsSearch,
   accrualSearch,
   chargePlansSearch,
@@ -16,6 +17,7 @@ import {
   type AccrualRunSearch,
   type AccrualRunsSearch,
   type AccrualSearch,
+  type AdjustmentsSearch,
   type ChargePlansSearch,
   type IntegrityRunsSearch,
   type ManualChargesSearch,
@@ -23,6 +25,8 @@ import {
   type StudentChargesSearch,
 } from "./charges-search.ts";
 import { AccrualContainer } from "./AccrualContainer.tsx";
+import { AdjustmentDetailContainer } from "./AdjustmentDetailContainer.tsx";
+import { AdjustmentsContainer } from "./AdjustmentsContainer.tsx";
 import { AccrualRunDetailContainer } from "./AccrualRunDetailContainer.tsx";
 import { AccrualRunsContainer } from "./AccrualRunsContainer.tsx";
 import { ChargePlanDetailContainer } from "./ChargePlanDetailContainer.tsx";
@@ -112,6 +116,17 @@ function ManualChargeRoute() {
   return requestId === undefined ? null : <ManualChargeDetailContainer requestId={requestId} />;
 }
 
+function AdjustmentsRoute() {
+  const [search, onSearchChange] = useListSearch<AdjustmentsSearch>((raw) => adjustmentsSearch.parse(raw));
+  return <AdjustmentsContainer search={search} onSearchChange={onSearchChange} />;
+}
+
+function AdjustmentRoute() {
+  const params: unknown = useParams({ strict: false });
+  const { requestId } = z.object({ requestId: z.string().optional() }).parse(params);
+  return requestId === undefined ? null : <AdjustmentDetailContainer requestId={requestId} />;
+}
+
 function IntegrityRunRoute() {
   const params: unknown = useParams({ strict: false });
   const { runId } = z.object({ runId: z.string().optional() }).parse(params);
@@ -129,7 +144,8 @@ const below = (path: string): string => path.slice(CHARGES_PATH.length + 1);
  * The statement of account of a student has an entry of its own too: its page keeps the student, the currency, the period and the page in the address.
  * So do the charges of a student (the student, the status, the period, the order and the page in the address, and the void of a charge) and the integrity check
  * (the nightly runs and one run below it). The inbox of manual charge requests has its entry too: the list (status, order and page in the address) and one request below it,
- * which a person with `charges:approve` who did not make it approves or rejects.
+ * which a person with `charges:approve` who did not make it approves or rejects. The inbox of adjustment requests has its entry too (the same address
+ * parameters, and the detail below it), where a person with `ledger:approve` who did not make the request approves or rejects it.
  */
 export const chargesFeature: FeatureModule = {
   navigation: { id: "charges", labelKey: "navigation.charges", to: CHARGES_PATHS.plans, group: "finance", permission: "charges:read" },
@@ -139,6 +155,7 @@ export const chargesFeature: FeatureModule = {
     { id: "charges-student-charges", labelKey: "navigation.studentCharges", to: CHARGES_PATHS.studentCharges, group: "finance", permission: "charges:read" },
     { id: "charges-integrity", labelKey: "navigation.integrity", to: CHARGES_PATHS.integrity, group: "finance", permission: "charges:read" },
     { id: "charges-manual", labelKey: "navigation.manualCharges", to: CHARGES_PATHS.manualCharges, group: "finance", permission: "charges:read" },
+    { id: "charges-adjustments", labelKey: "navigation.adjustments", to: CHARGES_PATHS.adjustments, group: "finance", permission: "charges:read" },
   ],
   // The page that generates charges previews and runs them (charges:create); the list of runs below it only reads.
   routePermissions: [
@@ -217,6 +234,14 @@ export const chargesFeature: FeatureModule = {
           component: ManualChargesRoute,
         }),
         createRoute({ getParentRoute: () => area, path: `${below(CHARGES_PATHS.manualCharges)}/$requestId`, component: ManualChargeRoute }),
+        createRoute({
+          getParentRoute: () => area,
+          path: below(CHARGES_PATHS.adjustments),
+          validateSearch: (raw: Record<string, unknown>) => adjustmentsSearch.parse(raw),
+          search,
+          component: AdjustmentsRoute,
+        }),
+        createRoute({ getParentRoute: () => area, path: `${below(CHARGES_PATHS.adjustments)}/$requestId`, component: AdjustmentRoute }),
       ]),
     ];
   },

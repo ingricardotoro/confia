@@ -11,12 +11,14 @@ import { useDebouncedSearch } from "../../shared/resource-screen/use-debounced-s
 import { useListState } from "../../shared/resource-screen/use-list-state.ts";
 import { useStudentSearch } from "../../shared/student-lookups/use-student-search.ts";
 import type { StatementStudentSearchState } from "../../shared/student-lookups/components/StatementStudentPicker.tsx";
+import { AdjustmentRequestedDialog } from "./components/AdjustmentRequestedDialog.tsx";
 import { ManualChargeRequestedDialog } from "./components/ManualChargeRequestedDialog.tsx";
-import { MANUAL_CHARGE_OPENER_ID, StudentChargesView, type StudentChargesState } from "./components/StudentChargesView.tsx";
-import { manualChargePath } from "./charges-paths.ts";
+import { MANUAL_CHARGE_OPENER_ID, StudentChargesView, adjustOpenerId, type StudentChargesState } from "./components/StudentChargesView.tsx";
+import { adjustmentPath, manualChargePath } from "./charges-paths.ts";
+import { AdjustmentRequestContainer } from "./AdjustmentRequestContainer.tsx";
 import { ManualChargeRequestContainer } from "./ManualChargeRequestContainer.tsx";
 import type { StudentChargesSearch } from "./charges-search.ts";
-import type { ManualCharge, StudentCharge } from "./charges-types.ts";
+import type { Adjustment, ManualCharge, StudentCharge } from "./charges-types.ts";
 import { periodProblemOf } from "./statement-model.ts";
 import { useStudentChargeList } from "./use-student-charge-queries.ts";
 import { VoidChargeContainer } from "./VoidChargeContainer.tsx";
@@ -33,9 +35,9 @@ interface NamedStudent {
 }
 
 /** After a dialog that did not come from a button of its own, the focus goes back to the action that opened the flow (once the dialog has let go of it). */
-const returnFocus = () => {
+const returnFocus = (openerId: string = MANUAL_CHARGE_OPENER_ID) => {
   window.setTimeout(() => {
-    document.getElementById(MANUAL_CHARGE_OPENER_ID)?.focus();
+    document.getElementById(openerId)?.focus();
   }, 50);
 };
 
@@ -59,6 +61,9 @@ export function StudentChargesContainer({ search, onSearchChange }: StudentCharg
   /** The request of a manual charge: the form is open, or the server accepted it and its answer is on screen. */
   const [requesting, setRequesting] = useState(false);
   const [requested, setRequested] = useState<ManualCharge>();
+  /** The request of an adjustment: the charge it is for while the form is open, and the request the server accepted while its answer is on screen. */
+  const [adjusting, setAdjusting] = useState<StudentCharge>();
+  const [adjustmentRequested, setAdjustmentRequested] = useState<Adjustment>();
 
   const periodProblem = periodProblemOf(search.periodFrom, search.periodTo);
   const { studentId, ...listSearch } = search;
@@ -163,6 +168,14 @@ export function StudentChargesContainer({ search, onSearchChange }: StudentCharg
               }
             : undefined
         }
+        onAdjust={
+          can("charges:create")
+            ? (row) => {
+                setNotice(undefined);
+                setAdjusting(row);
+              }
+            : undefined
+        }
         onVoid={
           can("charges:void")
             ? (row) => {
@@ -196,6 +209,38 @@ export function StudentChargesContainer({ search, onSearchChange }: StudentCharg
           onClose={() => {
             setRequested(undefined);
             returnFocus();
+          }}
+        />
+      )}
+      {adjusting === undefined ? null : (
+        <AdjustmentRequestContainer
+          // A new form for each charge, so nothing typed for one is shown for another.
+          key={adjusting.id}
+          charge={adjusting}
+          chargeLabel={t("charges.adjustment.request.chargeLabel", {
+            concept: adjusting.conceptName ?? adjusting.conceptCode ?? t("charges.studentCharges.noConcept"),
+            period: adjusting.periodLabel,
+          })}
+          onClose={() => {
+            setAdjusting(undefined);
+            returnFocus(adjustOpenerId(adjusting.id));
+          }}
+          onRequested={(request) => {
+            setAdjusting(undefined);
+            setAdjustmentRequested(request);
+          }}
+        />
+      )}
+      {adjustmentRequested === undefined ? null : (
+        <AdjustmentRequestedDialog
+          request={adjustmentRequested}
+          onView={() => {
+            setAdjustmentRequested(undefined);
+            void navigate({ to: adjustmentPath(adjustmentRequested.id) });
+          }}
+          onClose={() => {
+            setAdjustmentRequested(undefined);
+            returnFocus(adjustOpenerId(adjustmentRequested.chargeId));
           }}
         />
       )}
