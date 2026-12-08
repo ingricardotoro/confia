@@ -99,6 +99,13 @@ class ImportGuardiansEndpointsIT extends CommittingPostgresIntegrationTest {
      */
     private static final List<String> PHONES = java.util.stream.IntStream.range(0, 100)
             .mapToObj(n -> "9999-00" + String.format("%02d", n)).toList();
+    /**
+     * Even whole, a phone can sit inside a random UUID ("993b4a1d-a873-41f8-9999-001997c41503"), so it only counts when no
+     * hexadecimal digit or hyphen touches it on either side.
+     */
+    private static final Map<String, java.util.regex.Pattern> WHOLE_PHONES = PHONES.stream()
+            .collect(java.util.stream.Collectors.toMap(phone -> phone, phone -> java.util.regex.Pattern
+                    .compile("(?<![0-9a-fA-F-])" + java.util.regex.Pattern.quote(phone) + "(?![0-9a-fA-F])")));
 
     private static KeyPair keys;
     private static CompactJws jws;
@@ -179,11 +186,17 @@ class ImportGuardiansEndpointsIT extends CommittingPostgresIntegrationTest {
         List<String> batches = rows("select b::text from imports_batch b");
         for (String text : forbidden) {
             String shown = text.length() > 12 ? text.substring(0, 12) + "..." : text;
-            assertThat(RESPONSES).as("responses must not contain %s", shown).noneMatch(r -> r.contains(text));
-            assertThat(audit).as("audit rows must not contain %s", shown).noneMatch(r -> r.contains(text));
-            assertThat(batches).as("batch rows must not contain %s", shown).noneMatch(r -> r.contains(text));
-            assertThat(logLines).as("logs must not contain %s", shown).noneMatch(l -> l.contains(text));
+            assertThat(RESPONSES).as("responses must not contain %s", shown).noneMatch(r -> carries(r, text));
+            assertThat(audit).as("audit rows must not contain %s", shown).noneMatch(r -> carries(r, text));
+            assertThat(batches).as("batch rows must not contain %s", shown).noneMatch(r -> carries(r, text));
+            assertThat(logLines).as("logs must not contain %s", shown).noneMatch(l -> carries(l, text));
         }
+    }
+
+    /** A phone counts only whole (see {@link #WHOLE_PHONES}); every other forbidden value counts wherever it appears. */
+    private static boolean carries(String text, String forbidden) {
+        java.util.regex.Pattern phone = WHOLE_PHONES.get(forbidden);
+        return phone == null ? text.contains(forbidden) : phone.matcher(text).find();
     }
 
     private static String randomBase64Key() {
