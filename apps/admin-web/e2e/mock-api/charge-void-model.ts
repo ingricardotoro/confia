@@ -86,6 +86,21 @@ export interface ChargeVoidModel {
   voids(): readonly RecordedVoid[];
   /** An approved manual charge request becomes a `MANUAL` charge of the student: it appears in their list, and returns its id. */
   addManual(charge: NewManualCharge): string;
+  /** Records that an approved adjustment took `cents` off what is owed on a charge: the list shows it as adjusted and the outstanding drops; the total, the paid and the status stay. */
+  adjust(chargeId: string, cents: number): void;
+  /** What an adjustment needs to know of a charge, or `undefined` when there is no such charge. */
+  chargeOf(chargeId: string): ChargeFacts | undefined;
+}
+
+/** A charge as the adjustments see it: whose it is, how it is worded, its currency, whether it was voided and what is still owed on it (zero once voided). */
+export interface ChargeFacts {
+  readonly studentId: string;
+  readonly conceptCode: string;
+  readonly conceptName: string;
+  readonly periodLabel: string;
+  readonly currency: string;
+  readonly voided: boolean;
+  readonly outstandingCents: number;
 }
 
 /** What an approval gives the charges: the request as the simulator kept it, with the tax already computed. */
@@ -126,7 +141,7 @@ const amountOf = (cents: number, currency = "HNL"): { amount: string; currency: 
   currency,
 });
 
-const chargeIdOf = (student: number, k: number): string => `00000000-0000-4000-8000-${String(200_000 + student * 100 + k).padStart(12, "0")}`;
+export const chargeIdOf = (student: number, k: number): string => `00000000-0000-4000-8000-${String(200_000 + student * 100 + k).padStart(12, "0")}`;
 const runIdOf = (n: number): string => `00000000-0000-4000-8000-${String(300_000 + n).padStart(12, "0")}`;
 
 /** A month `offset` months after September 2026, as the first and last day and the due day. */
@@ -163,6 +178,8 @@ export function createChargeVoidModel(options: ChargeVoidOptions, dependencies: 
   const recorded: RecordedVoid[] = [];
   /** What the payments covered of each charge, in cents. The simulated server keeps it, the way the real one derives it from the allocations. */
   const covered = new Map<string, number>();
+  /** What the approved adjustments took off each charge, in cents: derived like the paid amount, never part of the total. */
+  const adjusted = new Map<string, number>();
   let reads = 0;
   const clean = (n: number) => integrityRun({ id: runIdOf(n), startedAt: `2026-11-${String(18 - n).padStart(2, "0")}T08:30:00Z`, finishedAt: `2026-11-${String(18 - n).padStart(2, "0")}T08:30:41Z` });
   const dirty = integrityRun({ id: runIdOf(0), status: "DISCREPANCIES", discrepancyCount: 2, startedAt: "2026-11-18T08:30:00Z", finishedAt: "2026-11-18T08:30:41Z" });
@@ -186,8 +203,8 @@ export function createChargeVoidModel(options: ChargeVoidOptions, dependencies: 
 
   const statusOf = (charge: SeedCharge): "ACTIVE" | "VOIDED" => (charge.voidedAt === undefined ? "ACTIVE" : "VOIDED");
 
-  /** What is still to pay of a charge in force: its total less what the payments covered. */
-  const owedCents = (charge: SeedCharge): number => charge.baseCents + charge.taxCents - (covered.get(charge.id) ?? 0);
+  /** What is still to pay of a charge in force: its total less what the payments covered and the adjustments took off. */
+  const owedCents = (charge: SeedCharge): number => charge.baseCents + charge.taxCents - (covered.get(charge.id) ?? 0) - (adjusted.get(charge.id) ?? 0);
 
   function rowOf(charge: SeedCharge) {
     const totalCents = charge.baseCents + charge.taxCents;
@@ -207,7 +224,8 @@ export function createChargeVoidModel(options: ChargeVoidOptions, dependencies: 
       tax: cents(charge.taxCents),
       total: cents(totalCents),
       paid: cents(covered.get(charge.id) ?? 0),
-      outstanding: cents(charge.voidedAt === undefined ? totalCents - (covered.get(charge.id) ?? 0) : 0),
+      adjusted: cents(adjusted.get(charge.id) ?? 0),
+      outstanding: cents(charge.voidedAt === undefined ? owedCents(charge) : 0),
       status: statusOf(charge),
       settled: charge.voidedAt === undefined && owedCents(charge) === 0,
       ...(charge.voidedAt === undefined
@@ -344,7 +362,7 @@ export function createChargeVoidModel(options: ChargeVoidOptions, dependencies: 
           conceptName: charge.manual?.conceptName ?? "Colegiatura",
           periodLabel: charge.periodStart.slice(0, 7),
           dueOn: charge.dueOn,
-          outstandingCents: charge.baseCents + charge.taxCents - (covered.get(charge.id) ?? 0),
+          outstandingCents: owedCents(charge),
         }))
         .filter((charge) => charge.outstandingCents > 0)
         .sort((a, b) => a.dueOn.localeCompare(b.dueOn) || a.periodLabel.localeCompare(b.periodLabel) || a.id.localeCompare(b.id)),
@@ -365,6 +383,22 @@ export function createChargeVoidModel(options: ChargeVoidOptions, dependencies: 
     },
     cover: (chargeId, cents) => {
       covered.set(chargeId, (covered.get(chargeId) ?? 0) + cents);
+    },
+    adjust: (chargeId, cents) => {
+      adjusted.set(chargeId, (adjusted.get(chargeId) ?? 0) + cents);
+    },
+    chargeOf: (chargeId) => {
+      const charge = charges.find((row) => row.id === chargeId);
+      if (charge === undefined) return undefined;
+      return {
+        studentId: charge.studentId,
+        conceptCode: charge.manual?.conceptCode ?? "COL",
+        conceptName: charge.manual?.conceptName ?? "Colegiatura",
+        periodLabel: charge.periodStart.slice(0, 7),
+        currency: charge.manual?.currency ?? "HNL",
+        voided: charge.voidedAt !== undefined,
+        outstandingCents: charge.voidedAt === undefined ? owedCents(charge) : 0,
+      };
     },
   };
 }

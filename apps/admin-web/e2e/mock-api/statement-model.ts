@@ -45,6 +45,8 @@ export interface StatementModel {
   handle(request: StatementRequest): ModelResponse | undefined;
   /** Posts a confirmed payment to the account of a student, in lempiras: a credit line the next statement shows (docs/cortes/payments-register.md). */
   postPayment(studentId: string, cents: number, effectiveOn: string, transactionId: string): void;
+  /** Posts an approved adjustment to the account of a student, in the currency of the charge: a credit `ADJUSTMENT` line with its reason, which lowers the balance (docs/cortes/charges-adjustments.md). */
+  postAdjustment(studentId: string, cents: number, currency: string, effectiveOn: string, transactionId: string, reason: string): void;
 }
 
 const wrap = (response: ContractResponse): ModelResponse => ({ ...response, headers: {}, setCookies: [] });
@@ -171,6 +173,13 @@ export function createStatementModel(
       const lines = account.get("HNL") ?? [];
       lines.push({ transactionId, kind: "PAYMENT", effectiveOn, postedAt: `${effectiveOn}T16:00:00Z`, lineNumber: 1, debitCents: 0, creditCents: cents, reason: "Pago" });
       account.set("HNL", lines);
+      book.set(studentId, account);
+    },
+    postAdjustment(studentId, cents, currency, effectiveOn, transactionId, reason) {
+      const account = book.get(studentId) ?? new Map<string, SeedLine[]>();
+      const lines = account.get(currency) ?? [];
+      lines.push({ transactionId, kind: "ADJUSTMENT", effectiveOn, postedAt: `${effectiveOn}T18:00:00Z`, lineNumber: 1, debitCents: 0, creditCents: cents, reason });
+      account.set(currency, lines);
       book.set(studentId, account);
     },
   };

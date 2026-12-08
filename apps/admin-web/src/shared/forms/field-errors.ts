@@ -78,6 +78,8 @@ export function fieldErrorKey(reason: string): AdminKey {
       return "catalog.priceLists.errors.amountFormat";
     case "amount-positive":
       return "catalog.priceLists.errors.amountPositive";
+    case "amount-above-outstanding":
+      return "charges.adjustment.errors.amountAboveOutstanding";
     case "date-range":
     case "validity-day":
       return "catalog.priceLists.errors.dateRange";

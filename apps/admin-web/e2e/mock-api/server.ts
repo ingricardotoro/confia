@@ -331,6 +331,15 @@ export function createMockServer(options: MockServerOptions = {}): MockServer {
         headers: { "idempotency-key": typeof req.headers["idempotency-key"] === "string" ? req.headers["idempotency-key"] : undefined },
       });
       if (manualAnswer !== undefined) { deliver(res, scenario, "charges", manualAnswer); return; }
+      // The adjustment requests (routes below the charges that the adjustments model owns, so they go first).
+      const adjustmentAnswer = scenario.adjustments.handle({
+        method,
+        path,
+        query: url.searchParams,
+        body,
+        headers: { "idempotency-key": typeof req.headers["idempotency-key"] === "string" ? req.headers["idempotency-key"] : undefined },
+      });
+      if (adjustmentAnswer !== undefined) { deliver(res, scenario, "charges", adjustmentAnswer); return; }
       // The charges of a student, their void and the integrity check (routes below the charges that the void model owns, so they go first).
       const voidAnswer = scenario.chargeVoid.handle({
         method,

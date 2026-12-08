@@ -81,6 +81,10 @@ export const KNOWN_PROBLEM_CODES = [
   "manual-charge-terms-changed",
   "manual-charge-tax-unavailable",
   "student-not-enrolled",
+  "adjustment-exceeds-balance",
+  "charge-not-adjustable",
+  "adjustment-already-decided",
+  "charge-has-adjustments",
 ] as const;
 
 export type ProblemCode = (typeof KNOWN_PROBLEM_CODES)[number];

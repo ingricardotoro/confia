@@ -15,12 +15,23 @@ describe("the scholarships row of the map", () => {
   });
 });
 
+describe("the adjustments row of the map", () => {
+  it("is read from the purpose ADJUSTMENTS, sent when it changes, and not required for the map to be complete", () => {
+    const saved = savedByRole([postingAccount({ purpose: "ADJUSTMENTS", ledgerAccountId: A, version: 1 })]);
+
+    expect(saved.get("ADJUSTMENTS")).toMatchObject({ ledgerAccountId: A, version: 1 });
+    expect(changedEntries(saved, { ADJUSTMENTS: B })).toEqual([{ purpose: "ADJUSTMENTS", ledgerAccountId: B, version: expect.any(Number) as number }]);
+    expect(missingRoles(new Map())).not.toContain("ADJUSTMENTS");
+  });
+});
+
 describe("the roles of the map", () => {
-  it("has the receivable, the tax payable, the scholarships, the default revenue, one revenue for each of the six categories, and the cash and the bank of the payments", () => {
+  it("has the receivable, the tax payable, the scholarships, the adjustments, the default revenue, one revenue for each of the six categories, and the cash and the bank of the payments", () => {
     expect(POSTING_ROLES.map((role) => role.id)).toEqual([
       "RECEIVABLE",
       "TAX_PAYABLE",
       "BENEFITS",
+      "ADJUSTMENTS",
       "REVENUE_DEFAULT",
       ...REVENUE_CATEGORIES.map((category) => `REVENUE_${category}`),
       "CASH",
@@ -48,6 +59,11 @@ describe("the roles of the map", () => {
     expect(accountFits(role("BENEFITS"), { type: "EXPENSE", holdsStudentBalances: false })).toBe(true);
     expect(accountFits(role("BENEFITS"), { type: "LIABILITY", holdsStudentBalances: false })).toBe(false);
     expect(accountFits(role("BENEFITS"), { type: "EXPENSE", holdsStudentBalances: true })).toBe(false);
+    // The adjustments take the same kinds of account as the scholarships: an income or an expense account that carries no student balance.
+    expect(accountFits(role("ADJUSTMENTS"), { type: "INCOME", holdsStudentBalances: false })).toBe(true);
+    expect(accountFits(role("ADJUSTMENTS"), { type: "EXPENSE", holdsStudentBalances: false })).toBe(true);
+    expect(accountFits(role("ADJUSTMENTS"), { type: "ASSET", holdsStudentBalances: false })).toBe(false);
+    expect(accountFits(role("ADJUSTMENTS"), { type: "EXPENSE", holdsStudentBalances: true })).toBe(false);
     // The cash and the bank are assets that carry no student balance.
     expect(accountFits(role("CASH"), { type: "ASSET", holdsStudentBalances: false })).toBe(true);
     expect(accountFits(role("CASH"), asset)).toBe(false);

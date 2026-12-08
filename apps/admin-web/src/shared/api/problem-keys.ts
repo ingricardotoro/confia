@@ -87,5 +87,9 @@ export const PROBLEM_KEYS: Readonly<Record<ProblemCode | "unknown", AdminKey>> =
   "manual-charge-terms-changed": "problem.manualChargeTermsChanged",
   "manual-charge-tax-unavailable": "problem.manualChargeTaxUnavailable",
   "student-not-enrolled": "problem.studentNotEnrolled",
+  "adjustment-exceeds-balance": "problem.adjustmentExceedsBalance",
+  "charge-not-adjustable": "problem.chargeNotAdjustable",
+  "adjustment-already-decided": "problem.adjustmentAlreadyDecided",
+  "charge-has-adjustments": "problem.chargeHasAdjustments",
   unknown: "problem.unexpected",
 };

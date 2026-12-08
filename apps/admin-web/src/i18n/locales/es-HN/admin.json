@@ -136,7 +136,11 @@
     "manualChargeAlreadyDecided": "Esta solicitud ya había sido aprobada o rechazada, así que no se hizo ningún cambio. Los datos ya se actualizaron.",
     "manualChargeTermsChanged": "El impuesto del concepto cambió desde que se hizo la solicitud, así que no se aprobó. Rechácela y solicite el cargo de nuevo con el impuesto vigente.",
     "manualChargeTaxUnavailable": "No se pudo calcular el impuesto de este concepto para el mes elegido. Revise la tasa del concepto en el catálogo o elija otro concepto.",
-    "studentNotEnrolled": "El estudiante no tiene matrícula en su institución, así que no se puede solicitar un cargo. Verifique su matrícula."
+    "studentNotEnrolled": "El estudiante no tiene matrícula en su institución, así que no se puede solicitar un cargo. Verifique su matrícula.",
+    "adjustmentExceedsBalance": "El monto del ajuste es mayor que lo que aún se debe del cargo, descontados los pagos y los ajustes ya aprobados, así que no se aprobó. Rechace la solicitud y pida el ajuste otra vez con el saldo vigente.",
+    "chargeNotAdjustable": "El cargo está anulado y no debe nada, así que no admite ajustes. La lista ya se actualizó.",
+    "adjustmentAlreadyDecided": "Esta solicitud de ajuste ya había sido aprobada o rechazada, así que no se hizo ningún cambio. Los datos ya se actualizaron.",
+    "chargeHasAdjustments": "Este cargo tiene ajustes aprobados y no se puede anular, porque el reverso devolvería dos veces lo ajustado. Consulte a un administrador."
   },
   "field": {
     "required": "Este dato es obligatorio.",
@@ -228,7 +232,8 @@
     "simulator": "Simulador de cargos",
     "discounts": "Descuentos",
     "discountAssignments": "Asignaciones de convenio",
-    "manualCharges": "Cargos manuales"
+    "manualCharges": "Cargos manuales",
+    "adjustments": "Ajustes"
   },
   "catalog": {
     "title": "Catálogo",
@@ -919,7 +924,8 @@
         "actions": "Acciones",
         "benefit": "Beneficio",
         "netBase": "Base neta",
-        "benefits": "Beneficios aplicados"
+        "benefits": "Beneficios aplicados",
+        "adjusted": "Ajustado"
       },
       "statuses": {
         "ACTIVE": "Vigente",
@@ -1186,6 +1192,132 @@
       "errors": {
         "selfApproval": "Quien solicitó el cargo no puede aprobarlo ni rechazarlo. Pida a otra persona con permiso de aprobación que lo revise."
       }
+    },
+    "adjustment": {
+      "request": {
+        "action": "Solicitar ajuste",
+        "actionFor": "Solicitar ajuste del cargo {concept} de {period}",
+        "title": "Solicitar ajuste",
+        "description": "Pida rebajar lo que se debe de este cargo sin anularlo. Otra persona con permiso de aprobación debe aprobarlo antes de que cambie la cuenta del estudiante.",
+        "submit": "Enviar solicitud",
+        "sending": "Enviando la solicitud.",
+        "forCharge": "Cargo: {concept}, {period}",
+        "outstanding": "Pendiente del cargo",
+        "fields": {
+          "amount": "Monto del ajuste",
+          "reason": "Motivo"
+        },
+        "help": {
+          "amount": "Escriba cuánto se rebaja, con punto decimal y hasta dos decimales, sin pasar de lo que se debe del cargo. Por ejemplo 100.00.",
+          "reason": "Explique por qué se solicita el ajuste, de {min} a {max} caracteres. No escriba nombres, números de documento ni datos de salud o familiares: el motivo queda registrado."
+        },
+        "counter": "{count} de {max} caracteres",
+        "taxNote": "El ajuste solo rebaja lo que se debe. No reversa el impuesto: si el cargo ya se facturó, la corrección fiscal es una nota de crédito."
+      },
+      "requested": {
+        "title": "Solicitud enviada",
+        "description": "La solicitud espera la decisión de otra persona. Lo que se debe del cargo todavía no cambió.",
+        "concept": "Concepto",
+        "period": "Mes del cargo",
+        "amount": "Monto del ajuste",
+        "expiresAt": "Vence el",
+        "status": "Estado",
+        "note": "Si nadie decide la solicitud antes de la fecha de vencimiento, se anula sin aviso.",
+        "view": "Ver la solicitud",
+        "close": "Listo"
+      },
+      "statuses": {
+        "PENDING": "Pendiente de aprobación",
+        "APPROVED": "Aprobada",
+        "REJECTED": "Rechazada",
+        "EXPIRED": "Vencida"
+      },
+      "list": {
+        "heading": "Solicitudes de ajuste",
+        "description": "Rebajas pedidas sobre lo que se debe de un cargo. Cada solicitud la decide otra persona; hasta entonces no cambia la cuenta del estudiante.",
+        "caption": "Solicitudes de ajuste",
+        "filterStatus": "Estado",
+        "columns": {
+          "requestedAt": "Solicitada",
+          "student": "Estudiante",
+          "concept": "Concepto",
+          "period": "Mes",
+          "amount": "Ajuste",
+          "status": "Estado"
+        },
+        "noValue": "—",
+        "emptyTitle": "No hay solicitudes de ajuste",
+        "emptyDescription": "Las solicitudes aparecen aquí cuando alguien pide un ajuste desde los cargos de un estudiante.",
+        "emptyAction": "Ir a los cargos del estudiante",
+        "loadFailed": "No se pudieron cargar las solicitudes"
+      },
+      "detail": {
+        "heading": "Solicitud de ajuste de {concept}",
+        "headingNoConcept": "Solicitud de ajuste",
+        "back": "Volver a las solicitudes",
+        "loading": "Cargando la solicitud.",
+        "loadFailed": "No se pudo cargar la solicitud",
+        "notFoundTitle": "No encontramos esta solicitud",
+        "notFoundDescription": "La solicitud no existe o no pertenece a su institución. Vuelva a la bandeja para ver las solicitudes vigentes.",
+        "forbiddenTitle": "No tiene permiso para ver esta solicitud",
+        "forbiddenDescription": "Si lo necesita para su trabajo, solicite el permiso de consulta de cobros a un administrador de su institución.",
+        "summaryHeading": "Resumen",
+        "decisionHeading": "Decisión",
+        "fields": {
+          "student": "Estudiante",
+          "concept": "Concepto",
+          "period": "Mes del cargo",
+          "amount": "Monto del ajuste",
+          "reason": "Motivo",
+          "requestedBy": "Solicitada por",
+          "requestedAt": "Solicitada el",
+          "expiresAt": "Vence el",
+          "decision": "Resultado",
+          "decidedBy": "Decidida por",
+          "decidedAt": "Decidida el",
+          "decisionReason": "Motivo del rechazo"
+        },
+        "requesterYou": "Usted",
+        "noValue": "—",
+        "decisionKinds": {
+          "APPROVED": "Aprobada",
+          "REJECTED": "Rechazada"
+        },
+        "pendingNote": "Esta solicitud todavía no cambia lo que se debe del cargo. Si nadie la decide antes del {date}, vence sin aviso.",
+        "ownRequestNote": "Usted hizo esta solicitud, así que otra persona con permiso de aprobación debe decidirla.",
+        "expiredNote": "La solicitud venció sin decisión y ya no se puede aprobar. Si el ajuste todavía hace falta, solicítelo de nuevo desde los cargos del estudiante.",
+        "approvedNote": "La solicitud se aprobó: lo que se debe del cargo bajó por el monto del ajuste y el estado de cuenta muestra su línea de ajuste.",
+        "rejectedNote": "La solicitud se rechazó y no cambió lo que se debe del cargo.",
+        "approve": "Aprobar",
+        "reject": "Rechazar",
+        "viewStudentCharges": "Ver cargos del estudiante"
+      },
+      "approve": {
+        "title": "Aprobar ajuste",
+        "description": "Al aprobar, lo que se debe del cargo baja por el monto del ajuste y el libro mayor lo registra. No se puede deshacer.",
+        "submit": "Aprobar ajuste",
+        "sending": "Aprobando la solicitud.",
+        "approvedNotice": "Se aprobó el ajuste. Lo que se debe del cargo ya bajó."
+      },
+      "reject": {
+        "title": "Rechazar ajuste",
+        "description": "Al rechazar, la solicitud se cierra y lo que se debe del cargo no cambia. Escriba el motivo para que quede registrado.",
+        "submit": "Rechazar solicitud",
+        "sending": "Rechazando la solicitud.",
+        "reason": "Motivo del rechazo",
+        "reasonHelp": "Explique por qué se rechaza, de {min} a {max} caracteres. No escriba nombres, números de documento ni datos de salud o familiares.",
+        "rejectedNotice": "Se rechazó la solicitud. Lo que se debe del cargo no cambió."
+      },
+      "restatement": {
+        "student": "Estudiante",
+        "concept": "Concepto",
+        "period": "Mes del cargo",
+        "amount": "Monto del ajuste"
+      },
+      "errors": {
+        "selfApproval": "Quien solicitó el ajuste no puede aprobarlo ni rechazarlo. Pida a otra persona con permiso de aprobación que lo revise.",
+        "amountAboveOutstanding": "El monto no puede ser mayor que lo que aún se debe del cargo."
+      }
     }
   },
   "ledger": {
@@ -1275,7 +1407,8 @@
         "REVENUE_OTHER": "Otros ingresos",
         "CASH": "Caja (efectivo)",
         "BANK": "Banco (transferencias)",
-        "BENEFITS": "Becas y descuentos"
+        "BENEFITS": "Becas y descuentos",
+        "ADJUSTMENTS": "Ajustes a favor del estudiante"
       },
       "help": {
         "RECEIVABLE": "Se elige entre las cuentas activas de tipo Activo que llevan los saldos de los estudiantes. Cada cargo la debita.",
@@ -1284,7 +1417,8 @@
         "REVENUE": "Se elige entre las cuentas activas de tipo Ingreso. Si se deja sin configurar, la categoría usa el ingreso por defecto.",
         "CASH": "Se elige entre las cuentas activas de tipo Activo que no llevan saldos de estudiantes. Cada pago en efectivo la debita.",
         "BANK": "Se elige entre las cuentas activas de tipo Activo que no llevan saldos de estudiantes. Cada transferencia confirmada la debita.",
-        "BENEFITS": "Se elige entre las cuentas activas de tipo Ingreso (que resta del ingreso) o de tipo Gasto que no llevan saldos de estudiantes. Se debita con el beneficio de las becas de cada cargo. Solo hace falta para los períodos que tengan becas aplicables."
+        "BENEFITS": "Se elige entre las cuentas activas de tipo Ingreso (que resta del ingreso) o de tipo Gasto que no llevan saldos de estudiantes. Se debita con el beneficio de las becas de cada cargo. Solo hace falta para los períodos que tengan becas aplicables.",
+        "ADJUSTMENTS": "Se elige entre las cuentas activas de tipo Ingreso (que resta del ingreso) o de tipo Gasto que no llevan saldos de estudiantes. Se debita con cada ajuste aprobado. Solo hace falta para aprobar ajustes."
       },
       "status": {
         "set": "Configurada",

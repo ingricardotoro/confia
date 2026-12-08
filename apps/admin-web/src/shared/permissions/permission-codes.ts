@@ -23,6 +23,7 @@ export const PERMISSION_CODES = [
   "guardians:update",
   "ledger:read",
   "ledger:create",
+  "ledger:approve",
   "organization:read",
   "organization:create",
   "organization:update",

@@ -165,3 +165,29 @@ describe("the statement of a student", () => {
     expect(target.handle({ method: "GET", path: "/api/v1/charges/plans", query: new URLSearchParams() })).toBeUndefined();
   });
 });
+
+describe("an adjustment posted to the account of a student", () => {
+  it("adds an ADJUSTMENT line with a credit and its reason, in the currency of the charge, and lowers the closing balance by the same amount", () => {
+    const target = model();
+    const before = only(bodyOf(get(target, STATEMENT_STUDENTS.twelveMonths)));
+
+    target.postAdjustment(studentId(STATEMENT_STUDENTS.twelveMonths), 10_000, "HNL", "2026-11-17", "00000000-0000-4000-8000-00000000a001", "Se cobró de más por un error de captura");
+
+    const after = only(bodyOf(get(target, STATEMENT_STUDENTS.twelveMonths)));
+    const line = after.lines.find((one) => one.kind === "ADJUSTMENT");
+    expect(line).toMatchObject({ kind: "ADJUSTMENT", effectiveOn: "2026-11-17", debit: { amount: "0.00" }, credit: { amount: "100.00" }, reason: "Se cobró de más por un error de captura" });
+    expect(after.totalLines).toBe(before.totalLines + 1);
+    expect(before.closingBalance.amount).toBe("10500.00");
+    expect(after.closingBalance.amount).toBe("10400.00");
+  });
+
+  it("opens the account of a student that had none, with a negative balance in the currency of the charge", () => {
+    const target = model();
+
+    target.postAdjustment(studentId(STATEMENT_STUDENTS.none), 5_000, "USD", "2026-11-17", "00000000-0000-4000-8000-00000000a002", "Cobro duplicado en dólares");
+
+    const section = only(bodyOf(get(target, STATEMENT_STUDENTS.none, "currency=USD")));
+    expect(section.lines).toHaveLength(1);
+    expect(section.closingBalance).toEqual({ amount: "-50.00", currency: "USD" });
+  });
+});

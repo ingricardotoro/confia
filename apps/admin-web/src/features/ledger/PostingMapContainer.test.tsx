@@ -96,7 +96,7 @@ describe("the map of posting accounts", () => {
     const banner = screen.getByText("El mapa de cuentas está incompleto");
     expect(banner).toBeInTheDocument();
     expect(screen.getByText(/la generación de cargos queda bloqueada/)).toBeInTheDocument();
-    expect(screen.getAllByText("Sin configurar")).toHaveLength(10);
+    expect(screen.getAllByText("Sin configurar")).toHaveLength(11);
     expect(screen.getByRole("button", { name: "Guardar mapa" })).toBeDisabled();
   });
 

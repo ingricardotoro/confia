@@ -94,6 +94,10 @@ describe("PROBLEM_KEYS", () => {
     ["manual-charge-terms-changed", "problem.manualChargeTermsChanged"],
     ["manual-charge-tax-unavailable", "problem.manualChargeTaxUnavailable"],
     ["student-not-enrolled", "problem.studentNotEnrolled"],
+    ["adjustment-exceeds-balance", "problem.adjustmentExceedsBalance"],
+    ["charge-not-adjustable", "problem.chargeNotAdjustable"],
+    ["adjustment-already-decided", "problem.adjustmentAlreadyDecided"],
+    ["charge-has-adjustments", "problem.chargeHasAdjustments"],
   ] as const)("maps %s to %s", (code, key) => {
     expect(PROBLEM_KEYS[code]).toBe(key);
   });

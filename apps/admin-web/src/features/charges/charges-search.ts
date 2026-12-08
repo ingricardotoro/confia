@@ -112,3 +112,19 @@ export const manualChargesSearch = z.object({
 });
 
 export type ManualChargesSearch = z.infer<typeof manualChargesSearch>;
+
+/** The states an adjustment request is listed in, as the server derives them. */
+export const ADJUSTMENT_LIST_STATUSES = ["PENDING", "APPROVED", "REJECTED", "EXPIRED"] as const;
+
+/**
+ * The inbox of adjustment requests: the common paging, the order the API accepts (when it was requested, or the amount) and its filter, the status.
+ * A part that does not hold is dropped, so a bad address never breaks the screen.
+ */
+export const adjustmentsSearch = z.object({
+  page,
+  pageSize,
+  sort: sortOf(["requestedAt", "amount"]),
+  status: z.enum(ADJUSTMENT_LIST_STATUSES).optional().catch(undefined),
+});
+
+export type AdjustmentsSearch = z.infer<typeof adjustmentsSearch>;
