@@ -456,6 +456,13 @@ concepto y la solicitud no toca el libro hasta que la aprueba otra persona con `
 asiento; rechazar exige motivo y una solicitud pendiente vence a las 72 horas. Sigue el entregable 10 (ajustes, corte
 `charges-adjustments`).
 
+**Avance (2026-12-07).** Entregable 10 construido en el corte `charges-adjustments` (PR #382 a #385): un ajuste es solo a
+favor del estudiante y sobre un cargo activo con saldo; la solicitud lleva monto y motivo y no toca el libro hasta que la aprueba
+otra persona con `ledger:approve`, que registra el asiento `ADJUSTMENT`; rechazar exige motivo y una solicitud pendiente vence a
+las 72 horas. El saldo del cargo descuenta los ajustes aprobados y no se puede anular un cargo con ajustes aprobados. El ajuste no
+reversa impuesto: la corrección fiscal de un cargo facturado es una nota de crédito de F5, supuesto pendiente de validar con la
+contabilidad. Los criterios de salida siguen abiertos.
+
 **Criterios de salida:**
 
 - [ ] Ejecutar el motor de devengo dos veces sobre el mismo período produce el mismo conteo de cargos. Cero duplicados (INV-14).
