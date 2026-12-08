@@ -465,11 +465,11 @@ contabilidad. Los criterios de salida siguen abiertos.
 
 **Criterios de salida:**
 
-- [ ] Ejecutar el motor de devengo dos veces sobre el mismo período produce el mismo conteo de cargos. Cero duplicados (INV-14).
-- [ ] La suma de débitos iguala la suma de créditos en el 100 % de las transacciones (INV-01).
-- [ ] Un intento de actualizar o borrar una transacción publicada es rechazado por la base de datos (INV-04).
-- [ ] Un cargo reversado deja rastro completo: original, reverso y motivo.
-- [ ] El saldo de un estudiante con 12 meses de historial simulada se reconstruye exactamente desde cero.
+- [x] Ejecutar el motor de devengo dos veces sobre el mismo período produce el mismo conteo de cargos. Cero duplicados (INV-14). `AccrualEngineIT`, PR #328.
+- [x] La suma de débitos iguala la suma de créditos en el 100 % de las transacciones (INV-01). La base de datos rechaza al confirmar una transacción descuadrada (`LedgerCoreIT`) y la revisión nocturna la reporta (`ChargesIntegrityIT`). PR #328.
+- [x] Un intento de actualizar o borrar una transacción publicada es rechazado por la base de datos (INV-04). `LedgerCoreIT`, con el rol de la aplicación y con el propietario. PR #328.
+- [x] Un cargo reversado deja rastro completo: original, reverso y motivo. `ChargeVoidIT` y `LedgerStatementIT`. PR #328 y #329.
+- [x] El saldo de un estudiante con 12 meses de historial simulada se reconstruye exactamente desde cero. `ViewStudentStatementIT`, con doce corridas del motor de devengo. PR #328.
 - [ ] Pruebas de dominio con casos límite: cero, redondeo, moneda distinta, concurrencia.
 
 **Riesgos:** es la fase con mayor densidad conceptual. Un error aquí contamina todo lo posterior.
