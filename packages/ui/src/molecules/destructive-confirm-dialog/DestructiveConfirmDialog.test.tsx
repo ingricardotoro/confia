@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { createRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { renderWithI18n } from "../../test/render";
 import { DestructiveConfirmDialog, type DestructiveConfirmDialogProps } from "./DestructiveConfirmDialog";
@@ -149,5 +149,13 @@ describe("DestructiveConfirmDialog", () => {
 
     expect(field()).toHaveValue("");
     expect(confirmButton()).toBeDisabled();
+  });
+
+  it("says what is happening in a polite region and hands the refusal to the caller to focus", () => {
+    const errorRef = createRef<HTMLDivElement>();
+    setup({ submitting: true, statusMessage: "Reversando el pago.", error: "No se pudo.", errorRef });
+
+    expect(screen.getByText("Reversando el pago.")).toHaveAttribute("aria-live", "polite");
+    expect(errorRef.current).toHaveTextContent("No se pudo.");
   });
 });

@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
+import { useId, useRef, useState, type ReactNode, type Ref, type SyntheticEvent } from "react";
 import { Button } from "../../atoms/button";
 import { Input } from "../../atoms/input";
 import { useUiText } from "../../i18n/use-ui-text";
@@ -26,6 +26,10 @@ export interface DestructiveConfirmDialogProps {
   error?: string;
   /** A second line of the refusal, such as the trace reference, already translated. */
   errorDetail?: string;
+  /** Lets the caller move the focus to the refusal after a failed attempt. */
+  errorRef?: Ref<HTMLDivElement>;
+  /** What is happening while the request is in flight, already translated. It sits in the one polite live region of the dialog. */
+  statusMessage?: string;
   /** Called only when the word matches and nothing is in flight. */
   onConfirm: (event: SyntheticEvent) => void;
   onCancel: () => void;
@@ -50,6 +54,8 @@ export function DestructiveConfirmDialog({
   submitting = false,
   error,
   errorDetail,
+  errorRef,
+  statusMessage,
   onConfirm,
   onCancel,
   children,
@@ -100,7 +106,7 @@ export function DestructiveConfirmDialog({
     >
       <form id={formId} noValidate onSubmit={handleSubmit} className="flex flex-col gap-3">
         {hasError ? (
-          <Alert variant="destructive">
+          <Alert ref={errorRef} variant="destructive">
             <p>{error}</p>
             {errorDetail === undefined || errorDetail.trim() === "" ? null : <p className="mt-1">{errorDetail}</p>}
           </Alert>
@@ -124,6 +130,9 @@ export function DestructiveConfirmDialog({
             />
           )}
         </FormField>
+        <p aria-live="polite" aria-atomic="true" className="text-sm text-text-secondary">
+          {statusMessage}
+        </p>
       </form>
     </Dialog>
   );
