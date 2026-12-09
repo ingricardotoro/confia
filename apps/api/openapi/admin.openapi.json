@@ -3158,8 +3158,8 @@
             "type" : "string"
           },
           "type" : {
-            "description" : "payment_in is the cash left by a cash payment (docs/cortes/payments-register.md)",
-            "enum" : [ "deposit", "withdrawal", "adjustment", "payment_in" ],
+            "description" : "payment_in is the cash left by a cash payment (docs/cortes/payments-register.md); payment_out is the cash taken out by the reversal of a cash payment (docs/cortes/payments-reversal.md)",
+            "enum" : [ "deposit", "withdrawal", "adjustment", "payment_in", "payment_out" ],
             "type" : "string"
           }
         },
