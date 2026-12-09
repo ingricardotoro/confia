@@ -10,6 +10,7 @@ import {
   Button,
   Card,
   Checkbox,
+  DestructiveConfirmDialog,
   Dialog,
   EmptyState,
   ErrorState,
@@ -58,6 +59,18 @@ const FIXTURES: Record<string, ReactElement> = {
   Button: <Button>Guardar</Button>,
   Card: <Card title="Resumen">Contenido</Card>,
   Checkbox: <Checkbox aria-label="Aceptar" />,
+  DestructiveConfirmDialog: (
+    <DestructiveConfirmDialog
+      open
+      title="Reversar el pago"
+      description="Revise el efecto."
+      consequence="Los cargos volverán a quedar abiertos."
+      confirmationWord="REVERSAR"
+      confirmLabel="Reversar"
+      onConfirm={() => undefined}
+      onCancel={() => undefined}
+    />
+  ),
   Dialog: (
     <Dialog open onOpenChange={() => undefined} title="Nueva modalidad" description="Registre el nombre.">
       <Input aria-label="Nombre" />

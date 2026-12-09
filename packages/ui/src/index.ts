@@ -18,6 +18,7 @@ export { Card, type CardProps } from "./molecules/card";
 export { KeyFigure, type KeyFigureProps } from "./molecules/key-figure";
 export { Pagination, type PaginationProps } from "./molecules/pagination";
 export { Dialog, type DialogProps } from "./molecules/dialog";
+export { DestructiveConfirmDialog, type DestructiveConfirmDialogProps } from "./molecules/destructive-confirm-dialog";
 export { FormError, FormField, type FormErrorProps, type FormFieldControl, type FormFieldProps } from "./molecules/form-field";
 export { FormErrorSummary, type FormErrorSummaryProps } from "./molecules/form-error-summary";
 export { Alert, type AlertProps } from "./molecules/alert";

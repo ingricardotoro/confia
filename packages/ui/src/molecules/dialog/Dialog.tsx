@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
-import { useRef, type ReactNode } from "react";
+import { useRef, type ReactNode, type RefObject } from "react";
 import { IconButton } from "../../atoms/icon-button";
 import { useUiText } from "../../i18n/use-ui-text";
 import { cn } from "../../lib/cn";
@@ -21,6 +21,11 @@ export interface DialogProps {
   className?: string;
   /** Width by purpose: `sm` (28rem) a confirmation, `md` (34rem, default) a form, `lg` (44rem) a wide form or detail dialog. */
   size?: "sm" | "md" | "lg";
+  /**
+   * The control that receives the focus on open, instead of the first focusable one. For a dialog whose first
+   * control is the risky one (docs/ui-ux/04, section 8.2, rule 2: Cancel takes the initial focus at F3 and F4).
+   */
+  initialFocusRef?: RefObject<HTMLElement | null>;
 }
 
 // A modal dialog on Radix: focus is trapped inside, Escape closes it, the page behind is inert and the
@@ -31,7 +36,7 @@ export interface DialogProps {
 // short viewport (20rem) the panel itself scrolls instead, with a static header and footer.
 const WIDTH = { sm: "max-w-[28rem]", md: "max-w-[34rem]", lg: "max-w-[44rem]" } as const;
 
-export function Dialog({ open, onOpenChange, title, description, children, footer, container, className, size = "md" }: DialogProps) {
+export function Dialog({ open, onOpenChange, title, description, children, footer, container, className, size = "md", initialFocusRef }: DialogProps) {
   const { t } = useUiText();
   // Radix returns the focus only to its own Trigger. This dialog is controlled, so whatever control
   // opened it (a button, a row action) is remembered here and gets the focus back on close.
@@ -42,8 +47,12 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
       <DialogPrimitive.Portal container={container ?? undefined}>
         <DialogPrimitive.Overlay className="fixed inset-0 z-(--z-overlay) bg-text-primary/40" />
         <DialogPrimitive.Content
-          onOpenAutoFocus={() => {
+          onOpenAutoFocus={(event) => {
             opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            if (initialFocusRef?.current) {
+              event.preventDefault();
+              initialFocusRef.current.focus();
+            }
           }}
           onCloseAutoFocus={(event) => {
             if (opener.current?.isConnected === true) {

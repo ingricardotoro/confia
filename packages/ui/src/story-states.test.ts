@@ -22,6 +22,8 @@ const APPLICABLE: [string, string, string[][]][] = [
   ["Alert", "molecules/alert/Alert.stories.tsx", [["Destructive"]]],
   ["FormField", "molecules/form-field/FormField.stories.tsx", [["Disabled"], ERROR]],
   // The summary is itself the error state of a form; with no errors it renders nothing, which is DS79.
+  // The states of the F4 dialog: idle (Default), the word typed wrong, ready, in flight and refused.
+  ["DestructiveConfirmDialog", "molecules/destructive-confirm-dialog/DestructiveConfirmDialog.stories.tsx", [["TypedWrong"], ["Ready"], ["Submitting"], ERROR]],
   ["FormErrorSummary", "molecules/form-error-summary/FormErrorSummary.stories.tsx", [["Default"]]],
 ];
 

@@ -12,6 +12,7 @@
     },
     "loading": "Cargando",
     "retry": "Reintentar",
+    "cancel": "Cancelar",
     "required": "Obligatorio"
   },
   "alert": {
@@ -36,5 +37,9 @@
   },
   "dialog": {
     "close": "Cerrar"
+  },
+  "destructiveConfirm": {
+    "wordLabel": "Para confirmar, escribir {word}",
+    "wordHelp": "El botón de confirmar se habilita cuando la palabra escrita coincide exactamente, en mayúsculas."
   }
 }
