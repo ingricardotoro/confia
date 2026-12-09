@@ -3,6 +3,9 @@ package com.confia.payments.application;
 import com.confia.payments.application.PostingAccountRepository.PostingAccountRow;
 import com.confia.payments.domain.Payment;
 import com.confia.payments.domain.PaymentDecision;
+import com.confia.payments.domain.PaymentReversalDecision;
+import com.confia.payments.domain.PaymentReversalRequest;
+import com.confia.payments.domain.ReversalStatus;
 import com.confia.shared.audit.AuditEntry;
 import com.confia.shared.audit.AuditJson;
 import com.confia.shared.security.AuthenticatedActor;
@@ -68,6 +71,56 @@ final class PaymentsAudit {
                 decision.decidedBy());
     }
 
+    /**
+     * The request for the reversal of a payment: who asked, for which payment and student and the amount. The reason is free text
+     * that may name a person: only its length is in the entry and its SHA-256 is in the {@code reason} column.
+     */
+    static AuditEntry reversalRequested(AuthenticatedActor actor, UUID requestId, PaymentReversalRequest request) {
+        AuditJson.Builder after = AuditJson.object().text("status", ReversalStatus.PENDING.name())
+                .text("reversalRequestId", request.id().toString()).text("studentId", request.studentId().toString())
+                .text("amount", request.amount().toPlainString()).text("currency", request.amount().currency().name())
+                .number("reasonLength", request.reason().length());
+        return entry(actor, requestId, PAYMENT + ".reversal_requested", request.paymentId(),
+                AuditJson.object().text("status", "confirmed").toJson(), after.toJson(), null, PAYMENT,
+                sha256Hex(request.reason().text()));
+    }
+
+    /**
+     * The approval: the payment moves to reversed and the second person is recorded as the approver, so the trail holds two different
+     * actors. It names the REVERSAL transaction and the payment_out movement, and carries the SHA-256 of the reason of the request.
+     */
+    static AuditEntry reversed(AuthenticatedActor actor, UUID requestId, PaymentReversalRequest request,
+            PaymentReversalDecision decision) {
+        AuditJson.Builder after = AuditJson.object().text("status", "reversed")
+                .text("reversalRequestId", request.id().toString()).text("decisionId", decision.id().toString())
+                .text("requestedBy", request.requestedBy().toString()).text("studentId", request.studentId().toString())
+                .text("amount", request.amount().toPlainString()).text("currency", request.amount().currency().name())
+                .text("ledgerTransactionId", decision.ledgerTransactionId().toString());
+        if (decision.cashMovementId() != null) {
+            after.text("cashMovementId", decision.cashMovementId().toString());
+        }
+        return entry(actor, requestId, PAYMENT + ".reversed", request.paymentId(),
+                AuditJson.object().text("status", "confirmed").toJson(), after.toJson(), decision.decidedBy(), PAYMENT,
+                sha256Hex(request.reason().text()));
+    }
+
+    /** The rejection of a request: the payment stays confirmed. Only the length of the reason is recorded; its SHA-256 is the column. */
+    static AuditEntry reversalRejected(AuthenticatedActor actor, UUID requestId, PaymentReversalRequest request,
+            PaymentReversalDecision decision) {
+        AuditJson.Builder after = AuditJson.object().text("status", "confirmed")
+                .text("reversalRequestId", request.id().toString()).text("decisionId", decision.id().toString())
+                .text("requestedBy", request.requestedBy().toString()).number("reasonLength", decision.reason().length());
+        return entry(actor, requestId, PAYMENT + ".reversal_rejected", request.paymentId(),
+                AuditJson.object().text("status", "confirmed").toJson(), after.toJson(), decision.decidedBy(), PAYMENT,
+                sha256Hex(decision.reason().text()));
+    }
+
+    /** The SHA-256 of a text in UTF-8, as 64 lowercase hexadecimal characters. */
+    static String sha256Hex(String text) {
+        return java.util.HexFormat.of().formatHex(
+                com.confia.shared.security.Digests.sha256(text.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
     /** The setting of one entry of the posting map: {@code before} is null when the entry was first set. */
     static AuditEntry postingAccountSet(AuthenticatedActor actor, UUID requestId, PostingAccountRow before,
             PostingAccountRow after) {
@@ -87,8 +140,13 @@ final class PaymentsAudit {
 
     private static AuditEntry entry(AuthenticatedActor actor, UUID requestId, String action, UUID entityId, String before,
             String after, UUID approverId, String entityType) {
+        return entry(actor, requestId, action, entityId, before, after, approverId, entityType, null);
+    }
+
+    private static AuditEntry entry(AuthenticatedActor actor, UUID requestId, String action, UUID entityId, String before,
+            String after, UUID approverId, String entityType, String reasonHash) {
         return new AuditEntry(actor.institutionId(), actor.accountId(), ACTOR_KIND_STAFF,
                 actor.accountId().toString(), null, null, requestId, null, action, entityType, entityId.toString(),
-                OUTCOME_SUCCESS, before, after, null, approverId);
+                OUTCOME_SUCCESS, before, after, reasonHash, approverId);
     }
 }

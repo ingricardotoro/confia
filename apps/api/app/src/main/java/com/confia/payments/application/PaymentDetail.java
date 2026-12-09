@@ -16,7 +16,7 @@ import java.util.UUID;
 public record PaymentDetail(UUID id, UUID studentId, String studentCode, UUID guardianId, String method, String status,
         Money amount, LocalDate receivedOn, String reference, String bankName, String notes, UUID cashSessionId,
         UUID ledgerTransactionId, UUID registeredBy, Instant registeredAt, Decision decision,
-        List<AllocationView> allocations, Money allocated, Money unallocated) {
+        List<AllocationView> allocations, Money allocated, Money unallocated, Reversal reversal) {
 
     public PaymentDetail {
         allocations = List.copyOf(allocations);
@@ -34,6 +34,16 @@ public record PaymentDetail(UUID id, UUID studentId, String studentCode, UUID gu
         public String toString() {
             return "Decision[id=" + id + ", kind=" + kind + "]";
         }
+    }
+
+    /**
+     * The request for the reversal in force (docs/cortes/payments-reversal.md): the newest one, shown while it is pending or once it
+     * was approved; a rejected or expired one is history and is not shown here. {@code null} when there is none.
+     *
+     * @param status {@code PENDING} or {@code APPROVED}
+     */
+    public record Reversal(UUID id, String status, UUID requestedBy, Instant requestedAt, Instant expiresAt, UUID decidedBy,
+            Instant decidedAt) {
     }
 
     /** The part of the payment applied to one charge, with what identifies the charge. */

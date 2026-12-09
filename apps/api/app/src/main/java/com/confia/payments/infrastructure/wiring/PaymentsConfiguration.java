@@ -1,5 +1,6 @@
 package com.confia.payments.infrastructure.wiring;
 
+import com.confia.cashbox.application.api.CashPaymentReversals;
 import com.confia.cashbox.application.api.CashPayments;
 import com.confia.charges.application.api.ChargePayments;
 import com.confia.charges.application.api.PayableCharges;
@@ -8,20 +9,25 @@ import com.confia.ledger.application.api.LedgerAccountDirectory;
 import com.confia.ledger.application.api.LedgerAccountUsage;
 import com.confia.ledger.application.api.LedgerPostingApi;
 import com.confia.payments.application.ConfirmPayment;
+import com.confia.payments.application.DecidePaymentReversal;
 import com.confia.payments.application.GetPayment;
 import com.confia.payments.application.ListPayments;
 import com.confia.payments.application.ManagePostingAccounts;
 import com.confia.payments.application.PaymentAllocationRepository;
 import com.confia.payments.application.PaymentDecisionRepository;
 import com.confia.payments.application.PaymentRepository;
+import com.confia.payments.application.PaymentReversalRepository;
 import com.confia.payments.application.PaymentScope;
 import com.confia.payments.application.PostingAccountRepository;
 import com.confia.payments.application.RegisterPayment;
 import com.confia.payments.application.RejectPayment;
+import com.confia.payments.application.RequestPaymentReversal;
+import com.confia.payments.application.ViewPaymentReversals;
 import com.confia.payments.infrastructure.AllocationChargePayments;
 import com.confia.payments.infrastructure.JooqPaymentAllocationRepository;
 import com.confia.payments.infrastructure.JooqPaymentDecisionRepository;
 import com.confia.payments.infrastructure.JooqPaymentRepository;
+import com.confia.payments.infrastructure.JooqPaymentReversalRepository;
 import com.confia.payments.infrastructure.JooqPostingAccountRepository;
 import com.confia.payments.infrastructure.PostingAccountUsage;
 import com.confia.payments.infrastructure.RoleDirectoryPaymentScope;
@@ -58,6 +64,11 @@ public class PaymentsConfiguration {
     @Bean
     PaymentAllocationRepository paymentAllocationRepository(DSLContext dsl) {
         return new JooqPaymentAllocationRepository(dsl);
+    }
+
+    @Bean
+    PaymentReversalRepository paymentReversalRepository(DSLContext dsl) {
+        return new JooqPaymentReversalRepository(dsl);
     }
 
     @Bean
@@ -118,8 +129,31 @@ public class PaymentsConfiguration {
     @Bean
     GetPayment getPayment(TransactionRunner transactionRunner, PaymentRepository payments,
             PaymentDecisionRepository decisions, PaymentAllocationRepository allocations, StudentDirectory students,
-            PayableCharges charges, PaymentScope scope) {
-        return new GetPayment(transactionRunner, payments, decisions, allocations, students, charges, scope);
+            PayableCharges charges, PaymentScope scope,
+            PaymentReversalRepository reversals, Clock clock) {
+        return new GetPayment(transactionRunner, payments, decisions, allocations, students, charges, scope, reversals, clock);
+    }
+
+    @Bean
+    RequestPaymentReversal requestPaymentReversal(TransactionRunner transactionRunner, PaymentRepository payments,
+            PaymentReversalRepository reversals, StudentDirectory students, CashPaymentReversals cash, PaymentScope scope,
+            AuditLogWriter auditLogWriter, Clock clock) {
+        return new RequestPaymentReversal(transactionRunner, payments, reversals, students, cash, scope, auditLogWriter, clock);
+    }
+
+    @Bean
+    DecidePaymentReversal decidePaymentReversal(TransactionRunner transactionRunner, PaymentRepository payments,
+            PaymentDecisionRepository decisions, PaymentReversalRepository reversals, StudentDirectory students,
+            CashPaymentReversals cash, LedgerPostingApi ledger, PaymentScope scope, AuditLogWriter auditLogWriter,
+            Clock clock) {
+        return new DecidePaymentReversal(transactionRunner, payments, decisions, reversals, students, cash, ledger, scope,
+                auditLogWriter, clock);
+    }
+
+    @Bean
+    ViewPaymentReversals viewPaymentReversals(TransactionRunner transactionRunner, PaymentReversalRepository reversals,
+            PaymentRepository payments, StudentDirectory students, PaymentScope scope, Clock clock) {
+        return new ViewPaymentReversals(transactionRunner, reversals, payments, students, scope, clock);
     }
 
     /** The map of the cash and bank accounts, read and set through the routes of the payments map. */
