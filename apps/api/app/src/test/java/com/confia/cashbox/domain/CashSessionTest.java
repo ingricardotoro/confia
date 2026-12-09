@@ -271,6 +271,46 @@ class CashSessionTest {
         }
     }
 
+    // --- payment_out: the cash a reversal takes back out of the session (docs/cortes/payments-reversal.md) ---
+
+    @Test
+    void aPaymentOutSubtractsFromTheExpectedCashLikeAWithdrawalAndIsNeverTypedByTheCashier() {
+        CashSession session = open("500.00");
+        List<CashMovement> movements = new ArrayList<>();
+        movements.add(move(session, MovementType.PAYMENT_IN, "1500.00", movements));
+        movements.add(move(session, MovementType.PAYMENT_OUT, "1500.00", movements));
+
+        assertThat(session.expected(movements)).isEqualTo(hnl("500.00"));
+        assertThat(MovementType.PAYMENT_OUT.effect(hnl("10.00"))).isEqualTo(hnl("-10.00"));
+        assertThat(MovementType.PAYMENT_OUT.recordedByTheCashier()).isFalse();
+        assertThat(MovementType.PAYMENT_OUT.code()).isEqualTo("payment_out");
+        assertThat(MovementType.ofCode("payment_out")).contains(MovementType.PAYMENT_OUT);
+    }
+
+    @Test
+    void aPaymentOutOfExactlyWhatTheSessionHoldsIsAllowedAndOneCentMoreIsRefused() {
+        CashSession session = open("0.00");
+        List<CashMovement> movements = new ArrayList<>();
+        movements.add(move(session, MovementType.PAYMENT_IN, "100.00", movements));
+
+        movements.add(move(session, MovementType.PAYMENT_OUT, "100.00", movements));
+        assertThat(session.expected(movements)).isEqualTo(hnl("0.00"));
+        assertThatThrownBy(() -> move(session, MovementType.PAYMENT_OUT, "0.01", movements))
+                .isInstanceOf(CashExpectedNegativeException.class);
+    }
+
+    @Test
+    void aPaymentOutMustBePositiveAndNeedsAnOpenSession() {
+        CashSession session = open("500.00");
+        for (String amount : new String[] {"0.00", "-1.00"}) {
+            assertThatThrownBy(() -> move(session, MovementType.PAYMENT_OUT, amount, List.of()))
+                    .isInstanceOf(InvalidCashboxValueException.class);
+        }
+        CashSession closed = session.afterClose(close(session, "500.00", null, List.of()));
+        assertThatThrownBy(() -> move(closed, MovementType.PAYMENT_OUT, "1.00", List.of()))
+                .isInstanceOf(CashSessionNotOpenException.class);
+    }
+
     // --- the amounts the staff member types ---
 
     @Test

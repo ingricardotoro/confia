@@ -9,6 +9,11 @@
  * writes, through the published API {@code CashPayments}, in the transaction of the payment; it adds cash like a deposit and the
  * formula of the expected amount does not change.
  *
+ * <p>Cut 3 of the payments (docs/cortes/payments-reversal.md) adds the {@code payment_out} movement, which only the approval of the reversal
+ * of a cash payment writes, through the published API {@code CashPaymentReversals}, in the transaction of the reversal and in the session
+ * where the money was collected while it is still open; it subtracts like a withdrawal, written by the approver, and the expected amount
+ * never ends below zero.
+ *
  * <p>Out of scope: refunds, the count by denomination, physical drawers and the accounting entries of the cash (the posting of the
  * cash is made by {@code payments}, not by this module).
  */

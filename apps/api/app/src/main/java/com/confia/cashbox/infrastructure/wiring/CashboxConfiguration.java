@@ -12,6 +12,7 @@ import com.confia.cashbox.application.ListSessions;
 import com.confia.cashbox.application.OpenSession;
 import com.confia.cashbox.application.RecordMovement;
 import com.confia.cashbox.application.RecordPaymentIn;
+import com.confia.cashbox.application.RecordPaymentOut;
 import com.confia.cashbox.application.SessionDetails;
 import com.confia.cashbox.application.SessionScope;
 import com.confia.cashbox.infrastructure.JooqCashApprovalRepository;
@@ -85,6 +86,13 @@ public class CashboxConfiguration {
     RecordPaymentIn recordPaymentIn(TransactionRunner transactionRunner, CashSessionRepository sessions,
             CashMovementRepository movements, AuditLogWriter auditLogWriter, Clock clock) {
         return new RecordPaymentIn(transactionRunner, sessions, movements, auditLogWriter, clock);
+    }
+
+    /** The cash the reversal of a cash payment takes out of the session where it was collected, in the transaction of the reversal (payments). */
+    @Bean
+    RecordPaymentOut recordPaymentOut(TransactionRunner transactionRunner, CashSessionRepository sessions,
+            CashMovementRepository movements, AuditLogWriter auditLogWriter, Clock clock) {
+        return new RecordPaymentOut(transactionRunner, sessions, movements, auditLogWriter, clock);
     }
 
     @Bean

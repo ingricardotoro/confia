@@ -578,7 +578,7 @@ class RegisterPaymentIT extends PaymentsFixture {
                 + "charge_id, amount, currency) values (?, ?, ?, ?, 100.01, 'HNL')", pay.institution(), UUID.randomUUID(),
                 second.id(), march)).hasMessageContaining("never exceed");
         assertThatThrownBy(() -> ownerExec(pay, "update payments_payment set status = 'declared' where institution_id = ? "
-                + "and id = ?", pay.institution(), first.id())).hasMessageContaining("moves forward from declared only");
+                + "and id = ?", pay.institution(), first.id())).hasMessageContaining("moves forward only");
     }
 
     // --- Review fixes: the cash day, the credit of the posting, the void guard ---
