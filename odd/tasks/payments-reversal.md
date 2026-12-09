@@ -7,7 +7,7 @@ Branch: `feat/payments-reversal`. Delivery: stacked-to-main (cached), backend th
 
 - S1: The cut note `docs/cortes/payments-reversal.md` is the specification of this cut: every rule, endpoint, screen, edge case and acceptance criterion in it.
 - S2: Roadmap text verbatim: "9. Reverso de pago con motivo y aprobación."
-- S3: Owner decisions verbatim (2026-12-08): cash "Solo con sesión abierta (Recommended)"; approver "payments:approve (Recommended)".
+- S3: Owner decisions verbatim (2026-12-08, option labels as chosen): cash "Solo con sesión abierta (Recommended)"; approver "payments:approve (Recommended)". Meaning: a cash payment is reversed only while its own cash session is open, writing a `PAYMENT_OUT` movement there (cash returned from the drawer, or never received: duplicate or mistyped registration); approval needs `payments:approve` and a person other than the requester.
 - S4 (assumption, from the docs, not an owner decision): full reversal only (ADR-0007); requester holds `payments:void` (cashier excluded, docs/03 rule 4); 72-hour expiry; fixed ledger reason with the typed reason only in the request table; effective date is the approval day in America/Tegucigalpa.
 
 ## Tasks

@@ -19,12 +19,15 @@ efectivo, la caja refleje que el dinero no se quedó.
   el Cajero no puede anular, `docs/03-seguridad.md` regla 4). Pendiente no toca el libro ni la caja. Estado derivado de una tabla de
   decisiones de solo inserción, como los cortes 4a y 4b. Una sola solicitud pendiente por pago; tras un rechazo o un vencimiento se
   puede volver a solicitar.
-- **Aprobación.** Permiso `payments:approve` (Super Administrador y Administrador), regla general de §5.3. Aprobador distinto del
+- **Aprobación.** Permiso `payments:approve` (Super Administrador y Administrador), regla general de `docs/03-seguridad.md`
+  §5.3. Aprobador distinto del
   solicitante: 403 `self-approval-forbidden`, en el caso de uso y por disparador. Rechazar exige motivo. Vence a las 72 horas,
   derivado al leer, sin aviso (409 `approval-expired`).
 - **Efectivo: solo con la sesión abierta.** Un pago en efectivo se reversa solo mientras la sesión de caja en que se cobró sigue
   `open`. Al aprobar se escribe en esa misma sesión un movimiento de salida nuevo, `PAYMENT_OUT`, por el monto del pago, y el
-  esperado baja en lo mismo: el efectivo nunca salió del cajón. Si la sesión ya no está abierta, al solicitar o al aprobar, 409
+  esperado baja en lo mismo. El movimiento significa que ese efectivo ya no se cuenta en el cajón: o se devolvió al pagador desde
+  el cajón, o nunca entró (un registro duplicado o un monto mal capturado). En los dos casos el conteo del cierre debe coincidir
+  con el esperado sin justificar diferencia. Si la sesión ya no está abierta, al solicitar o al aprobar, 409
   `cash-session-not-open`; ese dinero vuelve por reembolso (entregable 8). INV-21 no cambia.
 - **Transferencia confirmada:** el reverso refleja el débito a banco; no toca la caja.
 - **Al aprobar**, en una sola transacción: bloqueo `FOR UPDATE` de la subcuenta del estudiante (y de la sesión de caja si es
