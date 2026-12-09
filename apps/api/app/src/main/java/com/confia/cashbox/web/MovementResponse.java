@@ -10,8 +10,9 @@ public record MovementResponse(
         @Schema(requiredMode = RequiredMode.REQUIRED) UUID id,
         @Schema(requiredMode = RequiredMode.REQUIRED) UUID sessionId,
         @Schema(requiredMode = RequiredMode.REQUIRED,
-                allowableValues = {"deposit", "withdrawal", "adjustment", "payment_in"},
-                description = "payment_in is the cash left by a cash payment (docs/cortes/payments-register.md)")
+                allowableValues = {"deposit", "withdrawal", "adjustment", "payment_in", "payment_out"},
+                description = "payment_in is the cash left by a cash payment (docs/cortes/payments-register.md); payment_out is "
+                        + "the cash taken out by the reversal of a cash payment (docs/cortes/payments-reversal.md)")
         String type,
         @Schema(requiredMode = RequiredMode.REQUIRED) CashMoney amount,
         String notes,

@@ -1,11 +1,13 @@
 package com.confia.payments.infrastructure;
 
+import static confia.generated.jooq.tables.PaymentsPayment.PAYMENTS_PAYMENT;
 import static confia.generated.jooq.tables.PaymentsPaymentAllocation.PAYMENTS_PAYMENT_ALLOCATION;
 
 import com.confia.kernel.InstitutionId;
 import com.confia.kernel.Money;
 import com.confia.payments.application.PaymentAllocationRepository;
 import com.confia.payments.domain.PaymentAllocation;
+import com.confia.payments.domain.PaymentStatus;
 import com.confia.shared.infrastructure.money.MoneyColumns;
 import java.math.BigDecimal;
 import java.util.Collection;
@@ -61,9 +63,14 @@ public final class JooqPaymentAllocationRepository implements PaymentAllocationR
             return sums;
         }
         var total = DSL.sum(PAYMENTS_PAYMENT_ALLOCATION.AMOUNT);
+        // The allocations of a reversed payment stay as rows but stop counting (docs/cortes/payments-reversal.md).
         dsl.select(PAYMENTS_PAYMENT_ALLOCATION.CHARGE_ID, PAYMENTS_PAYMENT_ALLOCATION.CURRENCY, total)
                 .from(PAYMENTS_PAYMENT_ALLOCATION)
+                .join(PAYMENTS_PAYMENT)
+                .on(PAYMENTS_PAYMENT.INSTITUTION_ID.eq(PAYMENTS_PAYMENT_ALLOCATION.INSTITUTION_ID))
+                .and(PAYMENTS_PAYMENT.ID.eq(PAYMENTS_PAYMENT_ALLOCATION.PAYMENT_ID))
                 .where(PAYMENTS_PAYMENT_ALLOCATION.INSTITUTION_ID.eq(institution.value()))
+                .and(PAYMENTS_PAYMENT.STATUS.ne(PaymentStatus.REVERSED.code()))
                 .and(PAYMENTS_PAYMENT_ALLOCATION.CHARGE_ID.in(chargeIds))
                 .groupBy(PAYMENTS_PAYMENT_ALLOCATION.CHARGE_ID, PAYMENTS_PAYMENT_ALLOCATION.CURRENCY)
                 .forEach(row -> {
@@ -76,8 +83,11 @@ public final class JooqPaymentAllocationRepository implements PaymentAllocationR
 
     @Override
     public boolean chargeHasAllocations(InstitutionId institution, UUID chargeId) {
-        return dsl.fetchExists(PAYMENTS_PAYMENT_ALLOCATION,
-                PAYMENTS_PAYMENT_ALLOCATION.INSTITUTION_ID.eq(institution.value())
-                        .and(PAYMENTS_PAYMENT_ALLOCATION.CHARGE_ID.eq(chargeId)));
+        return dsl.fetchExists(dsl.selectOne().from(PAYMENTS_PAYMENT_ALLOCATION).join(PAYMENTS_PAYMENT)
+                .on(PAYMENTS_PAYMENT.INSTITUTION_ID.eq(PAYMENTS_PAYMENT_ALLOCATION.INSTITUTION_ID))
+                .and(PAYMENTS_PAYMENT.ID.eq(PAYMENTS_PAYMENT_ALLOCATION.PAYMENT_ID))
+                .where(PAYMENTS_PAYMENT_ALLOCATION.INSTITUTION_ID.eq(institution.value()))
+                .and(PAYMENTS_PAYMENT_ALLOCATION.CHARGE_ID.eq(chargeId))
+                .and(PAYMENTS_PAYMENT.STATUS.ne(PaymentStatus.REVERSED.code())));
     }
 }

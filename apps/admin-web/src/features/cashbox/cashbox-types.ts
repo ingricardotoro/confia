@@ -8,5 +8,5 @@ export type CashSessionStatus = SessionResponseOutput["status"];
 export type CashMovement = MovementResponseOutput;
 /** The movements a person records (a deposit, a withdrawal, an adjustment). */
 export type CashMovementType = RecordMovementRequest["type"];
-/** Every movement a session lists, which also has the cash a payment left in it (`payment_in`, written by the payments, never by the person). */
+/** Every movement a session lists, which also has the cash a payment left in it (`payment_in` and `payment_out`, written by the payments and their reversals, never by the person). */
 export type CashMovementRowType = MovementResponseOutput["type"];

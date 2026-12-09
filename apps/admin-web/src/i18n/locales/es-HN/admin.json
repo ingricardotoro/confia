@@ -2287,7 +2287,8 @@
       "deposit": "Depósito",
       "withdrawal": "Retiro",
       "adjustment": "Ajuste",
-      "payment_in": "Cobro en efectivo"
+      "payment_in": "Cobro en efectivo",
+      "payment_out": "Salida por reverso de pago"
     },
     "actions": {
       "deposit": "Registrar depósito",
