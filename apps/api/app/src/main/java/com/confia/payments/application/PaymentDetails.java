@@ -6,6 +6,9 @@ import com.confia.payments.domain.Payment;
 import com.confia.payments.domain.PaymentAllocation;
 import com.confia.payments.domain.PaymentCoverage;
 import com.confia.payments.domain.PaymentDecision;
+import com.confia.payments.domain.PaymentReversalDecision;
+import com.confia.payments.domain.ReversalStatus;
+import java.time.Clock;
 import com.confia.students.application.directory.StudentDirectory;
 import com.confia.students.application.directory.StudentRef;
 import java.util.List;
@@ -24,9 +27,19 @@ final class PaymentDetails {
     private final PaymentAllocationRepository allocations;
     private final PayableCharges charges;
     private final StudentDirectory students;
+    private final PaymentReversalRepository reversals;
+    private final Clock clock;
 
     PaymentDetails(PaymentDecisionRepository decisions, PaymentAllocationRepository allocations, PayableCharges charges,
             StudentDirectory students) {
+        this(decisions, allocations, charges, students, null, null);
+    }
+
+    /** With the reversal in force: a payment that was just registered or decided has none, so only the reads need it. */
+    PaymentDetails(PaymentDecisionRepository decisions, PaymentAllocationRepository allocations, PayableCharges charges,
+            StudentDirectory students, PaymentReversalRepository reversals, Clock clock) {
+        this.reversals = reversals;
+        this.clock = clock;
         this.decisions = Objects.requireNonNull(decisions, "decisions");
         this.allocations = Objects.requireNonNull(allocations, "allocations");
         this.charges = Objects.requireNonNull(charges, "charges");
@@ -52,7 +65,24 @@ final class PaymentDetails {
                 payment.receivedOn(), payment.transfer() == null ? null : payment.transfer().reference(),
                 payment.transfer() == null ? null : payment.transfer().bankName(), payment.notes(),
                 payment.cashSessionId(), posting, payment.registeredBy(), payment.registeredAt(),
-                PaymentDetail.Decision.of(decision), views, coverage.allocated(), coverage.unallocated());
+                PaymentDetail.Decision.of(decision), views, coverage.allocated(), coverage.unallocated(),
+                reversalOf(institution, payment));
+    }
+
+    private PaymentDetail.Reversal reversalOf(InstitutionId institution, Payment payment) {
+        if (reversals == null) {
+            return null;
+        }
+        return reversals.findLatestByPayment(institution, payment.id()).map(file -> {
+            ReversalStatus status = file.request().statusAt(file.decision(), clock.instant());
+            if (status != ReversalStatus.PENDING && status != ReversalStatus.APPROVED) {
+                return null;
+            }
+            PaymentReversalDecision decision = file.decision();
+            return new PaymentDetail.Reversal(file.request().id(), status.name(), file.request().requestedBy(),
+                    file.request().requestedAt(), file.request().expiresAt(), decision == null ? null : decision.decidedBy(),
+                    decision == null ? null : decision.decidedAt());
+        }).orElse(null);
     }
 
     private String studentCode(InstitutionId institution, UUID studentId) {

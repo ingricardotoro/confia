@@ -2,7 +2,9 @@ package com.confia.payments;
 
 import com.confia.cashbox.application.OpenSession;
 import com.confia.cashbox.application.RecordPaymentIn;
+import com.confia.cashbox.application.RecordPaymentOut;
 import com.confia.cashbox.application.SessionDetails;
+import com.confia.cashbox.application.api.CashPaymentReversals;
 import com.confia.cashbox.application.api.CashPayments;
 import com.confia.cashbox.infrastructure.JooqCashApprovalRepository;
 import com.confia.cashbox.infrastructure.JooqCashCloseRepository;
@@ -25,15 +27,19 @@ import com.confia.charges.infrastructure.JooqChargeVoidRepository;
 import com.confia.identity.application.AccountOwnRecordPolicy;
 import com.confia.identity.infrastructure.JooqStaffRoleAssignmentRepository;
 import com.confia.payments.application.ConfirmPayment;
+import com.confia.payments.application.DecidePaymentReversal;
 import com.confia.payments.application.GetPayment;
 import com.confia.payments.application.ListPayments;
 import com.confia.payments.application.ManagePostingAccounts;
 import com.confia.payments.application.RegisterPayment;
 import com.confia.payments.application.RejectPayment;
+import com.confia.payments.application.RequestPaymentReversal;
+import com.confia.payments.application.ViewPaymentReversals;
 import com.confia.payments.infrastructure.AllocationChargePayments;
 import com.confia.payments.infrastructure.JooqPaymentAllocationRepository;
 import com.confia.payments.infrastructure.JooqPaymentDecisionRepository;
 import com.confia.payments.infrastructure.JooqPaymentRepository;
+import com.confia.payments.infrastructure.JooqPaymentReversalRepository;
 import com.confia.payments.infrastructure.JooqPostingAccountRepository;
 import com.confia.payments.infrastructure.RoleDirectoryPaymentScope;
 import com.confia.organization.infrastructure.JooqPlacementDirectory;
@@ -135,7 +141,38 @@ public abstract class PaymentsFixture extends ChargesLedgerFixture {
 
     protected GetPayment getPayment() {
         return new GetPayment(transactionRunner(), new JooqPaymentRepository(dsl), new JooqPaymentDecisionRepository(dsl),
-                new JooqPaymentAllocationRepository(dsl), new JooqStudentDirectory(dsl), payable(), paymentScope());
+                new JooqPaymentAllocationRepository(dsl), new JooqStudentDirectory(dsl), payable(), paymentScope(),
+                new JooqPaymentReversalRepository(dsl), NOW);
+    }
+
+    protected CashPaymentReversals cashPaymentReversals() {
+        return new RecordPaymentOut(transactionRunner(), new JooqCashSessionRepository(dsl),
+                new JooqCashMovementRepository(dsl), new JooqAuditLogWriter(dsl), NOW);
+    }
+
+    protected RequestPaymentReversal requestReversal() {
+        return requestReversal(NOW);
+    }
+
+    protected RequestPaymentReversal requestReversal(Clock clock) {
+        return new RequestPaymentReversal(transactionRunner(), new JooqPaymentRepository(dsl),
+                new JooqPaymentReversalRepository(dsl), new JooqStudentDirectory(dsl), cashPaymentReversals(), paymentScope(),
+                new JooqAuditLogWriter(dsl), clock);
+    }
+
+    protected DecidePaymentReversal decideReversal() {
+        return decideReversal(NOW);
+    }
+
+    protected DecidePaymentReversal decideReversal(Clock clock) {
+        return new DecidePaymentReversal(transactionRunner(), new JooqPaymentRepository(dsl),
+                new JooqPaymentDecisionRepository(dsl), new JooqPaymentReversalRepository(dsl), new JooqStudentDirectory(dsl),
+                cashPaymentReversals(), ledger(), paymentScope(), new JooqAuditLogWriter(dsl), clock);
+    }
+
+    protected ViewPaymentReversals viewReversals() {
+        return new ViewPaymentReversals(transactionRunner(), new JooqPaymentReversalRepository(dsl),
+                new JooqPaymentRepository(dsl), new JooqStudentDirectory(dsl), paymentScope(), NOW);
     }
 
     protected ListPayments listPayments() {

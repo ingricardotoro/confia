@@ -67,6 +67,26 @@ public record Payment(UUID id, UUID studentId, UUID guardianId, PaymentMethod me
         return requestHash.equals(hash);
     }
 
+    /**
+     * This confirmed payment once its reversal is approved. The status is the only thing that changes.
+     */
+    public Payment reversed() {
+        requireReversible();
+        return new Payment(id, studentId, guardianId, method, PaymentStatus.REVERSED, amount, receivedOn, transfer, notes,
+                cashSessionId, cashMovementId, ledgerTransactionId, registeredBy, registeredAt, requestKey, requestHash);
+    }
+
+    /**
+     * Checks that this payment can be reversed: only a confirmed payment, and once (a reversed one is no longer confirmed).
+     *
+     * @throws PaymentNotReversibleException when the payment is declared, rejected or already reversed
+     */
+    public void requireReversible() {
+        if (status != PaymentStatus.CONFIRMED) {
+            throw new PaymentNotReversibleException();
+        }
+    }
+
     public boolean isDeclared() {
         return status == PaymentStatus.DECLARED;
     }

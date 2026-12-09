@@ -55,7 +55,8 @@ class IdempotencyScopeExclusionInventoryTest {
             "com.confia.charges.web.ChargeController", "com.confia.charges.web.ManualChargeController",
             "com.confia.charges.web.AdjustmentController",
             "com.confia.cashbox.web.CashboxController",
-            "com.confia.payments.web.PaymentController", "com.confia.scholarships.web.ScholarshipAwardController",
+            "com.confia.payments.web.PaymentController", "com.confia.payments.web.PaymentReversalController",
+            "com.confia.scholarships.web.ScholarshipAwardController",
             "com.confia.scholarships.web.DiscountAssignmentController", "com.confia.scholarships.web.DiscountController");
 
     /**

@@ -22,10 +22,10 @@ public final class GetPayment {
 
     public GetPayment(TransactionRunner transactionRunner, PaymentRepository payments,
             PaymentDecisionRepository decisions, PaymentAllocationRepository allocations, StudentDirectory students,
-            PayableCharges charges, PaymentScope scope) {
+            PayableCharges charges, PaymentScope scope, PaymentReversalRepository reversals, java.time.Clock clock) {
         this.transactionRunner = Objects.requireNonNull(transactionRunner, "transactionRunner");
         this.payments = Objects.requireNonNull(payments, "payments");
-        this.details = new PaymentDetails(decisions, allocations, charges, students);
+        this.details = new PaymentDetails(decisions, allocations, charges, students, reversals, clock);
         this.scope = Objects.requireNonNull(scope, "scope");
     }
 

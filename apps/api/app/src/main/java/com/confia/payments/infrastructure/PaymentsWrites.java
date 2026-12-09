@@ -50,7 +50,7 @@ final class PaymentsWrites {
         }
     }
 
-    private static String violatedConstraint(Throwable failure, String sqlState) {
+    static String violatedConstraint(Throwable failure, String sqlState) {
         for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
             if (cause instanceof PSQLException postgres && sqlState.equals(postgres.getSQLState())
                     && postgres.getServerErrorMessage() != null) {
