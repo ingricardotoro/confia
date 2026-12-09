@@ -140,7 +140,10 @@
     "adjustmentExceedsBalance": "El monto del ajuste es mayor que lo que aún se debe del cargo, descontados los pagos y los ajustes ya aprobados, así que no se aprobó. Rechace la solicitud y pida el ajuste otra vez con el saldo vigente.",
     "chargeNotAdjustable": "El cargo está anulado y no debe nada, así que no admite ajustes. La lista ya se actualizó.",
     "adjustmentAlreadyDecided": "Esta solicitud de ajuste ya había sido aprobada o rechazada, así que no se hizo ningún cambio. Los datos ya se actualizaron.",
-    "chargeHasAdjustments": "Este cargo tiene ajustes aprobados y no se puede anular, porque el reverso devolvería dos veces lo ajustado. Consulte a un administrador."
+    "chargeHasAdjustments": "Este cargo tiene ajustes aprobados y no se puede anular, porque el reverso devolvería dos veces lo ajustado. Consulte a un administrador.",
+    "paymentNotReversible": "Este pago no se puede reversar: solo se reversa un pago confirmado que no ha sido reversado antes. El detalle ya se actualizó.",
+    "paymentReversalPending": "Este pago ya tiene una solicitud de reverso pendiente de decisión, así que no se creó otra. Revise la solicitud en la bandeja de reversos.",
+    "paymentReversalAlreadyDecided": "Esta solicitud de reverso ya había sido aprobada o rechazada, así que no se hizo ningún cambio. Los datos ya se actualizaron."
   },
   "field": {
     "required": "Este dato es obligatorio.",
@@ -227,6 +230,7 @@
     "cashSessions": "Sesiones de caja",
     "payments": "Pagos",
     "paymentsRegister": "Cobrar",
+    "paymentsReversals": "Reversos de pago",
     "scholarships": "Becas",
     "awards": "Otorgamientos",
     "simulator": "Simulador de cargos",
@@ -2552,6 +2556,17 @@
       "rejectedNote": "Esta transferencia fue rechazada. No dejó ningún asiento en el libro mayor y el saldo del estudiante no cambió.",
       "confirm": "Confirmar",
       "reject": "Rechazar",
+      "requestReversal": "Solicitar reverso",
+      "viewReversal": "Ver la solicitud de reverso",
+      "reversedNote": "Este pago fue reversado. Se muestra tachado y nunca se oculta: el libro mayor conserva el pago y su reverso. Los cargos que cubrió volvieron a quedar abiertos y el pago ya no cuenta en el saldo del estudiante.",
+      "reversalPendingNote": "Hay una solicitud de reverso de este pago pendiente de decisión, que vence el {date}. Nada cambia hasta que otra persona con permiso de aprobación la apruebe.",
+      "reversalHeading": "Solicitud de reverso",
+      "reversalFields": {
+        "status": "Estado de la solicitud",
+        "requestedAt": "Solicitada",
+        "expiresAt": "Vence"
+      },
+      "reversedAllocationsNote": "Estos cargos volvieron a quedar abiertos: lo que el pago les aplicó ya no cuenta.",
       "summaryHeading": "Datos del pago",
       "allocationsHeading": "Aplicación a cargos",
       "fields": {
@@ -2603,6 +2618,112 @@
       "submit": "Rechazar transferencia",
       "sending": "Rechazando la transferencia.",
       "rejectedNotice": "La transferencia quedó rechazada. El saldo del estudiante no cambió."
+    },
+    "reversal": {
+      "statuses": {
+        "PENDING": "Pendiente de aprobación",
+        "APPROVED": "Aprobada",
+        "REJECTED": "Rechazada",
+        "EXPIRED": "Vencida"
+      },
+      "errors": {
+        "selfApproval": "Quien solicitó el reverso no puede aprobarlo ni rechazarlo. Pida a otra persona con permiso de aprobación que lo revise.",
+        "cashSessionNotOpen": "La caja en que se cobró este pago ya no está abierta, así que el efectivo no se puede reversar aquí y no se hizo ningún cambio. Ese dinero vuelve por reembolso.",
+        "cashExpectedNegative": "El reverso dejaría el efectivo esperado de la caja por debajo de cero, así que no se hizo ningún cambio. Revise los movimientos de la caja.",
+        "expired": "Esta solicitud de reverso venció sin que nadie la decidiera, así que ya no se puede aprobar ni rechazar. Si el reverso todavía hace falta, solicítelo de nuevo desde el pago."
+      },
+      "list": {
+        "heading": "Reversos de pago",
+        "description": "Las solicitudes para reversar un pago confirmado. Otra persona con permiso de aprobación las decide; nada cambia hasta entonces.",
+        "caption": "Solicitudes de reverso de pago",
+        "loadFailed": "No se pudieron cargar las solicitudes de reverso",
+        "emptyTitle": "Todavía no hay solicitudes de reverso",
+        "emptyDescription": "Cuando se solicite el reverso de un pago aparecerá aquí.",
+        "emptyAction": "Ir a los pagos",
+        "filterStatus": "Estado",
+        "noValue": "—",
+        "columns": {
+          "requestedAt": "Solicitada",
+          "student": "Estudiante",
+          "amount": "Importe del pago",
+          "status": "Estado"
+        }
+      },
+      "request": {
+        "title": "Solicitar el reverso del pago",
+        "description": "El reverso es siempre del pago completo y lo decide otra persona. Mientras esté pendiente no cambia nada.",
+        "forPayment": "Pago de {student} recibido el {date}",
+        "amount": "Importe del pago",
+        "reason": "Motivo del reverso",
+        "reasonHelp": "De {min} a {max} caracteres. Diga qué se registró mal. No escriba datos personales.",
+        "counter": "{count} de {max} caracteres",
+        "consequence": "Si otra persona lo aprueba, el libro mayor registra un asiento de reverso por el importe completo, los cargos que este pago cubrió vuelven a quedar abiertos y el pago queda con estado Reversado. El pago no se borra.",
+        "cashConsequence": "Como es un pago en efectivo, el efectivo esperado de la caja en que se cobró baja en ese mismo importe, y solo se puede reversar mientras esa caja siga abierta.",
+        "submit": "Solicitar reverso",
+        "sending": "Solicitando el reverso.",
+        "requestedNotice": "La solicitud de reverso quedó registrada y pendiente. No cambió nada todavía: otra persona con permiso de aprobación debe decidirla."
+      },
+      "detail": {
+        "heading": "Reverso del pago de {student}",
+        "headingNoStudent": "Solicitud de reverso",
+        "back": "Volver a los reversos de pago",
+        "loading": "Cargando la solicitud de reverso.",
+        "loadFailed": "No se pudo cargar la solicitud de reverso",
+        "notFoundTitle": "No encontramos esta solicitud",
+        "notFoundDescription": "La solicitud no existe, es de otra institución o no está entre las que puede consultar. Vuelva a la bandeja para elegir otra.",
+        "forbiddenTitle": "No tiene acceso a los pagos",
+        "forbiddenDescription": "Su cuenta no tiene permiso para consultar pagos. Si lo necesita para su trabajo, solicítelo a un administrador de su institución.",
+        "pendingNote": "Esta solicitud espera la decisión de otra persona y vence el {date}. No cambia nada hasta que se apruebe.",
+        "ownRequestNote": "Usted hizo esta solicitud, así que otra persona debe decidirla.",
+        "expiredNote": "Esta solicitud venció sin que nadie la decidiera. El pago sigue confirmado. Si el reverso todavía hace falta, solicítelo de nuevo desde el pago.",
+        "approvedNote": "Esta solicitud fue aprobada: el pago quedó reversado y los cargos que cubrió volvieron a quedar abiertos.",
+        "rejectedNote": "Esta solicitud fue rechazada. El pago sigue confirmado y nada cambió en el libro mayor.",
+        "summaryHeading": "Datos de la solicitud",
+        "decisionHeading": "Decisión",
+        "requesterYou": "Usted",
+        "noValue": "—",
+        "viewPayment": "Ver el pago",
+        "approve": "Aprobar",
+        "reject": "Rechazar",
+        "fields": {
+          "student": "Estudiante",
+          "amount": "Importe del pago",
+          "reason": "Motivo del reverso",
+          "requestedBy": "Solicitada por",
+          "requestedAt": "Solicitada",
+          "expiresAt": "Vence",
+          "decision": "Decisión",
+          "decidedBy": "Decidida por",
+          "decidedAt": "Decidida",
+          "decisionReason": "Motivo del rechazo"
+        },
+        "decisionKinds": {
+          "APPROVED": "Aprobada",
+          "REJECTED": "Rechazada"
+        }
+      },
+      "restatement": {
+        "student": "Estudiante",
+        "amount": "Importe del pago",
+        "reason": "Motivo de quien lo solicitó"
+      },
+      "approve": {
+        "title": "Reversar el pago",
+        "description": "Revise lo que cambia antes de confirmar. No se puede deshacer.",
+        "consequence": "Se registrará un asiento de reverso por el importe completo del pago. Los cargos que este pago cubrió volverán a quedar abiertos y su saldo aumentará. Si el pago fue en efectivo, el efectivo esperado de su caja bajará en el mismo importe y la caja debe seguir abierta. El pago original no se borra: queda en el historial con estado Reversado.",
+        "submit": "Reversar el pago",
+        "sending": "Reversando el pago.",
+        "approvedNotice": "El pago quedó reversado. Los cargos que cubrió volvieron a quedar abiertos."
+      },
+      "reject": {
+        "title": "Rechazar el reverso",
+        "description": "El rechazo no cambia nada: el pago sigue confirmado. Queda registrado y no se puede deshacer.",
+        "reason": "Motivo del rechazo",
+        "reasonHelp": "De {min} a {max} caracteres. No escriba datos personales.",
+        "submit": "Rechazar reverso",
+        "sending": "Rechazando el reverso.",
+        "rejectedNotice": "La solicitud de reverso quedó rechazada. El pago sigue confirmado."
+      }
     }
   },
   "scholarships": {

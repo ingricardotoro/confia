@@ -2,7 +2,7 @@ import { z } from "zod";
 import { page, pageSize, sortOf } from "../../shared/resource-screen/list-search.ts";
 
 /** The states a payment is listed in, as the server derives them. */
-export const PAYMENT_STATUSES = ["declared", "confirmed", "rejected"] as const;
+export const PAYMENT_STATUSES = ["declared", "confirmed", "rejected", "reversed"] as const;
 /** The ways a payment is received. */
 export const PAYMENT_METHODS = ["CASH", "BANK_TRANSFER"] as const;
 
@@ -24,3 +24,19 @@ export const paymentsSearch = z.object({
 });
 
 export type PaymentsSearch = z.infer<typeof paymentsSearch>;
+
+/** The states a reversal request is listed in, as the server derives them from its decision and the clock. */
+export const REVERSAL_LIST_STATUSES = ["PENDING", "APPROVED", "REJECTED", "EXPIRED"] as const;
+
+/**
+ * The inbox of reversal requests: the common paging, the order the API accepts (when it was requested, or the amount) and its filter, the status.
+ * A part that does not hold is dropped, so a bad address never breaks the screen.
+ */
+export const reversalsSearch = z.object({
+  page,
+  pageSize,
+  sort: sortOf(["requestedAt", "amount"]),
+  status: z.enum(REVERSAL_LIST_STATUSES).optional().catch(undefined),
+});
+
+export type ReversalsSearch = z.infer<typeof reversalsSearch>;

@@ -1,12 +1,13 @@
 import { Alert, Breadcrumb, Button, ErrorState, PageHeader, Skeleton } from "@confia/ui";
 import { useAdminText } from "../../../i18n/use-admin-text.ts";
-import { formatIsoDate } from "../../../shared/format/format-date.ts";
+import { formatInstant, formatIsoDate } from "../../../shared/format/format-date.ts";
 import { BackLink } from "../../../shared/layout/components/BackLink.tsx";
 import type { ResourceNotice } from "../../../shared/resource-screen/components/ResourceScreen.tsx";
 import type { Payment } from "../payments-types.ts";
 import { AllocationsTable } from "./AllocationsTable.tsx";
 import { PaymentStatusBadge } from "./PaymentStatusBadge.tsx";
 import { PaymentSummary } from "./PaymentSummary.tsx";
+import { ReversalInForcePanel } from "./ReversalInForcePanel.tsx";
 
 export type PaymentDetailState =
   | { readonly kind: "loading" }
@@ -24,15 +25,20 @@ export interface PaymentDetailViewProps {
   /** Present when the payment is a declared transfer: the actions that open the decision dialogs. The server decides who may decide. */
   readonly onConfirm?: (() => void) | undefined;
   readonly onReject?: (() => void) | undefined;
+  /** Present when the payment is confirmed, has no request in force and the person holds `payments:void`: opens the request of its reversal. The server decides again. */
+  readonly onRequestReversal?: (() => void) | undefined;
+  /** Present when the payment has a request in force: opens it, where another person decides it. */
+  readonly onViewReversal?: ((requestId: string) => void) | undefined;
   readonly onViewStatement: (studentId: string) => void;
 }
 
 /**
  * One payment with its allocations and its decision. A declared transfer offers Confirm and Reject, and says that it has changed nothing yet;
  * the interface cannot know who may decide, so the actions are offered and the server answers (it refuses the person who registered it and
- * anyone without the permission). Every amount is the server own, shown as it arrived.
+ * anyone without the permission). A confirmed payment offers the request of its reversal to whoever may void, and says what the request in force waits for; a
+ * reversed payment is shown struck through with its label and is never hidden. Every amount is the server own, shown as it arrived.
  */
-export function PaymentDetailView({ state, backHref, onBack, notice, onConfirm, onReject, onViewStatement }: PaymentDetailViewProps) {
+export function PaymentDetailView({ state, backHref, onBack, notice, onConfirm, onReject, onRequestReversal, onViewReversal, onViewStatement }: PaymentDetailViewProps) {
   const { t } = useAdminText();
   const payment = state.kind === "ready" ? state.payment : undefined;
   const title = payment === undefined ? t("payments.list.heading") : t("payments.detail.heading", { date: formatIsoDate(payment.receivedOn) });
@@ -72,6 +78,11 @@ export function PaymentDetailView({ state, backHref, onBack, notice, onConfirm, 
                   >
                     {t("payments.detail.viewStatement")}
                   </Button>
+                  {onRequestReversal === undefined ? null : (
+                    <Button variant="destructive-soft" size="sm" onClick={onRequestReversal}>
+                      {t("payments.detail.requestReversal")}
+                    </Button>
+                  )}
                   {onReject === undefined ? null : (
                     <Button variant="destructive-soft" size="sm" onClick={onReject}>
                       {t("payments.detail.reject")}
@@ -121,11 +132,34 @@ export function PaymentDetailView({ state, backHref, onBack, notice, onConfirm, 
               <p>{t("payments.detail.rejectedNote")}</p>
             </Alert>
           ) : null}
+          {state.payment.status === "reversed" ? (
+            <Alert variant="info">
+              <p>{t("payments.detail.reversedNote")}</p>
+            </Alert>
+          ) : null}
+          {state.payment.reversal?.status === "PENDING" ? (
+            <Alert variant="warning">
+              <p>{t("payments.detail.reversalPendingNote", { date: formatInstant(state.payment.reversal.expiresAt) })}</p>
+            </Alert>
+          ) : null}
           <h3 className="text-base font-semibold text-text-primary">{t("payments.detail.summaryHeading")}</h3>
           <PaymentSummary payment={state.payment} />
-          {state.payment.status === "confirmed" ? (
+          {state.payment.reversal === undefined ? null : (
+            <ReversalInForcePanel
+              reversal={state.payment.reversal}
+              {...(onViewReversal === undefined
+                ? {}
+                : {
+                    onView: () => {
+                      onViewReversal(state.payment.reversal?.id ?? "");
+                    },
+                  })}
+            />
+          )}
+          {state.payment.status === "confirmed" || state.payment.status === "reversed" ? (
             <>
               <h3 className="text-base font-semibold text-text-primary">{t("payments.detail.allocationsHeading")}</h3>
+              {state.payment.status === "reversed" ? <p className="text-sm text-text-secondary">{t("payments.detail.reversedAllocationsNote")}</p> : null}
               <AllocationsTable
                 allocations={state.payment.allocations}
                 emptyAction={{

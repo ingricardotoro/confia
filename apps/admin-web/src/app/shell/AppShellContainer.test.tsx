@@ -84,6 +84,7 @@ describe("the signed in shell", () => {
         "Sesiones de caja",
         "Pagos",
         "Cobrar",
+        "Reversos de pago",
         "Estructura académica",
         "Importaciones",
         "Plan de cuentas",

@@ -2,6 +2,8 @@ import { randomBytes } from "node:crypto";
 import {
   AdjustmentPageResponse,
   AdjustmentRequestResponse,
+  PaymentReversalPageResponse,
+  PaymentReversalResponse,
   AssignmentPageResponse,
   AssignmentResponse,
   AwardPageResponse,
@@ -14,6 +16,7 @@ import {
   ScholarshipPageResponse,
   ScholarshipResponse,
   type AdjustmentRequestResponseOutput,
+  type PaymentReversalResponseOutput,
   type AssignmentResponseOutput,
   type AwardResponseOutput,
   type ChargeSimulationResponseOutput,
@@ -1593,5 +1596,36 @@ export function adjustmentPage(
   paging: { readonly page?: number; readonly size?: number; readonly total?: number } = {},
 ): ContractResponse {
   const body = checked("adjustments page", AdjustmentPageResponse, { items, page: paging.page ?? 0, size: paging.size ?? 25, total: paging.total ?? items.length });
+  return { status: 200, body, contentType: JSON_TYPE };
+}
+
+// The payment reversal cut (payments-reversal): a request to reverse a confirmed payment, born pending and decided by another person.
+
+/** One reversal request as the API answers it: pending, for the whole of a confirmed payment of L 1,500.00, asked by an account that is not the session's. */
+export function paymentReversal(override: Partial<PaymentReversalResponseOutput> = {}): PaymentReversalResponseOutput {
+  return checked("PaymentReversalResponse", PaymentReversalResponse, {
+    id: crypto.randomUUID(),
+    paymentId: "00000000-0000-4000-8000-000000600003",
+    studentId: "00000000-0000-4000-8000-0000000000b1",
+    studentCode: "EST-0001",
+    amount: HNL("1500.00"),
+    reason: "Cobro duplicado por un error de captura en la caja",
+    status: "PENDING",
+    requestedAt: STAMP,
+    requestedBy: "00000000-0000-4000-8000-0000000000c9",
+    expiresAt: "2026-11-04T12:00:00Z",
+    ...override,
+  });
+}
+
+export function paymentReversalRecord(row: unknown, status: 200 | 201 = 200): ContractResponse {
+  return { status, body: checked("payment reversal record", PaymentReversalResponse, row), contentType: JSON_TYPE };
+}
+
+export function paymentReversalPage(
+  items: readonly unknown[],
+  paging: { readonly page?: number; readonly size?: number; readonly total?: number } = {},
+): ContractResponse {
+  const body = checked("payment reversals page", PaymentReversalPageResponse, { items, page: paging.page ?? 0, size: paging.size ?? 25, total: paging.total ?? items.length });
   return { status: 200, body, contentType: JSON_TYPE };
 }

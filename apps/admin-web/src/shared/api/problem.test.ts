@@ -110,6 +110,9 @@ describe("the known codes", () => {
         "charge-not-adjustable",
         "adjustment-already-decided",
         "charge-has-adjustments",
+        "payment-not-reversible",
+        "payment-reversal-pending",
+        "payment-reversal-already-decided",
       ].sort(),
     );
   });

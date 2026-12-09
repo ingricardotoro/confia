@@ -9,7 +9,7 @@ import { PROBLEM_KEYS } from "./problem-keys.ts";
 const CATALOG_KEYS = flattenCatalogKeys(admin);
 
 describe("PROBLEM_KEYS", () => {
-  it("names exactly the thirty-nine codes and the unknown case", () => {
+  it("names exactly the forty-two codes and the unknown case", () => {
     expect(Object.keys(PROBLEM_KEYS).sort()).toEqual([...KNOWN_PROBLEM_CODES, "unknown"].sort());
   });
 
@@ -98,6 +98,9 @@ describe("PROBLEM_KEYS", () => {
     ["charge-not-adjustable", "problem.chargeNotAdjustable"],
     ["adjustment-already-decided", "problem.adjustmentAlreadyDecided"],
     ["charge-has-adjustments", "problem.chargeHasAdjustments"],
+    ["payment-not-reversible", "problem.paymentNotReversible"],
+    ["payment-reversal-pending", "problem.paymentReversalPending"],
+    ["payment-reversal-already-decided", "problem.paymentReversalAlreadyDecided"],
   ] as const)("maps %s to %s", (code, key) => {
     expect(PROBLEM_KEYS[code]).toBe(key);
   });
