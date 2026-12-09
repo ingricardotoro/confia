@@ -207,6 +207,10 @@ const PRESETS: Readonly<Record<string, PresetDefinition>> = {
   // The discounts (scholarships-discounts cut): none at all, and reads that fail first.
   "discounts-empty": { login: "authenticated", enrolled: false, discounts: { ...DEFAULT_DISCOUNTS, seed: "none" } },
   "discounts-server-error": { login: "authenticated", enrolled: false, discounts: { ...DEFAULT_DISCOUNTS, reads: "failing-first" } },
+  // The reversal of a payment (payments-reversal cut): a cash payment of L 1,500.00 over two charges, in the open cashbox of the person, for whose reversal
+  // another person asked an hour ago; the same with no cashbox open (the cash of a closed session comes back by refund, so the reversal is refused).
+  "payments-reversal": { login: "authenticated", enrolled: false, cashbox: { ...DEFAULT_CASHBOX, seed: "mine-open" }, payments: { ...DEFAULT_PAYMENTS, seed: "reversal" } },
+  "payments-reversal-session-closed": { login: "authenticated", enrolled: false, payments: { ...DEFAULT_PAYMENTS, seed: "reversal" } },
   "payments-accounts-incomplete": { login: "authenticated", enrolled: false, payments: { ...DEFAULT_PAYMENTS, accounts: "incomplete" } },
   "statement-empty": { login: "authenticated", enrolled: false, statement: { ...DEFAULT_STATEMENT, seed: "empty" } },
   "statement-forbidden": { login: "authenticated", enrolled: false, statement: { ...DEFAULT_STATEMENT, access: "forbidden" } },

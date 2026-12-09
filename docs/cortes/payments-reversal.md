@@ -116,3 +116,34 @@ Backend y contrato (PR 1 de 2; la pantalla es el PR 2).
   cargo que se vuelve a pagar y se anula, disparadores) y rutas en `PaymentEndpointsIT`.
 
 Desviaciones: ninguna del alcance. El permiso `payments:void` ya existía en la matriz de roles sin uso.
+
+### Pantallas (PR 2 de 2)
+
+- **`DestructiveConfirmDialog`** (`packages/ui`, molécula). Nivel F4 de `docs/ui-ux/04` §8: título que nombra la acción, consecuencia siempre visible
+  (en una alerta, nunca detrás de un control), contexto de lo que se decide, y un campo donde se escribe la palabra exacta (sin recortar espacios ni
+  igualar mayúsculas) para habilitar el botón destructivo; la razón del bloqueo está escrita justo encima del botón. «Cancelar» recibe el foco inicial
+  (se añadió `initialFocusRef` a `Dialog`), el botón destructivo queda separado del de cancelar, y mientras la petición está en vuelo el botón queda
+  ocupado, el diálogo no se cierra y el reenvío se bloquea. La palabra escrita se olvida al cerrar. Historias de cada estado (inactivo, palabra mal
+  escrita, lista, enviando, error, con contexto) bajo la puerta de axe en los dos temas.
+- **Detalle de un pago confirmado.** «Solicitar reverso» solo con `payments:void` y sin solicitud vigente: motivo de 20 a 500 caracteres y la consecuencia
+  escrita (los cargos vuelven a quedar abiertos; en efectivo, el esperado de la caja baja en el mismo importe y solo se reversa mientras la caja siga
+  abierta). Muestra la solicitud vigente con su estado y su vencimiento y lleva a ella.
+- **Bandeja «Reversos de pago»** (`/payments/reversals`) y detalle (`/payments/reversals/:id`): filtro por estado, orden y página en la dirección y resueltos en el
+  servidor. «Aprobar» (con el diálogo F4 y la palabra `REVERSAR`) y «Rechazar» (con motivo) solo con `payments:approve` y solo para quien no solicitó; el
+  servidor decide de nuevo (`self-approval-forbidden`). Las tres escrituras llevan su `Idempotency-Key` (el mismo ayudante `useDecisionIntent` de las demás
+  decisiones): una sola vez por intento y la misma llave si la respuesta no llegó. Nada es optimista; tras aprobar se vuelven a leer los pagos y sus
+  solicitudes, los cargos del estudiante, los estados de cuenta y la caja.
+- **Pago reversado.** Se lista y se muestra tachado con la etiqueta «Reversado», con sus aplicaciones, y nunca se oculta; el filtro de estado de la lista de
+  pagos ya lo ofrece. En la caja, el movimiento nuevo se nombra «Salida por reverso de pago».
+- **Mensajes.** `payment-not-reversible`, `payment-reversal-pending`, `payment-reversal-already-decided` (catálogo de problemas), y con texto propio del
+  reverso `self-approval-forbidden`, `cash-session-not-open` (el efectivo de una caja cerrada vuelve por reembolso), `cash-expected-negative` y
+  `approval-expired`. Todo el texto está en el catálogo es-HN; los importes salen del `MoneyAmount` y el navegador no calcula ninguno.
+- **API simulada y recorrido.** El simulador de pagos conoce las cinco rutas, con sus reglas (solo confirmados, una solicitud vigente, efectivo solo con la
+  caja abierta, 72 horas, el solicitante no decide, aprobar revierte el pago, reabre lo que cubrió, escribe el reverso en el estado de cuenta y saca el
+  efectivo de la sesión). Como entra una sola cuenta, la solicitud de «otro administrador» está sembrada (como en los ajustes). Recorrido
+  `payments-reversal.e2e.ts`: solicitar, no poder aprobar la propia, aprobar la ajena escribiendo `REVERSAR` (pago «Reversado» y tachado, línea del reverso
+  en el estado de cuenta, esperado de la caja de L 2,050.00 a L 550.00), rechazar con motivo, caja cerrada (`cash-session-not-open`), bandeja vacía y con
+  error. El 403 de autoaprobación lo prueban el modelo del simulador y las pruebas de componente; los reversos entran además a la matriz de la puerta de axe.
+
+Desviaciones: ninguna del alcance. El criterio de aceptación con dos cuentas reales y la sesión cerrada tras la solicitud se prueban en el backend
+(`ReversePaymentIT`); el simulador, con una sola cuenta, los cubre con la solicitud sembrada.

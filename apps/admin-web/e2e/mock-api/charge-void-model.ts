@@ -82,6 +82,8 @@ export interface ChargeVoidModel {
   payable(studentId: string): readonly PayableCharge[];
   /** Records that a payment covered `cents` of a charge, so the list shows it as paid and a void of it is refused (409 `charge-has-payments`). */
   cover(chargeId: string, cents: number): void;
+  /** Records that a reversed payment no longer covers `cents` of a charge: what is owed on it returns, and it can be paid or voided again. */
+  uncover(chargeId: string, cents: number): void;
   /** The voids that took effect, in order. */
   voids(): readonly RecordedVoid[];
   /** An approved manual charge request becomes a `MANUAL` charge of the student: it appears in their list, and returns its id. */
@@ -383,6 +385,9 @@ export function createChargeVoidModel(options: ChargeVoidOptions, dependencies: 
     },
     cover: (chargeId, cents) => {
       covered.set(chargeId, (covered.get(chargeId) ?? 0) + cents);
+    },
+    uncover: (chargeId, cents) => {
+      covered.set(chargeId, Math.max(0, (covered.get(chargeId) ?? 0) - cents));
     },
     adjust: (chargeId, cents) => {
       adjusted.set(chargeId, (adjusted.get(chargeId) ?? 0) + cents);
