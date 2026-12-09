@@ -20,7 +20,7 @@ public record PaymentResponse(
         @Schema(requiredMode = RequiredMode.NOT_REQUIRED, nullable = true) String studentCode,
         @Schema(requiredMode = RequiredMode.NOT_REQUIRED, nullable = true) UUID guardianId,
         @Schema(requiredMode = RequiredMode.REQUIRED, allowableValues = {"CASH", "BANK_TRANSFER"}) String method,
-        @Schema(requiredMode = RequiredMode.REQUIRED, allowableValues = {"declared", "confirmed", "rejected"}) String status,
+        @Schema(requiredMode = RequiredMode.REQUIRED, allowableValues = {"declared", "confirmed", "rejected", "reversed"}) String status,
         @Schema(requiredMode = RequiredMode.REQUIRED) PaymentMoney amount,
         @Schema(requiredMode = RequiredMode.REQUIRED, format = "date") LocalDate receivedOn,
         @Schema(requiredMode = RequiredMode.NOT_REQUIRED, nullable = true) String reference,
@@ -39,7 +39,22 @@ public record PaymentResponse(
         @Schema(requiredMode = RequiredMode.REQUIRED, description = "The sum applied to charges") PaymentMoney allocated,
         @Schema(requiredMode = RequiredMode.REQUIRED,
                 description = "What stayed credited in the receivable of the student after every pending charge was covered")
-        PaymentMoney unallocated) {
+        PaymentMoney unallocated,
+        @Schema(requiredMode = RequiredMode.NOT_REQUIRED,
+                description = "The request for the reversal in force: pending or approved; absent when there is none")
+        @JsonInclude(JsonInclude.Include.NON_NULL) ReversalResponse reversal) {
+
+    /** The request for the reversal that is in force on a payment: who asked, until when it can be decided and what was decided. */
+    @Schema(name = "PaymentReversalInForce")
+    public record ReversalResponse(
+            @Schema(requiredMode = RequiredMode.REQUIRED) UUID id,
+            @Schema(requiredMode = RequiredMode.REQUIRED, allowableValues = {"PENDING", "APPROVED"}) String status,
+            @Schema(requiredMode = RequiredMode.REQUIRED) UUID requestedBy,
+            @Schema(requiredMode = RequiredMode.REQUIRED) Instant requestedAt,
+            @Schema(requiredMode = RequiredMode.REQUIRED) Instant expiresAt,
+            @Schema(requiredMode = RequiredMode.NOT_REQUIRED, nullable = true) UUID decidedBy,
+            @Schema(requiredMode = RequiredMode.NOT_REQUIRED, nullable = true) Instant decidedAt) {
+    }
 
     @Override
     public String toString() {

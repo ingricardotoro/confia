@@ -136,6 +136,16 @@ class PermissionedEndpointsTest {
                 Permission.LEDGER_READ));
         expected.add(new PermissionedEndpoint(HttpMethod.PUT, "/api/v1/payments/posting-accounts",
                 Permission.LEDGER_CREATE));
+        expected.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/payments/{paymentId}/reversal-requests",
+                Permission.PAYMENTS_VOID));
+        expected.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/payments/reversal-requests",
+                Permission.PAYMENTS_READ));
+        expected.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/payments/reversal-requests/{id}",
+                Permission.PAYMENTS_READ));
+        expected.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/payments/reversal-requests/{id}/approve",
+                Permission.PAYMENTS_APPROVE));
+        expected.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/payments/reversal-requests/{id}/reject",
+                Permission.PAYMENTS_APPROVE));
         expected.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/payments/{id}", Permission.PAYMENTS_READ));
         expected.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/payments/{id}/confirm",
                 Permission.PAYMENTS_APPROVE));

@@ -23,7 +23,13 @@ final class PaymentMapper {
                 detail.allocations().stream().map(allocation -> new AllocationResponse(allocation.chargeId(),
                         allocation.conceptCode(), allocation.conceptName(), allocation.periodLabel(), allocation.dueOn(),
                         PaymentMoney.of(allocation.amount()), allocation.allocatedAt())).toList(),
-                PaymentMoney.of(detail.allocated()), PaymentMoney.of(detail.unallocated()));
+                PaymentMoney.of(detail.allocated()), PaymentMoney.of(detail.unallocated()), reversalOf(detail.reversal()));
+    }
+
+    private static PaymentResponse.ReversalResponse reversalOf(PaymentDetail.Reversal reversal) {
+        return reversal == null ? null : new PaymentResponse.ReversalResponse(reversal.id(), reversal.status(),
+                reversal.requestedBy(), reversal.requestedAt(), reversal.expiresAt(), reversal.decidedBy(),
+                reversal.decidedAt());
     }
 
     static PaymentPageResponse toResponse(Page<PaymentSummary> page) {
