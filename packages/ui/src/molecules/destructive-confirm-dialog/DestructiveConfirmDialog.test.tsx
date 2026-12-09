@@ -67,6 +67,12 @@ describe("DestructiveConfirmDialog", () => {
     expect(onConfirm).toHaveBeenCalledTimes(2);
   });
 
+  it("never enables the button when the confirmation word is empty", () => {
+    setup({ confirmationWord: "" });
+
+    expect(screen.getByRole("button", { name: /Reversar el pago/ })).toBeDisabled();
+  });
+
   it("does not confirm with Enter while the word does not match", async () => {
     const { user, onConfirm } = setup();
 

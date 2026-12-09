@@ -65,7 +65,8 @@ export function DestructiveConfirmDialog({
   const formId = useId();
   const cancelRef = useRef<HTMLButtonElement>(null);
   const [typed, setTyped] = useState("");
-  const ready = typed === confirmationWord;
+  // An empty word would make the friction vanish: the dialog then never confirms.
+  const ready = confirmationWord.length > 0 && typed === confirmationWord;
   const hasError = error !== undefined && error.trim() !== "";
 
   // Forgets the word as the dialog closes, adjusting the state during the render (not in an effect).
