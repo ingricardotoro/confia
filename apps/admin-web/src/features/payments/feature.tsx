@@ -4,10 +4,12 @@ import type { FeatureModule } from "../../shared/navigation/navigation-entry.ts"
 import { DEFAULT_PAGE_SIZE } from "../../shared/resource-screen/list-search.ts";
 import { useListSearch } from "../../shared/resource-screen/use-list-search.ts";
 import { PaymentDetailContainer } from "./PaymentDetailContainer.tsx";
+import { PaymentReversalDetailContainer } from "./PaymentReversalDetailContainer.tsx";
+import { PaymentReversalsContainer } from "./PaymentReversalsContainer.tsx";
 import { PaymentsAreaContainer } from "./PaymentsAreaContainer.tsx";
 import { PaymentsContainer } from "./PaymentsContainer.tsx";
 import { PAYMENTS_PATH, PAYMENTS_PATHS } from "./payments-paths.ts";
-import { paymentsSearch, type PaymentsSearch } from "./payments-search.ts";
+import { paymentsSearch, reversalsSearch, type PaymentsSearch, type ReversalsSearch } from "./payments-search.ts";
 import { RegisterPaymentContainer } from "./RegisterPaymentContainer.tsx";
 
 export { PAYMENTS_PATH };
@@ -15,6 +17,17 @@ export { PAYMENTS_PATH };
 function PaymentsRoute() {
   const [search, onSearchChange] = useListSearch<PaymentsSearch>((raw) => paymentsSearch.parse(raw));
   return <PaymentsContainer search={search} onSearchChange={onSearchChange} />;
+}
+
+function ReversalsRoute() {
+  const [search, onSearchChange] = useListSearch<ReversalsSearch>((raw) => reversalsSearch.parse(raw));
+  return <PaymentReversalsContainer search={search} onSearchChange={onSearchChange} />;
+}
+
+function ReversalRoute() {
+  const params: unknown = useParams({ strict: false });
+  const { requestId } = z.object({ requestId: z.string().optional() }).parse(params);
+  return requestId === undefined ? null : <PaymentReversalDetailContainer requestId={requestId} />;
 }
 
 function PaymentRoute() {
@@ -33,11 +46,14 @@ const below = (path: string): string => path.slice(PAYMENTS_PATH.length + 1);
  * live below it. Each entry and route declares the permission of the operations it calls: the list and the detail read (`payments:read`), the
  * register writes (`payments:create`, the longer prefix wins), and the detail offers the decision only with `payments:approve`. The interface
  * only hides; the server decides every request again and answers a person without the permission with a 403 that each screen tells plainly.
+ * The inbox of reversal requests has its entry too (the same address parameters: status, order and page), with the detail below it, where a person with
+ * `payments:approve` who did not make the request approves it (typing the word) or rejects it; the detail of a confirmed payment offers the request to `payments:void`.
  */
 export const paymentsFeature: FeatureModule = {
   navigation: { id: "payments", labelKey: "navigation.payments", to: PAYMENTS_PATHS.list, group: "finance", exact: true, permission: "payments:read" },
   moreNavigation: [
     { id: "payments-register", labelKey: "navigation.paymentsRegister", to: PAYMENTS_PATHS.register, group: "finance", permission: "payments:create" },
+    { id: "payments-reversals", labelKey: "navigation.paymentsReversals", to: PAYMENTS_PATHS.reversals, group: "finance", permission: "payments:read" },
   ],
   routePermissions: [
     { path: PAYMENTS_PATH, permission: "payments:read" },
@@ -57,6 +73,14 @@ export const paymentsFeature: FeatureModule = {
           component: PaymentsRoute,
         }),
         createRoute({ getParentRoute: () => area, path: below(PAYMENTS_PATHS.register), component: RegisterPaymentContainer }),
+        createRoute({
+          getParentRoute: () => area,
+          path: below(PAYMENTS_PATHS.reversals),
+          validateSearch: (raw: Record<string, unknown>) => reversalsSearch.parse(raw),
+          search,
+          component: ReversalsRoute,
+        }),
+        createRoute({ getParentRoute: () => area, path: `${below(PAYMENTS_PATHS.reversals)}/$requestId`, component: ReversalRoute }),
         createRoute({ getParentRoute: () => area, path: "$paymentId", component: PaymentRoute }),
       ]),
     ];

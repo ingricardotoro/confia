@@ -122,6 +122,8 @@ describe("the routes and the screens", () => {
       "/payments",
       "/payments/$paymentId",
       "/payments/register",
+      "/payments/reversals",
+      "/payments/reversals/$requestId",
       "/scholarships",
       "/scholarships/awards",
       "/scholarships/awards/$awardId",

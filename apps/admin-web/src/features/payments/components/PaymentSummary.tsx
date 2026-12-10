@@ -14,6 +14,7 @@ export function PaymentSummary({ payment }: { readonly payment: Payment }) {
   const none = t("payments.detail.noValue");
   const { decision } = payment;
   const posted = payment.status === "confirmed";
+  const reversed = payment.status === "reversed";
   return (
     <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-sm">
       <dt className="text-text-secondary">{t("payments.detail.fields.student")}</dt>
@@ -26,10 +27,10 @@ export function PaymentSummary({ payment }: { readonly payment: Payment }) {
       </dd>
       <dt className="text-text-secondary">{t("payments.detail.fields.amount")}</dt>
       <dd>
-        <MoneyAmount value={payment.amount} size="sm" emphasis="strong" />
+        <MoneyAmount value={payment.amount} size="sm" emphasis="strong" className={reversed ? "line-through" : undefined} />
       </dd>
       <dt className="text-text-secondary">{t("payments.detail.fields.receivedOn")}</dt>
-      <dd>{formatIsoDate(payment.receivedOn)}</dd>
+      <dd className={reversed ? "line-through" : undefined}>{formatIsoDate(payment.receivedOn)}</dd>
       <dt className="text-text-secondary">{t("payments.detail.fields.registeredAt")}</dt>
       <dd>{formatInstant(payment.registeredAt)}</dd>
       {payment.method === "BANK_TRANSFER" ? (

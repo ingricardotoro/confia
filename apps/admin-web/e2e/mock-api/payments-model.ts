@@ -1,4 +1,14 @@
-import { paymentBody, paymentPage, paymentPostingAccount, paymentPostingAccountMap, paymentSummary, problem, type ContractResponse } from "../../src/test/contract-responses.ts";
+import {
+  paymentBody,
+  paymentPage,
+  paymentPostingAccount,
+  paymentPostingAccountMap,
+  paymentReversal,
+  paymentReversalPage,
+  paymentSummary,
+  problem,
+  type ContractResponse,
+} from "../../src/test/contract-responses.ts";
 import type { CashboxModel } from "./cashbox-model.ts";
 import type { ChargeVoidModel } from "./charge-void-model.ts";
 import { ACCOUNT_IDS } from "./ledger-seed.ts";
@@ -15,6 +25,13 @@ import { studentId, type StudentRows } from "./students-seed.ts";
  * `duplicate-transfer-reference`); the cash and bank accounts must be set (409 `posting-accounts-incomplete`); the \`Idempotency-Key\` is kept per
  * request (the same key and body answer the same, another body is 422); the list pages, filters and orders. The allocation and every figure is the
  * SIMULATED SERVER's, in cents: the page under test does none. The real rules, and their limits, are tested in the backend.
+ *
+ * The reversal of a payment (payments-reversal cut) is simulated the same way: a request for the whole of a confirmed payment with a reason of 20 to 500
+ * characters is born pending (409 `payment-not-reversible` otherwise, 409 `payment-reversal-pending` when one waits, and 409 `cash-session-not-open` for cash
+ * with no open session of the person); it expires after 72 hours (409 `approval-expired`); the person who made it cannot decide it (403
+ * `self-approval-forbidden`) and another person approves it (the payment becomes `reversed`, what it covered of each charge is owed again, the statement gets
+ * the `REVERSAL` line and, for cash, the open session writes a `payment_out` movement, so its expected cash drops) or rejects it with a reason. Only one
+ * account signs in, so the requests made by another person are seeded. The real rules are tested in the backend.
  */
 export const PAYMENTS_BASE = "/api/v1/payments";
 
@@ -24,6 +41,11 @@ export const PAYMENT_PATH_PATTERNS = {
   payment: /^\/api\/v1\/payments\/([^/]+)$/,
   confirm: /^\/api\/v1\/payments\/([^/]+)\/confirm$/,
   reject: /^\/api\/v1\/payments\/([^/]+)\/reject$/,
+  reversals: /^\/api\/v1\/payments\/reversal-requests$/,
+  reversal: /^\/api\/v1\/payments\/reversal-requests\/([^/]+)$/,
+  reversalApprove: /^\/api\/v1\/payments\/reversal-requests\/([^/]+)\/approve$/,
+  reversalReject: /^\/api\/v1\/payments\/reversal-requests\/([^/]+)\/reject$/,
+  requestReversal: /^\/api\/v1\/payments\/([^/]+)\/reversal-requests$/,
 } as const;
 
 /** How many reads fail first in the `failing-first` behavior: the first try and the two retries of the page. */
@@ -38,7 +60,11 @@ const REFERENCE_MAX = 40;
 const AMOUNT = /^\d{1,10}(\.\d{1,2})?$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const SORT_FIELDS = ["registeredAt", "receivedOn", "amount"] as const;
-const STATUSES = ["declared", "confirmed", "rejected"] as const;
+const STATUSES = ["declared", "confirmed", "rejected", "reversed"] as const;
+const REVERSAL_STATUSES = ["PENDING", "APPROVED", "REJECTED", "EXPIRED"] as const;
+const REVERSAL_SORT_FIELDS = ["requestedAt", "amount"] as const;
+/** A request nobody decided in 72 hours is expired. */
+const EXPIRY_MS = 72 * 3_600_000;
 const METHODS = ["CASH", "BANK_TRANSFER"] as const;
 
 /** The person who signs in with the simulator: who registers every payment of the journeys. */
@@ -48,8 +74,12 @@ const OTHER = "00000000-0000-4000-8000-0000000000c9";
 export const paymentId = (n: number): string => `00000000-0000-4000-8000-${String(600_000 + n).padStart(12, "0")}`;
 
 export interface PaymentsOptions {
-  /** `none`: no payment at all. `mixed`: a transfer declared by another person, one declared by the person, and a confirmed cash payment. */
-  readonly seed: "none" | "mixed";
+  /**
+   * `none`: no payment at all. `mixed`: a transfer declared by another person, one declared by the person, and a confirmed cash payment.
+   * `reversal`: the same, and a cash payment of L 1,500.00 that the person registered over two charges of the first student (it is in the open cashbox of the
+   * person, when there is one), for whose reversal another person asked an hour ago.
+   */
+  readonly seed: "none" | "mixed" | "reversal";
   /** `forbidden`: the person lacks the permission, so every operation answers 403. */
   readonly access: "allowed" | "forbidden";
   /** `failing-first`: the first reads answer 500, then they recover. */
@@ -70,8 +100,10 @@ export interface PaymentsRequest {
 
 /** What the simulator recorded of a write, for a test to assert on. */
 export interface RecordedPaymentWrite {
-  readonly operation: "register" | "confirm" | "reject";
+  readonly operation: "register" | "confirm" | "reject" | "request-reversal" | "approve-reversal" | "reject-reversal";
   readonly paymentId: string | undefined;
+  /** The request of a reversal a write belongs to. */
+  readonly requestId?: string;
   readonly idempotencyKey: string;
 }
 
@@ -107,6 +139,18 @@ interface Payment {
   unallocatedCents: number;
   decision?: { readonly kind: "confirmed" | "rejected"; readonly decidedAt: string; readonly reason?: string };
 }
+
+/** A request for the reversal of a payment, as the simulator keeps it. Its state is derived from its decision and the clock, as the server does. */
+interface ReversalRequest {
+  readonly id: string;
+  readonly paymentId: string;
+  readonly reason: string;
+  readonly requestedAt: string;
+  readonly requestedBy: string;
+  decision?: { readonly kind: "APPROVED" | "REJECTED"; readonly decidedAt: string; readonly decidedBy: string; readonly reason?: string };
+}
+
+export const reversalRequestId = (n: number): string => `00000000-0000-4000-8000-${String(650_000 + n).padStart(12, "0")}`;
 
 const wrap = (response: ContractResponse): ModelResponse => ({ ...response, headers: {}, setCookies: [] });
 const failure = (code: Parameters<typeof problem>[0], status: number, options: Parameters<typeof problem>[2] = {}): ModelResponse => wrap(problem(code, status, options));
@@ -191,6 +235,7 @@ export function createPaymentsModel(
   let accountVersion = 0;
   let reads = 0;
   let counter = 100;
+  const reversals: ReversalRequest[] = [];
 
   function readFailure(): ModelResponse | undefined {
     if (options.access === "forbidden") return failure("forbidden", 403);
@@ -224,6 +269,7 @@ export function createPaymentsModel(
       ...(payment.notes === undefined ? {} : { notes: payment.notes }),
       allocated: amountOf(allocatedCents),
       unallocated: amountOf(payment.unallocatedCents),
+      ...(inForce(payment.id) === undefined ? {} : { reversal: reversalInForce(inForce(payment.id) as ReversalRequest) }),
       allocations: payment.allocations.map((allocation) => ({
         chargeId: allocation.chargeId,
         conceptCode: allocation.conceptCode,
@@ -263,6 +309,151 @@ export function createPaymentsModel(
     payment.allocations = allocations;
     payment.unallocatedCents = left;
     dependencies.statement.postPayment(payment.studentId, payment.cents, effectiveOn, paymentId(700 + payments.length + counter));
+  }
+
+  const reversalStatusOf = (row: ReversalRequest): (typeof REVERSAL_STATUSES)[number] =>
+    row.decision?.kind ?? (now().getTime() - new Date(row.requestedAt).getTime() >= EXPIRY_MS ? "EXPIRED" : "PENDING");
+  const expiresAtOf = (row: ReversalRequest): string => new Date(new Date(row.requestedAt).getTime() + EXPIRY_MS).toISOString();
+
+  /** The request in force of a payment: the pending one, or the approved one. A rejected or expired request is not in force, so another can be made. */
+  function inForce(id: string): ReversalRequest | undefined {
+    return [...reversals].reverse().find((row) => row.paymentId === id && (reversalStatusOf(row) === "PENDING" || reversalStatusOf(row) === "APPROVED"));
+  }
+
+  const reversalInForce = (row: ReversalRequest) => ({
+    id: row.id,
+    status: reversalStatusOf(row) as "PENDING" | "APPROVED",
+    requestedAt: row.requestedAt,
+    requestedBy: row.requestedBy,
+    expiresAt: expiresAtOf(row),
+    ...(row.decision === undefined ? {} : { decidedAt: row.decision.decidedAt, decidedBy: row.decision.decidedBy }),
+  });
+
+  function reversalBodyOf(row: ReversalRequest) {
+    const payment = payments.find((candidate) => candidate.id === row.paymentId) as Payment;
+    const { decision } = row;
+    return paymentReversal({
+      id: row.id,
+      paymentId: row.paymentId,
+      studentId: payment.studentId,
+      ...(codeOf(payment.studentId) === undefined ? {} : { studentCode: codeOf(payment.studentId) as string }),
+      amount: amountOf(payment.cents),
+      reason: row.reason,
+      status: reversalStatusOf(row),
+      requestedAt: row.requestedAt,
+      requestedBy: row.requestedBy,
+      expiresAt: expiresAtOf(row),
+      ...(decision === undefined
+        ? {}
+        : {
+            decision: {
+              kind: decision.kind,
+              decidedAt: decision.decidedAt,
+              decidedBy: decision.decidedBy,
+              ...(decision.reason === undefined ? {} : { reason: decision.reason }),
+              ...(decision.kind === "APPROVED" ? { ledgerTransactionId: paymentId(950 + reversals.indexOf(row)) } : {}),
+            },
+          }),
+    });
+  }
+
+  const reversalAnswer = (row: ReversalRequest, status = 200): ModelResponse => wrap({ status, body: reversalBodyOf(row), contentType: "application/json" });
+
+  function listReversals(query: URLSearchParams): ModelResponse {
+    const failed = readFailure();
+    if (failed !== undefined) return failed;
+    const errors: { field: string; reason: string }[] = [];
+    const status = query.get("status");
+    if (status !== null && !(REVERSAL_STATUSES as readonly string[]).includes(status)) errors.push({ field: "status", reason: "pattern" });
+    const [field = "requestedAt", direction = "desc"] = (query.get("sort") ?? "requestedAt,desc").split(",");
+    if (!(REVERSAL_SORT_FIELDS as readonly string[]).includes(field) || (direction !== "asc" && direction !== "desc")) errors.push({ field: "sort", reason: "invalid" });
+    const page = Number(query.get("page") ?? "0");
+    const size = Number(query.get("size") ?? String(DEFAULT_SIZE));
+    if (!Number.isInteger(page) || page < 0) errors.push({ field: "page", reason: "invalid" });
+    if (!Number.isInteger(size) || size < 1 || size > MAX_SIZE) errors.push({ field: "size", reason: "invalid" });
+    if (errors.length > 0) return invalid(errors);
+
+    const centsOfRow = (row: ReversalRequest): number => (payments.find((payment) => payment.id === row.paymentId) as Payment).cents;
+    const matching = reversals.filter((row) => status === null || reversalStatusOf(row) === status);
+    const key = (row: ReversalRequest): string | number => (field === "amount" ? centsOfRow(row) : row.requestedAt);
+    const ordered = [...matching].sort((a, b) => {
+      const left = key(a);
+      const right = key(b);
+      const order = left < right ? -1 : left > right ? 1 : 0;
+      return direction === "desc" ? -order : order;
+    });
+    return wrap(paymentReversalPage(ordered.slice(page * size, (page + 1) * size).map(reversalBodyOf), { page, size, total: ordered.length }));
+  }
+
+  function requestReversal(id: string, request: PaymentsRequest): ModelResponse {
+    if (options.access === "forbidden") return failure("forbidden", 403);
+    const key = request.headers["idempotency-key"];
+    if (key === undefined || key === "") return failure("idempotency-key-missing", 400);
+    const body: unknown = request.body;
+    const reason: unknown = typeof body === "object" && body !== null ? (body as { reason?: unknown }).reason : undefined;
+    const bad = reasonProblem(reason);
+    if (bad !== undefined) return invalid([bad]);
+    const payment = payments.find((row) => row.id === id);
+    if (payment === undefined) return failure("resource-not-found", 404);
+
+    const fingerprint = JSON.stringify(["request-reversal", ME, id, (reason as string).trim()]);
+    const previous = done.get(key);
+    if (previous !== undefined) return previous.fingerprint === fingerprint ? wrap(previous.response) : failure("idempotency-payload-mismatch", 422);
+    if (payment.status !== "confirmed") return failure("payment-not-reversible", 409);
+    if (inForce(id) !== undefined) return failure("payment-reversal-pending", 409);
+    if (payment.method === "CASH" && !dependencies.cashbox.hasOpenSession()) return failure("cash-session-not-open", 409);
+
+    counter += 1;
+    const row: ReversalRequest = { id: reversalRequestId(counter), paymentId: id, reason: (reason as string).trim(), requestedAt: now().toISOString(), requestedBy: ME };
+    reversals.push(row);
+    const response = { status: 201, body: reversalBodyOf(row), contentType: "application/json" };
+    done.set(key, { fingerprint, response });
+    recorded.push({ operation: "request-reversal", paymentId: id, requestId: row.id, idempotencyKey: key });
+    return wrap(response);
+  }
+
+  function decideReversal(id: string, kind: "approve" | "reject", request: PaymentsRequest): ModelResponse {
+    if (options.access === "forbidden") return failure("forbidden", 403);
+    const key = request.headers["idempotency-key"];
+    if (key === undefined || key === "") return failure("idempotency-key-missing", 400);
+    const body: unknown = request.body;
+    const reason: unknown = typeof body === "object" && body !== null ? (body as { reason?: unknown }).reason : undefined;
+    if (kind === "reject") {
+      const bad = reasonProblem(reason);
+      if (bad !== undefined) return invalid([bad]);
+    }
+    const row = reversals.find((candidate) => candidate.id === id);
+    if (row === undefined) return failure("resource-not-found", 404);
+
+    const fingerprint = JSON.stringify([`${kind}-reversal`, ME, id, kind === "reject" ? (reason as string).trim() : ""]);
+    const previous = done.get(key);
+    if (previous !== undefined) return previous.fingerprint === fingerprint ? wrap(previous.response) : failure("idempotency-payload-mismatch", 422);
+    const state = reversalStatusOf(row);
+    if (state === "APPROVED" || state === "REJECTED") return failure("payment-reversal-already-decided", 409);
+    if (state === "EXPIRED") return failure("approval-expired", 409);
+    if (row.requestedBy === ME) return failure("self-approval-forbidden", 403);
+    const payment = payments.find((candidate) => candidate.id === row.paymentId) as Payment;
+    if (payment.status !== "confirmed") return failure("payment-not-reversible", 409);
+
+    if (kind === "approve") {
+      if (payment.method === "CASH") {
+        const written = dependencies.cashbox.recordPaymentOut(payment.cents);
+        if (written === "no-open-session") return failure("cash-session-not-open", 409);
+        if (written === "would-go-negative") return failure("cash-expected-negative", 409);
+      }
+      for (const allocation of payment.allocations) dependencies.charges.uncover(allocation.chargeId, allocation.cents);
+      // The reversal is dated the day of the approval in Honduras; the statement shows it and the balance of the student rises again.
+      const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Tegucigalpa", year: "numeric", month: "2-digit", day: "2-digit" }).format(now());
+      dependencies.statement.postReversal(payment.studentId, payment.cents, today, paymentId(950 + reversals.indexOf(row)));
+      payment.status = "reversed";
+      row.decision = { kind: "APPROVED", decidedAt: now().toISOString(), decidedBy: ME };
+    } else {
+      row.decision = { kind: "REJECTED", decidedAt: now().toISOString(), decidedBy: ME, reason: (reason as string).trim() };
+    }
+    const response = { status: 200, body: reversalBodyOf(row), contentType: "application/json" };
+    done.set(key, { fingerprint, response });
+    recorded.push({ operation: kind === "approve" ? "approve-reversal" : "reject-reversal", paymentId: row.paymentId, requestId: id, idempotencyKey: key });
+    return wrap(response);
   }
 
   function list(query: URLSearchParams): ModelResponse {
@@ -412,6 +603,32 @@ export function createPaymentsModel(
         ]
       : [];
 
+  if (options.seed === "reversal") {
+    // A cash payment of the person over two charges of the first student, for whose reversal another person asked an hour ago.
+    const covered: Payment = {
+      id: paymentId(4),
+      studentId: studentId(1),
+      method: "CASH",
+      status: "confirmed",
+      cents: 150_000,
+      receivedOn: "2026-11-19",
+      registeredAt: "2026-11-19T10:00:00Z",
+      registeredBy: ME,
+      allocations: [],
+      unallocatedCents: 0,
+    };
+    payments.push(covered);
+    post(covered, covered.receivedOn);
+    dependencies.cashbox.recordPaymentIn(covered.cents);
+    reversals.push({
+      id: reversalRequestId(1),
+      paymentId: covered.id,
+      reason: "El cobro se registró dos veces por un error de captura en la caja",
+      requestedAt: new Date(now().getTime() - 3_600_000).toISOString(),
+      requestedBy: OTHER,
+    });
+  }
+
   return {
     handle(request) {
       const { method, path } = request;
@@ -426,6 +643,21 @@ export function createPaymentsModel(
         }
         return undefined;
       }
+      // The reversal requests live below `/payments` and would match the detail of a payment, so they are answered first.
+      if (method === "GET" && patterns.reversals.test(path)) return listReversals(request.query);
+      const reversalDetail = patterns.reversal.exec(path);
+      if (method === "GET" && reversalDetail !== null) {
+        const failed = readFailure();
+        if (failed !== undefined) return failed;
+        const found = reversals.find((row) => row.id === decodeURIComponent(reversalDetail[1] ?? ""));
+        return found === undefined ? failure("resource-not-found", 404) : reversalAnswer(found);
+      }
+      const approvingReversal = patterns.reversalApprove.exec(path);
+      if (method === "POST" && approvingReversal !== null) return decideReversal(decodeURIComponent(approvingReversal[1] ?? ""), "approve", request);
+      const rejectingReversal = patterns.reversalReject.exec(path);
+      if (method === "POST" && rejectingReversal !== null) return decideReversal(decodeURIComponent(rejectingReversal[1] ?? ""), "reject", request);
+      const requestingReversal = patterns.requestReversal.exec(path);
+      if (method === "POST" && requestingReversal !== null) return requestReversal(decodeURIComponent(requestingReversal[1] ?? ""), request);
       if (method === "GET" && patterns.payments.test(path)) return list(request.query);
       if (method === "POST" && patterns.payments.test(path)) return register(request);
       const confirming = patterns.confirm.exec(path);

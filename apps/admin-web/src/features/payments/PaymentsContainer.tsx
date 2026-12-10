@@ -6,7 +6,7 @@ import type { SearchChange } from "../../shared/resource-screen/search-change.ts
 import { useListState } from "../../shared/resource-screen/use-list-state.ts";
 import { PaymentsView } from "./components/PaymentsView.tsx";
 import { paymentPath, PAYMENTS_PATHS } from "./payments-paths.ts";
-import type { PaymentsSearch } from "./payments-search.ts";
+import { PAYMENT_STATUSES, type PaymentsSearch } from "./payments-search.ts";
 import { usePaymentList } from "./use-payment-queries.ts";
 
 export interface PaymentsContainerProps {
@@ -49,7 +49,7 @@ export function PaymentsContainer({ search, onSearchChange }: PaymentsContainerP
         status: {
           value: search.status ?? "",
           onChange: (status) => {
-            change({ status: status === "declared" || status === "confirmed" || status === "rejected" ? status : undefined });
+            change({ status: PAYMENT_STATUSES.find((known) => known === status) });
           },
         },
         method: {

@@ -30,6 +30,7 @@ export const PERMISSION_CODES = [
   "payments:read",
   "payments:create",
   "payments:approve",
+  "payments:void",
   "scholarships:read",
   "scholarships:create",
   "scholarships:approve",

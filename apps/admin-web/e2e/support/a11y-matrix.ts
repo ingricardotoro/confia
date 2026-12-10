@@ -149,6 +149,10 @@ const PAYMENTS = "/payments";
 const PAYMENTS_REGISTER = "/payments/register";
 const PAYMENT_DECLARED = `${PAYMENTS}/00000000-0000-4000-8000-000000600001`;
 const PAYMENT_CONFIRMED = `${PAYMENTS}/00000000-0000-4000-8000-000000600003`;
+/** The reversal of a payment (payments-reversal cut): the inbox, a request of another account waiting for its decision (L 1,500.00, cash), and the payment it covers. */
+const REVERSALS = "/payments/reversals";
+const REVERSAL_PENDING = `${REVERSALS}/00000000-0000-4000-8000-000000650001`;
+const PAYMENT_WITH_REVERSAL = `${PAYMENTS}/00000000-0000-4000-8000-000000600004`;
 
 /** A route of the payments with the cookies of a signed in session: the same way in as the catalog's. */
 const openPaymentsRoute = (page: Page, path: string): Promise<void> => openCatalogRoute(page, path);
@@ -1782,6 +1786,74 @@ export const MATRIX: readonly GateCombination[] = [
       await page.getByRole("button", { name: "Rechazar" }).click();
     },
     expected: (page) => page.getByRole("dialog", { name: "Rechazar la transferencia" }),
+  },
+  // The reversal of a payment (payments-reversal cut): the inbox with its requests, empty and with a read that fails; the detail of a request that another account made
+  // with the dialog that asks for the typed word and the one that asks for the reason of a rejection; and the payment with its request in force, with the dialog of the request.
+  {
+    route: REVERSALS,
+    state: "ready",
+    preset: "payments-reversal",
+    arrange: (page) => openPaymentsRoute(page, REVERSALS),
+    expected: (page) => page.getByRole("table", { name: "Solicitudes de reverso de pago" }).getByRole("row").nth(1),
+  },
+  {
+    route: REVERSALS,
+    state: "empty",
+    arrange: (page) => openPaymentsRoute(page, REVERSALS),
+    expected: (page) => page.getByText("Todavía no hay solicitudes de reverso"),
+  },
+  {
+    route: REVERSALS,
+    state: "load-error",
+    preset: "payments-server-error",
+    arrange: (page) => openPaymentsRoute(page, REVERSALS),
+    expected: (page) => page.getByText("No se pudieron cargar las solicitudes de reverso"),
+  },
+  {
+    route: REVERSAL_PENDING,
+    state: "pending",
+    preset: "payments-reversal",
+    arrange: (page) => openPaymentsRoute(page, REVERSAL_PENDING),
+    expected: (page) => page.getByRole("button", { name: "Aprobar" }),
+  },
+  {
+    route: REVERSAL_PENDING,
+    state: "approve-dialog",
+    preset: "payments-reversal",
+    opensDialog: true,
+    arrange: async (page) => {
+      await openPaymentsRoute(page, REVERSAL_PENDING);
+      await page.getByRole("button", { name: "Aprobar" }).click();
+    },
+    expected: (page) => page.getByRole("dialog", { name: "Reversar el pago" }),
+  },
+  {
+    route: REVERSAL_PENDING,
+    state: "reject-dialog",
+    preset: "payments-reversal",
+    opensDialog: true,
+    arrange: async (page) => {
+      await openPaymentsRoute(page, REVERSAL_PENDING);
+      await page.getByRole("button", { name: "Rechazar" }).click();
+    },
+    expected: (page) => page.getByRole("dialog", { name: "Rechazar el reverso" }),
+  },
+  {
+    route: PAYMENT_WITH_REVERSAL,
+    state: "reversal-in-force",
+    preset: "payments-reversal",
+    arrange: (page) => openPaymentsRoute(page, PAYMENT_WITH_REVERSAL),
+    expected: (page) => page.getByRole("button", { name: "Ver la solicitud de reverso" }),
+  },
+  {
+    route: PAYMENT_CONFIRMED,
+    state: "request-dialog",
+    opensDialog: true,
+    arrange: async (page) => {
+      await openPaymentsRoute(page, PAYMENT_CONFIRMED);
+      await page.getByRole("button", { name: "Solicitar reverso" }).click();
+    },
+    expected: (page) => page.getByRole("dialog", { name: "Solicitar el reverso del pago" }),
   },
   {
     route: PAYMENT_CONFIRMED,

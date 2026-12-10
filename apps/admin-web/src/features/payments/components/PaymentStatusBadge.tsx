@@ -6,7 +6,8 @@ const WARNING = "border-(--alert-warning-border) bg-(--alert-warning-bg) text-(-
 
 /**
  * The state of a payment in text, with a dot as a second carrier: confirmed is a filled green dot, a transfer waiting for its confirmation a
- * filled amber dot, and a rejected payment a hollow grey dot. The text is always the carrier of the meaning.
+ * filled amber dot, and a rejected or reversed payment a hollow grey dot. The text is always the carrier of the meaning (a reversed payment is also
+ * struck through where it is listed and shown, by the screens that show it).
  */
 export function PaymentStatusBadge({ status, size = "sm" }: { readonly status: PaymentStatus; readonly size?: "sm" | "md" }) {
   const { t } = useAdminText();

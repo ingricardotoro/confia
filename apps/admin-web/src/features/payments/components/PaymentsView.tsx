@@ -44,14 +44,20 @@ export function PaymentsView({ filters, rows, table, pagination, hrefOf, onOpen 
             onOpen(row);
           }}
         >
-          {formatIsoDate(row.receivedOn)}
+          <span className={row.status === "reversed" ? "line-through" : undefined}>{formatIsoDate(row.receivedOn)}</span>
         </a>
       ),
     },
     { id: "student", header: t("payments.list.columns.student"), cell: (row) => row.studentCode ?? t("payments.list.noReference") },
     { id: "method", header: t("payments.list.columns.method"), cell: (row) => t(`payments.methods.${row.method}`) },
     { id: "reference", header: t("payments.list.columns.reference"), cell: (row) => row.reference ?? t("payments.list.noReference") },
-    { id: "amount", header: t("payments.list.columns.amount"), sortable: true, align: "end", cell: (row) => <MoneyAmount value={row.amount} size="sm" emphasis="strong" /> },
+    {
+      id: "amount",
+      header: t("payments.list.columns.amount"),
+      sortable: true,
+      align: "end",
+      cell: (row) => <MoneyAmount value={row.amount} size="sm" emphasis="strong" className={row.status === "reversed" ? "line-through" : undefined} />,
+    },
     { id: "status", header: t("payments.list.columns.status"), cell: (row) => <PaymentStatusBadge status={row.status} /> },
     { id: "registeredAt", header: t("payments.list.columns.registeredAt"), sortable: true, cell: (row) => <span className="tabular-nums">{formatInstant(row.registeredAt)}</span> },
   ];

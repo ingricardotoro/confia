@@ -10,6 +10,7 @@ describe("PaymentStatusBadge", () => {
     ["confirmed", "Confirmado", "filled"],
     ["declared", "Pendiente de confirmación", "filled"],
     ["rejected", "Rechazado", "hollow"],
+    ["reversed", "Reversado", "hollow"],
   ] as const)("AW57: says %s in text, with a %s dot", (status, text, dot) => {
     renderWithAdminI18n(<PaymentStatusBadge status={status} />);
 

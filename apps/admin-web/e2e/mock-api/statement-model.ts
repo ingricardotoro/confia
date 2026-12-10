@@ -47,6 +47,8 @@ export interface StatementModel {
   postPayment(studentId: string, cents: number, effectiveOn: string, transactionId: string): void;
   /** Posts an approved adjustment to the account of a student, in the currency of the charge: a credit `ADJUSTMENT` line with its reason, which lowers the balance (docs/cortes/charges-adjustments.md). */
   postAdjustment(studentId: string, cents: number, currency: string, effectiveOn: string, transactionId: string, reason: string): void;
+  /** Posts the reversal of a payment to the account of a student, in lempiras: a debit `REVERSAL` line that mirrors the payment and raises the balance again (docs/cortes/payments-reversal.md). */
+  postReversal(studentId: string, cents: number, effectiveOn: string, transactionId: string): void;
 }
 
 const wrap = (response: ContractResponse): ModelResponse => ({ ...response, headers: {}, setCookies: [] });
@@ -172,6 +174,13 @@ export function createStatementModel(
       const account = book.get(studentId) ?? new Map<string, SeedLine[]>();
       const lines = account.get("HNL") ?? [];
       lines.push({ transactionId, kind: "PAYMENT", effectiveOn, postedAt: `${effectiveOn}T16:00:00Z`, lineNumber: 1, debitCents: 0, creditCents: cents, reason: "Pago" });
+      account.set("HNL", lines);
+      book.set(studentId, account);
+    },
+    postReversal(studentId, cents, effectiveOn, transactionId) {
+      const account = book.get(studentId) ?? new Map<string, SeedLine[]>();
+      const lines = account.get("HNL") ?? [];
+      lines.push({ transactionId, kind: "REVERSAL", effectiveOn, postedAt: `${effectiveOn}T17:00:00Z`, lineNumber: 1, debitCents: cents, creditCents: 0, reason: "Reverso de pago" });
       account.set("HNL", lines);
       book.set(studentId, account);
     },

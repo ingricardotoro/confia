@@ -91,5 +91,8 @@ export const PROBLEM_KEYS: Readonly<Record<ProblemCode | "unknown", AdminKey>> =
   "charge-not-adjustable": "problem.chargeNotAdjustable",
   "adjustment-already-decided": "problem.adjustmentAlreadyDecided",
   "charge-has-adjustments": "problem.chargeHasAdjustments",
+  "payment-not-reversible": "problem.paymentNotReversible",
+  "payment-reversal-pending": "problem.paymentReversalPending",
+  "payment-reversal-already-decided": "problem.paymentReversalAlreadyDecided",
   unknown: "problem.unexpected",
 };

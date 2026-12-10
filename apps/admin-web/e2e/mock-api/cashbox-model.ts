@@ -74,11 +74,16 @@ export interface CashboxModel {
   hasOpenSession(): boolean;
   /** Writes the `payment_in` movement of a cash payment into the open session of the person, so its expected cash rises; `false` when there is none. */
   recordPaymentIn(cents: number): boolean;
+  /**
+   * Writes the `payment_out` movement of a reversed cash payment into the open session of the person, so its expected cash drops. `no-open-session` when there is
+   * none (the cash of a closed session comes back by refund, never by a reversal) and `would-go-negative` when the expected cash cannot cover it; nothing is written then.
+   */
+  recordPaymentOut(cents: number): "recorded" | "no-open-session" | "would-go-negative";
 }
 
 interface Movement {
   readonly id: string;
-  readonly type: (typeof TYPES)[number] | "payment_in";
+  readonly type: (typeof TYPES)[number] | "payment_in" | "payment_out";
   readonly cents: number;
   readonly notes?: string;
   readonly createdAt: string;
@@ -107,7 +112,7 @@ const amountOf = (cents: number): { amount: string; currency: string } => {
 const centsOf = (amount: string): number => Math.round(Number(amount) * 100);
 
 const expectedOf = (session: Session): number =>
-  session.movements.reduce((sum, movement) => sum + (movement.type === "withdrawal" ? -movement.cents : movement.cents), session.floatCents);
+  session.movements.reduce((sum, movement) => sum + (movement.type === "withdrawal" || movement.type === "payment_out" ? -movement.cents : movement.cents), session.floatCents);
 
 /** Whether a free text meets the bound of the server: 20 to 500 characters, once stripped, with no control or format character. */
 function textProblem(text: unknown): "size" | "pattern" | undefined {
@@ -394,6 +399,14 @@ export function createCashboxModel(options: CashboxOptions, now: () => Date = ()
       counter += 1;
       current.movements.push({ id: cashSessionId(counter), type: "payment_in", cents, createdAt: now().toISOString() });
       return true;
+    },
+    recordPaymentOut(cents) {
+      const current = sessions.find((session) => session.cashier === ME && session.status === "open");
+      if (current === undefined) return "no-open-session";
+      if (cents > expectedOf(current)) return "would-go-negative";
+      counter += 1;
+      current.movements.push({ id: cashSessionId(counter), type: "payment_out", cents, createdAt: now().toISOString() });
+      return "recorded";
     },
   };
 }
