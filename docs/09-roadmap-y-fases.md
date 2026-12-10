@@ -516,6 +516,12 @@ adversarial del diseño antes de escribir código.
   - comprobante imprimible;
   - manual del cajero.
 
+**Avance (2026-12-10).** Entregable 9 construido en el corte `payments-reversal` (PR #389 a #392): un pago confirmado se reversa
+completo, con motivo, y solo cuando lo aprueba otra persona con `payments:approve`; quien lo solicita necesita `payments:void` y no
+puede aprobarlo, y una solicitud pendiente vence a las 72 horas. Al aprobar, el libro registra el `REVERSAL` del asiento del pago y
+el pago pasa a `reversed`; sus aplicaciones dejan de contar. Un pago en efectivo solo se reversa mientras su sesión de caja sigue
+abierta, con un movimiento de salida `payment_out` en esa sesión. Rechazar exige motivo y no toca el libro.
+
 **Criterios de salida:**
 
 - [x] No se puede registrar un pago en efectivo sin sesión de caja abierta (INV-20). Verificado por prueba de extremo a extremo. PR #343
