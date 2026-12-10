@@ -2447,7 +2447,8 @@
     "statuses": {
       "declared": "Pendiente de confirmación",
       "confirmed": "Confirmado",
-      "rejected": "Rechazado"
+      "rejected": "Rechazado",
+      "reversed": "Reversado"
     },
     "methods": {
       "CASH": "Efectivo",

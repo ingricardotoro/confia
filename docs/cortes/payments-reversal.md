@@ -87,4 +87,32 @@ libro cuadra y la bitácora tiene ambos actores. Con la sesión ya cerrada, la s
 
 ## Lo que se construyó
 
-Pendiente.
+Backend y contrato (PR 1 de 2; la pantalla es el PR 2).
+
+- **Migración V46.** Tablas de solo inserción `payments_payment_reversal_request` y `payments_payment_reversal_decision`, con
+  seguridad por fila y disparadores: el solicitante y quien decide son la cuenta de la sesión; quien decide no es el solicitante;
+  decisión dentro de las 72 horas; una sola solicitud pendiente por pago; solo un pago `confirmed`; un pago en efectivo solo con su
+  sesión `open`. Una aprobación nombra el asiento `REVERSAL` registrado en la misma transacción (fecha del día de la aprobación en
+  `America/Tegucigalpa`, monto completo) y, en efectivo, el movimiento `payment_out`; un `REVERSAL` de `payments` o un `payment_out` que
+  ninguna aprobación nombre no llega a confirmarse, y el pago pasa de `confirmed` a `reversed` solo con esa aprobación (se reemplaza
+  la guarda de estado de V35 sin editarla). La suma de aplicaciones por cargo y la guarda de anulación de cargos dejan de contar las
+  aplicaciones de un pago `reversed`; las filas siguen siendo de solo inserción.
+- **Caja.** Movimiento `payment_out` (resta del esperado, escrito por quien aprueba, no por el cajero; el esperado nunca baja de cero)
+  y puerto `CashPaymentReversals` (`isSessionOpen`, `recordPaymentOut`) con la sesión bloqueada `FOR UPDATE`. Se reemplazan las
+  funciones de V34 `cashbox_movement_before_insert` y `cashbox_session_close_before_insert` para que `payment_out` reste.
+- **Dominio y casos de uso (`payments`).** `PaymentReversalRequest`, `PaymentReversalDecision`, `ReversalReason`, estado derivado
+  (`PENDING`, `APPROVED`, `REJECTED`, `EXPIRED`) y `PaymentStatus.REVERSED`; `RequestPaymentReversal`, `DecidePaymentReversal`
+  (orden de bloqueos: subcuenta del estudiante, fila del pago, sesión de caja; un reintento al perder la carrera de la llave) y
+  `ViewPaymentReversals` (un lector limitado a sus propios pagos solo ve solicitudes de ellos). El asiento usa
+  `LedgerPostingApi.reverseCharge` sin cambios, porque es agnóstico del tipo de transacción. Motivo del libro fijo («Payment reversed:
+  see payments_payment_reversal»); la bitácora guarda el hash del motivo y su longitud, nunca el texto.
+- **API.** `PaymentReversalController` con las cinco rutas de la tabla de arriba, permisos `payments:void`, `payments:read` y
+  `payments:approve`, `Idempotency-Key` en solicitar, aprobar y rechazar; el detalle del pago muestra `reversal` (la solicitud vigente
+  si está pendiente o aprobada) y el estado `reversed`. Códigos nuevos: `payment-not-reversible`, `payment-reversal-pending`,
+  `payment-reversal-already-decided`; se reutilizan `cash-session-not-open`, `cash-expected-negative`, `approval-expired` y
+  `self-approval-forbidden`. Instantánea OpenAPI y `packages/contracts` regenerados.
+- **Pruebas.** Unitarias de dominio y de `payment_out`; `ReversePaymentIT` (criterio de aceptación, sesión cerrada al solicitar y al
+  aprobar, esperado en cero, transferencia, vencimiento, llaves, doble aprobación, aprobación contra rechazo, aprobación contra cierre,
+  cargo que se vuelve a pagar y se anula, disparadores) y rutas en `PaymentEndpointsIT`.
+
+Desviaciones: ninguna del alcance. El permiso `payments:void` ya existía en la matriz de roles sin uso.

@@ -137,7 +137,7 @@ public class PaymentController {
     @RateLimited(policy = "admin-read-account", key = RateLimitKey.ACCOUNT)
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(operationId = "listPayments", tags = TAG, summary = "Lists payments",
-            description = "One page of payments, filtered by student, status (declared, confirmed or rejected), method and the "
+            description = "One page of payments, filtered by student, status (declared, confirmed, rejected or reversed), method and the "
                     + "days on which the money was received, sorted by registeredAt, receivedOn or amount (sort=field or "
                     + "field,asc|desc; registeredAt descending by default). A cashier sees only the payments it registered. "
                     + "page counts from 0, size defaults to 50 and is at most 200. Needs the permission payments:read.",
@@ -161,7 +161,7 @@ public class PaymentController {
             @Parameter(description = "Only the payments of this student")
             @RequestParam(name = "studentId", required = false) UUID studentId,
             @Parameter(description = "Only payments in this status")
-            @RequestParam(name = "status", required = false) @Pattern(regexp = "declared|confirmed|rejected") String status,
+            @RequestParam(name = "status", required = false) @Pattern(regexp = "declared|confirmed|rejected|reversed") String status,
             @Parameter(description = "Only payments of this method")
             @RequestParam(name = "method", required = false) @Pattern(regexp = "CASH|BANK_TRANSFER") String method,
             @Parameter(description = "Received on or after this day (yyyy-MM-dd)")

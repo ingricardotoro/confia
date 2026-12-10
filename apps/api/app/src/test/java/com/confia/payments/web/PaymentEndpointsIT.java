@@ -454,6 +454,85 @@ class PaymentEndpointsIT extends PaymentsFixture {
         return new Member(account, institution, token, family);
     }
 
+    // --- The reversal of a confirmed payment (docs/cortes/payments-reversal.md) ---
+
+    private static String reasonBody(String reason) {
+        return "{\"reason\":\"" + reason + "\"}";
+    }
+
+    @Test
+    void aConfirmedCashPaymentIsReversedThroughTheRoutesWithTheTwoPeopleAndTheRightPermissions() throws SQLException {
+        World world = world();
+        JsonNode payment = HarnessProcess.json(post(BASE, world.cashier(), cashBody(world.student(), "1500.00"), "pay-1"));
+        String id = payment.get("id").asString();
+        String why = "Cobro duplicado del mismo recibo de caja";
+
+        assertThat(post(BASE + "/" + id + "/reversal-requests", world.cashier(), reasonBody(why), "rv-0").statusCode())
+                .as("the cashier cannot void").isEqualTo(403);
+        assertThat(post(BASE + "/" + id + "/reversal-requests", world.administrator(), "{\"reason\":\"corto\"}", "rv-x")
+                .statusCode()).isEqualTo(400);
+        assertThat(post(BASE + "/" + id + "/reversal-requests", world.administrator(), reasonBody(why), null).statusCode())
+                .as("the key is required").isEqualTo(400);
+        HttpResponse<String> requested = post(BASE + "/" + id + "/reversal-requests", world.administrator(), reasonBody(why),
+                "rv-1");
+        assertThat(requested.statusCode()).as(requested.body()).isEqualTo(201);
+        JsonNode request = HarnessProcess.json(requested);
+        assertThat(request.get("status").asString()).isEqualTo("PENDING");
+        assertThat(request.get("amount").get("amount").asString()).isEqualTo("1500.00");
+        String requestId = request.get("id").asString();
+        assertThat(HarnessProcess.json(get(BASE + "/" + id, world.accountant())).get("status").asString())
+                .isEqualTo("confirmed");
+
+        assertThat(post(BASE + "/reversal-requests/" + requestId + "/approve", world.accountant(), null, "ap-0").statusCode())
+                .as("accounting holds payments:void but not payments:approve").isEqualTo(403);
+        assertProblem(post(BASE + "/reversal-requests/" + requestId + "/approve", world.administrator(), null, "ap-self"), 403,
+                "self-approval-forbidden");
+        assertProblem(post(BASE + "/" + id + "/reversal-requests", world.accountant(), reasonBody(why), "rv-2"), 409,
+                "payment-reversal-pending");
+        HttpResponse<String> list = get(BASE + "/reversal-requests?status=PENDING", world.accountant());
+        assertThat(list.statusCode()).isEqualTo(200);
+        assertThat(HarnessProcess.json(list).get("items")).hasSize(1);
+        assertThat(get(BASE + "/reversal-requests/" + requestId, world.accountant()).statusCode()).isEqualTo(200);
+
+        HttpResponse<String> approved = post(BASE + "/reversal-requests/" + requestId + "/approve", world.superAdmin(), null,
+                "ap-1");
+        assertThat(approved.statusCode()).as(approved.body()).isEqualTo(200);
+        JsonNode decided = HarnessProcess.json(approved);
+        assertThat(decided.get("status").asString()).isEqualTo("APPROVED");
+        assertThat(decided.get("decision").get("decidedBy").asString()).isEqualTo(world.superAdmin().account().toString());
+        assertThat(decided.get("decision").get("ledgerTransactionId").asString()).isNotEmpty();
+        assertThat(decided.get("decision").get("cashMovementId").asString()).isNotEmpty();
+        assertThat(post(BASE + "/reversal-requests/" + requestId + "/approve", world.superAdmin(), null, "ap-1").statusCode())
+                .as("the same key answers the same approval").isEqualTo(200);
+        JsonNode after = HarnessProcess.json(get(BASE + "/" + id, world.accountant()));
+        assertThat(after.get("status").asString()).isEqualTo("reversed");
+        assertThat(after.get("reversal").get("status").asString()).isEqualTo("APPROVED");
+        assertThat(after.get("allocated").get("amount").asString()).isEqualTo("0.00");
+        assertThat(owed(world.pay(), world.student())).isEqualByComparingTo("3300.00");
+        assertProblem(post(BASE + "/" + id + "/reversal-requests", world.administrator(), reasonBody(why), "rv-3"), 409,
+                "payment-not-reversible");
+        assertProblem(post(BASE + "/reversal-requests/" + requestId + "/approve", world.superAdmin(), null, "ap-2"), 409,
+                "payment-reversal-already-decided");
+        assertProblem(post(BASE + "/reversal-requests/" + requestId + "/reject", world.superAdmin(),
+                reasonBody("No existe evidencia del cobro duplicado"), "rj-1"), 409, "payment-reversal-already-decided");
+    }
+
+    @Test
+    void theReversalOfCashWithTheSessionClosedAnswersCashSessionNotOpenAndUnknownIdsAre404() throws SQLException {
+        World world = world();
+        JsonNode payment = HarnessProcess.json(post(BASE, world.cashier(), cashBody(world.student(), "100.00"), "pay-1"));
+        String id = payment.get("id").asString();
+        String session = HarnessProcess.json(get("/api/v1/cashbox/sessions/current", world.cashier())).get("id").asString();
+        assertThat(post("/api/v1/cashbox/sessions/" + session + "/close", world.cashier(),
+                "{\"declaredAmount\":" + money("600.00") + "}", "close-1").statusCode()).isEqualTo(200);
+
+        assertProblem(post(BASE + "/" + id + "/reversal-requests", world.administrator(),
+                reasonBody("Cobro duplicado del mismo recibo de caja"), "rv-1"), 409, "cash-session-not-open");
+        assertProblem(post(BASE + "/" + UUID.randomUUID() + "/reversal-requests", world.administrator(),
+                reasonBody("Cobro duplicado del mismo recibo de caja"), "rv-2"), 404, "resource-not-found");
+        assertProblem(get(BASE + "/reversal-requests/" + UUID.randomUUID(), world.accountant()), 404, "resource-not-found");
+    }
+
     /** Revokes the family of refresh tokens of the session: the access token that names it is refused from then on. */
     private static void revoke(Member member) throws SQLException {
         try (java.sql.Connection connection = StaffRoleFixtures.ownerTransaction(member.institution());
