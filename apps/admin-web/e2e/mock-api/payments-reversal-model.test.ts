@@ -38,9 +38,6 @@ function build(seed: "mixed" | "reversal" = "reversal", cashbox: Partial<typeof 
 const send = (target: PaymentsModel, method: "GET" | "POST", path: string, body?: unknown, key: string | null = "key-1", query = "") =>
   target.handle({ method, path, query: new URLSearchParams(query), body, headers: { "idempotency-key": key ?? undefined } });
 const code = (response: { body?: unknown } | undefined): string => (response?.body as { type: string }).type.split("/").at(-1) ?? "";
-// The test names the shape it expects of each answer; the type parameter is that name.
-// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
-const body = <T,>(response: { body?: unknown } | undefined): T => response?.body as T;
 
 interface RequestBody {
   id: string;
@@ -55,6 +52,19 @@ interface PaymentBody {
   reversal?: { id: string; status: string };
   allocations: unknown[];
 }
+interface Page<T> {
+  items: T[];
+  total: number;
+}
+interface Invalid {
+  errors: unknown[];
+}
+type Answer = { body?: unknown } | undefined;
+const requestOf = (response: Answer): RequestBody => response?.body as RequestBody;
+const paymentOf = (response: Answer): PaymentBody => response?.body as PaymentBody;
+const requestsOf = (response: Answer): Page<RequestBody> => response?.body as Page<RequestBody>;
+const paymentsOf = (response: Answer): Page<{ id: string; status: string }> => response?.body as Page<{ id: string; status: string }>;
+const invalidOf = (response: Answer): Invalid => response?.body as Invalid;
 const expectedCash = (box: CashboxModel): string => {
   const response = box.handle({ method: "GET", path: "/api/v1/cashbox/sessions/current", query: new URLSearchParams(), headers: { "idempotency-key": undefined } });
   return (response?.body as { expectedAmount: { amount: string } }).expectedAmount.amount;
@@ -64,13 +74,13 @@ describe("the seed", () => {
   it("holds a cash payment of 1500.00 over two charges, in the open cashbox, with a request another person made, and nothing of the sort in the mixed seed", () => {
     const { payments, cashbox } = build();
 
-    const covered = body<PaymentBody>(send(payments, "GET", `${BASE}/${COVERED}`));
+    const covered = paymentOf(send(payments, "GET", `${BASE}/${COVERED}`));
     expect(covered.status).toBe("confirmed");
     expect(covered.allocations).toHaveLength(2);
     expect(covered.reversal).toMatchObject({ id: OTHERS_REQUEST, status: "PENDING" });
     expect(expectedCash(cashbox)).toBe("2050.00");
-    expect(body<{ total: number }>(send(payments, "GET", REQUESTS)).total).toBe(1);
-    expect(body<{ total: number }>(send(build("mixed").payments, "GET", REQUESTS)).total).toBe(0);
+    expect(requestsOf(send(payments, "GET", REQUESTS)).total).toBe(1);
+    expect(requestsOf(send(build("mixed").payments, "GET", REQUESTS)).total).toBe(0);
   });
 });
 
@@ -80,8 +90,8 @@ describe("the request of a reversal", () => {
     const response = send(payments, "POST", `${BASE}/${CASH_PAYMENT}/reversal-requests`, { reason: REASON });
 
     expect(response?.status).toBe(201);
-    expect(body<RequestBody>(response)).toMatchObject({ paymentId: CASH_PAYMENT, status: "PENDING", requestedBy: "00000000-0000-4000-8000-0000000000a1", amount: { amount: "800.00" } });
-    expect(body<PaymentBody>(send(payments, "GET", `${BASE}/${CASH_PAYMENT}`))).toMatchObject({ status: "confirmed", reversal: { status: "PENDING" } });
+    expect(requestOf(response)).toMatchObject({ paymentId: CASH_PAYMENT, status: "PENDING", requestedBy: "00000000-0000-4000-8000-0000000000a1", amount: { amount: "800.00" } });
+    expect(paymentOf(send(payments, "GET", `${BASE}/${CASH_PAYMENT}`))).toMatchObject({ status: "confirmed", reversal: { status: "PENDING" } });
     expect(expectedCash(cashbox)).toBe("2050.00");
   });
 
@@ -105,7 +115,7 @@ describe("the request of a reversal", () => {
   it("refuses a reason that does not hold, by field, and a payment that is not there with 404", () => {
     const { payments } = build();
 
-    expect(body<{ errors: unknown[] }>(send(payments, "POST", `${BASE}/${CASH_PAYMENT}/reversal-requests`, { reason: "corto" })).errors).toEqual([{ field: "reason", reason: "size" }]);
+    expect(invalidOf(send(payments, "POST", `${BASE}/${CASH_PAYMENT}/reversal-requests`, { reason: "corto" })).errors).toEqual([{ field: "reason", reason: "size" }]);
     expect(send(payments, "POST", `${BASE}/${paymentId(999)}/reversal-requests`, { reason: REASON }, "key-2")?.status).toBe(404);
   });
 
@@ -116,7 +126,7 @@ describe("the request of a reversal", () => {
     expect(send(payments, "POST", path, { reason: REASON }, null)?.status).toBe(400);
     const first = send(payments, "POST", path, { reason: REASON }, "key-9");
     const again = send(payments, "POST", path, { reason: REASON }, "key-9");
-    expect(body<RequestBody>(again).id).toBe(body<RequestBody>(first).id);
+    expect(requestOf(again).id).toBe(requestOf(first).id);
     expect(send(payments, "POST", path, { reason: `${REASON} y más` }, "key-9")?.status).toBe(422);
     expect(payments.writes().filter((write) => write.operation === "request-reversal")).toHaveLength(1);
   });
@@ -132,7 +142,7 @@ describe("the request of a reversal", () => {
     const { payments } = build();
     now = new Date("2026-11-24T18:00:00Z");
 
-    expect(body<RequestBody>(send(payments, "GET", `${REQUESTS}/${OTHERS_REQUEST}`)).status).toBe("EXPIRED");
+    expect(requestOf(send(payments, "GET", `${REQUESTS}/${OTHERS_REQUEST}`)).status).toBe("EXPIRED");
     expect(send(payments, "POST", `${BASE}/${COVERED}/reversal-requests`, { reason: REASON }, "key-n")?.status).toBe(201);
   });
 });
@@ -143,20 +153,20 @@ describe("the approval", () => {
     const response = send(payments, "POST", `${REQUESTS}/${OTHERS_REQUEST}/approve`, undefined, "key-a");
 
     expect(response?.status).toBe(200);
-    expect(body<RequestBody>(response)).toMatchObject({ status: "APPROVED", decision: { kind: "APPROVED" } });
-    expect(body<PaymentBody>(send(payments, "GET", `${BASE}/${COVERED}`))).toMatchObject({ status: "reversed", reversal: { status: "APPROVED" } });
+    expect(requestOf(response)).toMatchObject({ status: "APPROVED", decision: { kind: "APPROVED" } });
+    expect(paymentOf(send(payments, "GET", `${BASE}/${COVERED}`))).toMatchObject({ status: "reversed", reversal: { status: "APPROVED" } });
     expect(expectedCash(cashbox)).toBe("550.00");
   });
 
   it("is refused for the person who made the request, with 403 self-approval-forbidden, and nothing changes", () => {
     const { payments, cashbox } = build();
-    const mine = body<RequestBody>(send(payments, "POST", `${BASE}/${CASH_PAYMENT}/reversal-requests`, { reason: REASON }));
+    const mine = requestOf(send(payments, "POST", `${BASE}/${CASH_PAYMENT}/reversal-requests`, { reason: REASON }));
 
     const response = send(payments, "POST", `${REQUESTS}/${mine.id}/approve`, undefined, "key-a");
 
     expect(response?.status).toBe(403);
     expect(code(response)).toBe("self-approval-forbidden");
-    expect(body<PaymentBody>(send(payments, "GET", `${BASE}/${CASH_PAYMENT}`)).status).toBe("confirmed");
+    expect(paymentOf(send(payments, "GET", `${BASE}/${CASH_PAYMENT}`)).status).toBe("confirmed");
     expect(expectedCash(cashbox)).toBe("2050.00");
   });
 
@@ -166,7 +176,7 @@ describe("the approval", () => {
 
     expect(response?.status).toBe(409);
     expect(code(response)).toBe("cash-session-not-open");
-    expect(body<PaymentBody>(send(payments, "GET", `${BASE}/${COVERED}`)).status).toBe("confirmed");
+    expect(paymentOf(send(payments, "GET", `${BASE}/${COVERED}`)).status).toBe("confirmed");
   });
 
   it("is refused with 409 cash-expected-negative when the expected cash of the session cannot cover the payment", () => {
@@ -204,7 +214,7 @@ describe("the approval", () => {
     const asked = send(payments, "POST", `${BASE}/${paymentId(1)}/reversal-requests`, { reason: REASON }, "key-q");
     expect(asked?.status).toBe(201);
     // Only one account signs in, so the request is made by the person and cannot be approved by them: the refusal is the one of the real server.
-    expect(code(send(payments, "POST", `${REQUESTS}/${body<RequestBody>(asked).id}/approve`, undefined, "key-a"))).toBe("self-approval-forbidden");
+    expect(code(send(payments, "POST", `${REQUESTS}/${requestOf(asked).id}/approve`, undefined, "key-a"))).toBe("self-approval-forbidden");
     expect(expectedCash(cashbox)).toBe("550.00");
   });
 });
@@ -216,8 +226,8 @@ describe("the rejection", () => {
     expect(send(payments, "POST", `${REQUESTS}/${OTHERS_REQUEST}/reject`, { reason: "corto" }, "key-r")?.status).toBe(400);
     const response = send(payments, "POST", `${REQUESTS}/${OTHERS_REQUEST}/reject`, { reason: REASON }, "key-r2");
 
-    expect(body<RequestBody>(response)).toMatchObject({ status: "REJECTED", decision: { kind: "REJECTED", reason: REASON } });
-    expect(body<PaymentBody>(send(payments, "GET", `${BASE}/${COVERED}`))).toMatchObject({ status: "confirmed" });
+    expect(requestOf(response)).toMatchObject({ status: "REJECTED", decision: { kind: "REJECTED", reason: REASON } });
+    expect(paymentOf(send(payments, "GET", `${BASE}/${COVERED}`))).toMatchObject({ status: "confirmed" });
     expect(expectedCash(cashbox)).toBe("2050.00");
   });
 });
@@ -227,11 +237,11 @@ describe("the list", () => {
     const { payments } = build();
     send(payments, "POST", `${BASE}/${CASH_PAYMENT}/reversal-requests`, { reason: REASON }, "key-1");
 
-    const all = body<{ items: RequestBody[]; total: number }>(send(payments, "GET", REQUESTS));
+    const all = requestsOf(send(payments, "GET", REQUESTS));
     expect(all.total).toBe(2);
     expect(all.items[0]?.paymentId).toBe(CASH_PAYMENT);
-    expect(body<{ total: number }>(send(payments, "GET", REQUESTS, undefined, null, "status=APPROVED")).total).toBe(0);
-    expect(body<{ items: unknown[] }>(send(payments, "GET", REQUESTS, undefined, null, "page=1&size=1")).items).toHaveLength(1);
+    expect(requestsOf(send(payments, "GET", REQUESTS, undefined, null, "status=APPROVED")).total).toBe(0);
+    expect(requestsOf(send(payments, "GET", REQUESTS, undefined, null, "page=1&size=1")).items).toHaveLength(1);
     expect(send(payments, "GET", REQUESTS, undefined, null, "status=NOPE")?.status).toBe(400);
     expect(send(payments, "GET", REQUESTS, undefined, null, "sort=receivedOn,desc")?.status).toBe(400);
   });
@@ -240,7 +250,7 @@ describe("the list", () => {
     const { payments } = build();
     send(payments, "POST", `${REQUESTS}/${OTHERS_REQUEST}/approve`, undefined, "key-a");
 
-    const reversed = body<{ items: { id: string; status: string }[] }>(send(payments, "GET", BASE, undefined, null, "status=reversed"));
+    const reversed = paymentsOf(send(payments, "GET", BASE, undefined, null, "status=reversed"));
     expect(reversed.items.map((item) => [item.id, item.status])).toEqual([[COVERED, "reversed"]]);
   });
 
