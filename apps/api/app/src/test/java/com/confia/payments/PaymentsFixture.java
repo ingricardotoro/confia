@@ -26,16 +26,20 @@ import com.confia.charges.infrastructure.JooqChargeRepository;
 import com.confia.charges.infrastructure.JooqChargeVoidRepository;
 import com.confia.identity.application.AccountOwnRecordPolicy;
 import com.confia.identity.infrastructure.JooqStaffRoleAssignmentRepository;
+import com.confia.payments.application.ApplyStudentCredit;
 import com.confia.payments.application.ConfirmPayment;
 import com.confia.payments.application.DecidePaymentReversal;
 import com.confia.payments.application.GetPayment;
+import com.confia.payments.application.ListCreditApplications;
 import com.confia.payments.application.ListPayments;
 import com.confia.payments.application.ManagePostingAccounts;
 import com.confia.payments.application.RegisterPayment;
 import com.confia.payments.application.RejectPayment;
 import com.confia.payments.application.RequestPaymentReversal;
 import com.confia.payments.application.ViewPaymentReversals;
+import com.confia.payments.application.ViewStudentCredit;
 import com.confia.payments.infrastructure.AllocationChargePayments;
+import com.confia.payments.infrastructure.JooqCreditApplicationRepository;
 import com.confia.payments.infrastructure.JooqPaymentAllocationRepository;
 import com.confia.payments.infrastructure.JooqPaymentDecisionRepository;
 import com.confia.payments.infrastructure.JooqPaymentRepository;
@@ -180,6 +184,22 @@ public abstract class PaymentsFixture extends ChargesLedgerFixture {
                 paymentScope());
     }
 
+    protected ViewStudentCredit viewCredit() {
+        return new ViewStudentCredit(transactionRunner(), new JooqStudentDirectory(dsl),
+                new JooqCreditApplicationRepository(dsl), new JooqPaymentAllocationRepository(dsl), payable());
+    }
+
+    protected ApplyStudentCredit applyCredit() {
+        return new ApplyStudentCredit(transactionRunner(), new JooqStudentDirectory(dsl),
+                new JooqCreditApplicationRepository(dsl), new JooqPaymentAllocationRepository(dsl), payable(), ledger(),
+                new JooqAuditLogWriter(dsl), NOW);
+    }
+
+    protected ListCreditApplications listCreditApplications() {
+        return new ListCreditApplications(transactionRunner(), new JooqStudentDirectory(dsl),
+                new JooqCreditApplicationRepository(dsl), payable());
+    }
+
     protected ManagePostingAccounts managePaymentAccounts() {
         return new ManagePostingAccounts(transactionRunner(), new JooqPostingAccountRepository(dsl), ledger(),
                 new JooqAuditLogWriter(dsl), NOW);
@@ -225,7 +245,15 @@ public abstract class PaymentsFixture extends ChargesLedgerFixture {
     }
 
     protected Pay seedPayments(int students, boolean withPaymentsMap) throws SQLException {
-        Env env = seed(students);
+        return seedPayments(seed(students), withPaymentsMap);
+    }
+
+    /** As {@link #seedPayments(int)} with the price of the concept and the percentage of its fictional tax given. */
+    protected Pay seedPayments(int students, String price, String taxPercent) throws SQLException {
+        return seedPayments(seed(students, price, taxPercent, "HNL"), true);
+    }
+
+    private Pay seedPayments(Env env, boolean withPaymentsMap) throws SQLException {
         UUID cash = UUID.randomUUID();
         UUID bank = UUID.randomUUID();
         try (Connection c = StaffRoleFixtures.ownerTransaction(env.institution())) {

@@ -2,6 +2,7 @@ package com.confia.payments.domain;
 
 import com.confia.kernel.Money;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -38,6 +39,8 @@ public record CreditApplication(UUID id, UUID studentId, Money amount, UUID appl
         Objects.requireNonNull(amount, "amount");
         Objects.requireNonNull(appliedBy, "appliedBy");
         Objects.requireNonNull(appliedAt, "appliedAt");
+        // The database keeps microseconds: the answer to the request and the answer to its replay must be the same instant.
+        appliedAt = appliedAt.truncatedTo(ChronoUnit.MICROS);
         Objects.requireNonNull(requestKey, "requestKey");
         Objects.requireNonNull(requestHash, "requestHash");
         lines = List.copyOf(lines);
