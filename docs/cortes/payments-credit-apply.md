@@ -109,4 +109,40 @@ aplicación aparece en la bitácora y en el historial.
 
 ### Pantallas (T2)
 
-(Pendiente.)
+- **Dónde está.** En el estado de cuenta (`/charges/statement`), debajo de las secciones de cada moneda, para el estudiante elegido. La
+  dirección guarda además la página del historial (`creditPage`), de modo que la vista se puede compartir. El estado de cuenta es de la
+  capacidad de cobros; por eso las pantallas viven en `features/charges` y las operaciones, las claves de consulta y el contrato de
+  las tres rutas en `shared/api/payment-credit-operations.ts` y `shared/query-keys/payment-credit-keys.ts` (una funcionalidad no
+  importa a otra). Las claves cuelgan del prefijo `payments`, así que cualquier escritura de pagos que invalide ese prefijo también
+  vuelve a leer el saldo a favor.
+- **Saldo a favor.** Quien tiene `payments:read` ve, por moneda, el saldo a favor disponible, lo que los cargos abiertos pueden
+  recibir ahora y lo que quedaría a favor, tal como los envía el servidor y con el componente de importes (nada se suma ni se
+  redondea en el navegador). «Aplicar saldo a favor» aparece solo con `payments:create` y solo si el servidor dice que algún cargo
+  recibiría el saldo (la vista previa no está vacía); sin cargos abiertos se explica con un texto. Sin `payments:read` no se pide
+  ni se muestra nada.
+- **Diálogo de confirmación.** Muestra el monto a aplicar, lo que quedará a favor y la tabla de los cargos que recibirían el saldo,
+  en el orden del servidor, con concepto, período, vencimiento y monto. Confirma con `POST /credit-applications` y una
+  `Idempotency-Key` que pertenece a la intención: se repite igual mientras el resultado es desconocido (red caída, respuesta sin
+  sentido, error 500) y se renueva tras una negativa definitiva. No se puede cerrar mientras envía, no hay actualización optimista, y
+  la vista previa que ve la persona no cambia por las lecturas que siguen a la confirmación. Al confirmar, se vuelven a leer los
+  pagos, el saldo a favor, el historial, los cargos del estudiante y todos los estados de cuenta, y un mensaje de éxito se anuncia
+  en una región en vivo.
+- **Historial.** Aplicaciones del estudiante, la más reciente primero, paginadas en el servidor (10 por página), con fecha, monto y
+  los cargos que recibieron. Estados de carga (esqueleto), vacío (con «Volver a consultar»), error (mensaje, código de seguimiento
+  y reintento) y éxito.
+- **Errores.** `nothing-to-apply` tiene su texto (`problem.nothingToApply`) y se muestra en el diálogo; `idempotency-payload-mismatch`
+  usa el texto que ya existía. Ambos conservan el código de seguimiento.
+- **API simulada** (`e2e/mock-api/payments-credit-model.ts`, enganchada a `payments-model.ts`): modela los tres puntos de entrada con las
+  reglas del backend (saldo = no aplicado de los pagos confirmados, el pago más antiguo primero, cargos en el orden del registro, todo
+  lo que quepa, `nothing-to-apply`, repetición idempotente, historial paginado) y el preset `payments-credit`: una transferencia
+  confirmada de L 2,000.00 del primer estudiante que ningún cargo recibió. Pruebas del modelo, recorrido
+  `payments-credit-apply.e2e.ts` y cuatro entradas en la matriz de axe (`credit-ready`, `credit-dialog`, `credit-applied`,
+  `credit-empty`).
+- **Pruebas.** De componente (los tres componentes de presentación con sus estados), de contenedor con MSW sobre la ruta real (lectura
+  del estudiante de la dirección, paginación en el servidor, aplicación con su clave, repetición de la misma clave y renovación,
+  negativa por `nothing-to-apply` y por otra solicitud con la misma clave, diálogo no descartable mientras envía, compuerta de
+  permisos `payments:create` y `payments:read`, vacío y error con reintento), de las operaciones, de la clasificación de errores y
+  del mapeo del código de problema.
+- **Fuera del alcance de este corte.** Una vista previa del importe que se calcule en el navegador (no existe: todo viene del
+  servidor), y el estado de error del saldo en la matriz de axe (las dos lecturas comparten los fallos del preset, así que el
+  estado se prueba en componente y en contenedor).

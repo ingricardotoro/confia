@@ -211,6 +211,9 @@ const PRESETS: Readonly<Record<string, PresetDefinition>> = {
   // another person asked an hour ago; the same with no cashbox open (the cash of a closed session comes back by refund, so the reversal is refused).
   "payments-reversal": { login: "authenticated", enrolled: false, cashbox: { ...DEFAULT_CASHBOX, seed: "mine-open" }, payments: { ...DEFAULT_PAYMENTS, seed: "reversal" } },
   "payments-reversal-session-closed": { login: "authenticated", enrolled: false, payments: { ...DEFAULT_PAYMENTS, seed: "reversal" } },
+  // The credit balance (payments-credit-apply cut): a confirmed transfer of L 2,000.00 of the first student that no charge received, so the student has credit and
+  // open charges and the statement offers to apply it.
+  "payments-credit": { login: "authenticated", enrolled: false, payments: { ...DEFAULT_PAYMENTS, seed: "credit" } },
   "payments-accounts-incomplete": { login: "authenticated", enrolled: false, payments: { ...DEFAULT_PAYMENTS, accounts: "incomplete" } },
   "statement-empty": { login: "authenticated", enrolled: false, statement: { ...DEFAULT_STATEMENT, seed: "empty" } },
   "statement-forbidden": { login: "authenticated", enrolled: false, statement: { ...DEFAULT_STATEMENT, access: "forbidden" } },

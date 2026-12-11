@@ -94,6 +94,7 @@ describe("the seven journeys of access", () => {
       "organization-keyboard.e2e.ts",
       "organization-lists.e2e.ts",
       "organization-states.e2e.ts",
+      "payments-credit-apply.e2e.ts",
       "payments-register.e2e.ts",
       "payments-reversal.e2e.ts",
       "permissions.e2e.ts",
