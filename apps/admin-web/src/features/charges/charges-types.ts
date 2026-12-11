@@ -1,5 +1,9 @@
 import type {
   AccrualPreviewResponseOutput,
+  CreditApplicationOutput,
+  CreditApplicationPageOutput,
+  CreditLineOutput,
+  CurrencyCreditOutput,
   AccrualRunItemResponseOutput,
   AccrualRunResponseOutput,
   ChargePlanResponseOutput,
@@ -40,3 +44,7 @@ export type ManualChargeStatus = ManualChargeRequestResponseOutput["status"];
 // The adjustment requests (charges-adjustments cut).
 export type Adjustment = AdjustmentRequestResponseOutput;
 export type AdjustmentStatus = AdjustmentRequestResponseOutput["status"];
+export type CurrencyCredit = CurrencyCreditOutput;
+export type CreditLine = CreditLineOutput;
+export type CreditApplication = CreditApplicationOutput;
+export type CreditApplicationPage = CreditApplicationPageOutput;
