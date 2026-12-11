@@ -113,6 +113,7 @@ describe("the known codes", () => {
         "payment-not-reversible",
         "payment-reversal-pending",
         "payment-reversal-already-decided",
+        "nothing-to-apply",
       ].sort(),
     );
   });

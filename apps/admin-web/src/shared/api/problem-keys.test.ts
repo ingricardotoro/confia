@@ -101,6 +101,7 @@ describe("PROBLEM_KEYS", () => {
     ["payment-not-reversible", "problem.paymentNotReversible"],
     ["payment-reversal-pending", "problem.paymentReversalPending"],
     ["payment-reversal-already-decided", "problem.paymentReversalAlreadyDecided"],
+    ["nothing-to-apply", "problem.nothingToApply"],
   ] as const)("maps %s to %s", (code, key) => {
     expect(PROBLEM_KEYS[code]).toBe(key);
   });
