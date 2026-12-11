@@ -28,7 +28,7 @@ estudiante, del más antiguo al más nuevo, y esos cargos quedan pagados o con m
    saldo a favor, la solicitud se rechaza (`nothing-to-apply`) y nada se escribe.
 6. **Transacción y bloqueo** (reglas 6 y 7 de CLAUDE.md): `Idempotency-Key` obligatoria; una transacción; primero se bloquea la
    subcuenta del estudiante (`lockStudentAccounts`, ADR-0010), luego se leen pagos y cargos. La misma clave con el mismo cuerpo
-   repite la respuesta; con otro cuerpo, `idempotency-key-reused`.
+   repite la respuesta; con otro cuerpo, `idempotency-payload-mismatch`.
 7. **Registro de la aplicación.** Una tabla de solo inserción, `payments_credit_application` (estudiante, moneda, monto total, quién,
    cuándo, clave y huella), y la relación de cada fila de aplicación creada con su aplicación. RLS por institución.
 8. **Permiso** `payments:create`. Aislamiento por institución; un estudiante de otra institución es 404.
