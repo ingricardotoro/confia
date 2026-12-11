@@ -70,4 +70,43 @@ aplicación aparece en la bitácora y en el historial.
 
 ## Lo que se construyó
 
+### Backend y contrato (T1)
+
+- **Migración V47** (`payments_credit_application` y `payments_credit_application_line`): solo inserción, RLS forzada por
+  institución, disparadores de solo inserción y de `TRUNCATE`, permisos como V46. La base rechaza una aplicación escrita por otra
+  cuenta que la de la sesión, una clave repetida, un vínculo a una asignación que no se creó en la misma transacción (una
+  asignación de un registro nunca se reclama después) o de otro estudiante o moneda, y una aplicación que al cierre de la
+  transacción no sea exactamente la suma de sus asignaciones vinculadas. La tabla de asignaciones no se tocó: los límites de
+  INV-17 e INV-18 son los de V35 y V46. El vínculo lleva una `position` para que la repetición de la solicitud liste las líneas
+  en el mismo orden.
+- **Dominio** (`CreditSource`, `CreditApplicationPlan`, `CreditApplication`, `NothingToApplyException`): el saldo de cada pago es
+  su monto menos sus asignaciones; los pagos aportan por fecha de recepción, registro e identificador, y cada uno se reparte con
+  `AllocationPlan` sobre los cargos abiertos, así que el orden de los cargos es exactamente el del registro de pagos. Un pago
+  nunca se aplica dos veces al mismo cargo (la base guarda una asignación por pago y cargo): el par existente se omite. El
+  instante de la aplicación se trunca a microsegundos, como la base, para que la repetición dé la misma respuesta.
+- **Casos de uso**: `ViewStudentCredit` (vista previa, `payments:read`), `ApplyStudentCredit` (una transacción del componente
+  transaccional, subcuenta del estudiante bloqueada primero con `lockStudentAccounts`, lectura bajo el bloqueo, clave y huella
+  permanentes con la cuenta incluida, auditoría `payments.credit.applied` con estudiante, moneda, monto y los pares
+  pago-cargo-monto) y `ListCreditApplications` (historial paginado en el servidor, orden por `appliedAt` o `amount`). La lectura
+  de cargos abiertos (`OpenCharges`) se extrajo de `PaymentPoster` y la comparten el registro de pagos y esta aplicación, de modo
+  que ambos restan los mismos ajustes aprobados e ignoran las asignaciones de pagos reversados. No se escribe nada en el libro.
+- **Endpoints**: `GET /api/v1/payments/credit?studentId=` (el saldo por moneda, lo aplicable, lo que quedaría y la vista previa
+  con concepto, período y vencimiento de cada cargo), `POST /api/v1/payments/credit-applications` (`{studentId, currency}`, 201) y
+  `GET /api/v1/payments/credit-applications?studentId=` (paginado, `size` máximo 200). Solo se listan las monedas en que el
+  estudiante tiene saldo; sin saldo la lista viene vacía. Código de problema nuevo `nothing-to-apply` (422). La repetición con
+  otro cuerpo o con otra cuenta responde `idempotency-payload-mismatch`, el código que ya usa el resto de las escrituras.
+- **Pruebas**: unitarias del dominio (cero, más saldo que deuda, más deuda que saldo, varios pagos, dos monedas, centavos,
+  orden); de integración `ApplyCreditIT` (criterio de aceptación con cifras de la fixture: pago de L 1,380.00, cargo de L 880.00
+  y uno nuevo de L 880.00 dan L 380.00 pendientes, saldo aplicable en cero, saldo del libro sin cambio, sin asiento nuevo y con
+  fila de bitácora; concurrencia de dos aplicaciones y de una aplicación con un registro; misma clave; RLS; reverso posterior,
+  que reabre ambos cargos; solo inserción y reglas de la base) y de los endpoints en `PaymentEndpointsIT` (permisos, 404 de otra
+  institución, clave permanente, validación).
+- **Contrato**: `apps/api/openapi/admin.openapi.json` regenerado (tres operaciones nuevas, 145 en total); `packages/contracts`
+  regenerado con orval y sin cambios que comprometer (es salida generada).
+- Pendiente de validar con la contabilidad (supuesto de la regla 2): si exige reclasificar el saldo a favor como pasivo, el
+  asiento se agrega en un corte posterior. El saldo a favor no se limita por el alcance del cajero: es un dato del estudiante, no
+  de un pago.
+
+### Pantallas (T2)
+
 (Pendiente.)
