@@ -154,6 +154,9 @@ const REVERSALS = "/payments/reversals";
 const REVERSAL_PENDING = `${REVERSALS}/00000000-0000-4000-8000-000000650001`;
 const PAYMENT_WITH_REVERSAL = `${PAYMENTS}/00000000-0000-4000-8000-000000600004`;
 
+/** The credit of a student (payments-credit-apply cut): the statement of the first student, who has L 2,000.00 of credit and open charges in the preset, with the action and the history below it. */
+const CREDIT_STATEMENT = "/charges/statement?studentId=00000000-0000-4000-8000-000000005001";
+
 /** A route of the payments with the cookies of a signed in session: the same way in as the catalog's. */
 const openPaymentsRoute = (page: Page, path: string): Promise<void> => openCatalogRoute(page, path);
 
@@ -2065,5 +2068,43 @@ export const MATRIX: readonly GateCombination[] = [
       await page.getByRole("button", { name: "Rechazar" }).click();
     },
     expected: (page) => page.getByRole("dialog", { name: "Rechazar la asignación" }),
+  },
+  // The credit of a student on the statement (payments-credit-apply cut): the credit with its action and an empty history, the dialog that previews the charges that would
+  // receive it, and the history after an application (the failed reads are proven by the component tests: the two reads share the failures the preset serves).
+  {
+    route: CREDIT_STATEMENT,
+    state: "credit-ready",
+    preset: "payments-credit",
+    arrange: (page) => openChargesRoute(page, CREDIT_STATEMENT),
+    expected: (page) => page.getByRole("button", { name: /Aplicar saldo a favor en/ }),
+  },
+  {
+    route: CREDIT_STATEMENT,
+    state: "credit-dialog",
+    preset: "payments-credit",
+    opensDialog: true,
+    arrange: async (page) => {
+      await openChargesRoute(page, CREDIT_STATEMENT);
+      await page.getByRole("button", { name: /Aplicar saldo a favor en/ }).click();
+    },
+    expected: (page) => page.getByRole("dialog", { name: "Aplicar saldo a favor" }),
+  },
+  {
+    route: CREDIT_STATEMENT,
+    state: "credit-applied",
+    preset: "payments-credit",
+    arrange: async (page) => {
+      await openChargesRoute(page, CREDIT_STATEMENT);
+      await page.getByRole("button", { name: /Aplicar saldo a favor en/ }).click();
+      await page.getByRole("dialog", { name: "Aplicar saldo a favor" }).getByRole("button", { name: "Aplicar saldo a favor" }).click();
+    },
+    expected: (page) => page.getByRole("table", { name: "Aplicaciones de saldo a favor del estudiante" }).getByRole("row").nth(1),
+  },
+  {
+    route: CREDIT_STATEMENT,
+    state: "credit-empty",
+    preset: "payments-empty",
+    arrange: (page) => openChargesRoute(page, CREDIT_STATEMENT),
+    expected: (page) => page.getByText("El estudiante no tiene saldo a favor"),
   },
 ];
