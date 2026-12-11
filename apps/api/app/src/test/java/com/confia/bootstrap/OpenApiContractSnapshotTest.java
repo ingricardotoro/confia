@@ -246,7 +246,7 @@ class OpenApiContractSnapshotTest {
                 "/api/v1/charges/posting-accounts",
                 "/api/v1/cashbox/sessions", "/api/v1/cashbox/sessions/current", "/api/v1/cashbox/sessions/{sessionId}",
                 "/api/v1/cashbox/sessions/{sessionId}/movements", "/api/v1/cashbox/sessions/{sessionId}/close", "/api/v1/cashbox/sessions/{sessionId}/approve",
-                "/api/v1/payments", "/api/v1/payments/posting-accounts", "/api/v1/payments/{id}", "/api/v1/payments/{paymentId}/reversal-requests", "/api/v1/payments/reversal-requests",
+                "/api/v1/payments", "/api/v1/payments/posting-accounts", "/api/v1/payments/{id}", "/api/v1/payments/credit", "/api/v1/payments/credit-applications", "/api/v1/payments/{paymentId}/reversal-requests", "/api/v1/payments/reversal-requests",
                 "/api/v1/payments/reversal-requests/{id}", "/api/v1/payments/reversal-requests/{id}/approve",
                 "/api/v1/payments/reversal-requests/{id}/reject", "/api/v1/payments/{id}/confirm",
                 "/api/v1/payments/{id}/reject",
@@ -447,7 +447,7 @@ class OpenApiContractSnapshotTest {
             }
         }
 
-        assertThat(operations).isEqualTo(142);
+        assertThat(operations).isEqualTo(145);
         List<String> expected = new ArrayList<>(List.of("get " + ROLES_PATH,
                 "get /api/v1/catalog/payment-concepts", "post /api/v1/catalog/payment-concepts",
                 "put /api/v1/catalog/payment-concepts/{id}", "get /api/v1/catalog/price-lists",
@@ -475,7 +475,7 @@ class OpenApiContractSnapshotTest {
                 "post /api/v1/cashbox/sessions/{sessionId}/movements", "post /api/v1/cashbox/sessions/{sessionId}/close",
                 "post /api/v1/cashbox/sessions/{sessionId}/approve", "get /api/v1/cashbox/sessions",
                 "get /api/v1/cashbox/sessions/{sessionId}", "post /api/v1/payments", "get /api/v1/payments", "get /api/v1/payments/posting-accounts",
-                "put /api/v1/payments/posting-accounts", "get /api/v1/payments/{id}", "post /api/v1/payments/{paymentId}/reversal-requests", "get /api/v1/payments/reversal-requests", "get /api/v1/payments/reversal-requests/{id}", "post /api/v1/payments/reversal-requests/{id}/approve", "post /api/v1/payments/reversal-requests/{id}/reject", "post /api/v1/payments/{id}/confirm",
+                "put /api/v1/payments/posting-accounts", "get /api/v1/payments/{id}", "get /api/v1/payments/credit", "post /api/v1/payments/credit-applications", "get /api/v1/payments/credit-applications", "post /api/v1/payments/{paymentId}/reversal-requests", "get /api/v1/payments/reversal-requests", "get /api/v1/payments/reversal-requests/{id}", "post /api/v1/payments/reversal-requests/{id}/approve", "post /api/v1/payments/reversal-requests/{id}/reject", "post /api/v1/payments/{id}/confirm",
                 "post /api/v1/payments/{id}/reject",
                 "get /api/v1/scholarships", "post /api/v1/scholarships", "get /api/v1/scholarships/{id}",
                 "put /api/v1/scholarships/{id}", "post /api/v1/scholarships/{id}/deactivate",

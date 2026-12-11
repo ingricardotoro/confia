@@ -8,7 +8,6 @@ import com.confia.ledger.application.api.LedgerAccountDirectory.LedgerAccountRef
 import com.confia.ledger.application.api.LedgerPostingApi;
 import com.confia.payments.application.PostingAccountRepository.PostingAccountRow;
 import com.confia.payments.domain.AllocationPlan;
-import com.confia.payments.domain.OpenCharge;
 import com.confia.payments.domain.PaymentAllocation;
 import com.confia.payments.domain.PaymentAmounts;
 import com.confia.payments.domain.PaymentMethod;
@@ -99,16 +98,7 @@ final class PaymentPoster {
 
     /** The plan for {@code amount} over the charges of the student that are active now and still have something pending. */
     AllocationPlan plan(InstitutionId institution, UUID studentId, Money amount) {
-        List<PayableCharges.ActiveCharge> active = charges.activeCharges(institution, studentId, PaymentAmounts.CURRENCY);
-        Map<UUID, Money> allocated = allocations.allocatedByCharge(institution,
-                active.stream().map(PayableCharges.ActiveCharge::chargeId).toList());
-        Money none = Money.zero(PaymentAmounts.CURRENCY);
-        List<OpenCharge> open = new ArrayList<>();
-        for (PayableCharges.ActiveCharge charge : active) {
-            open.add(new OpenCharge(charge.chargeId(), charge.paymentConceptId(), charge.conceptCode(),
-                    charge.periodStart(), charge.dueOn(), charge.total(), allocated.getOrDefault(charge.chargeId(), none), charge.adjusted()));
-        }
-        return AllocationPlan.of(amount, open);
+        return AllocationPlan.of(amount, OpenCharges.of(charges, allocations, institution, studentId, PaymentAmounts.CURRENCY));
     }
 
     /**
