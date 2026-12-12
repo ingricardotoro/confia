@@ -353,8 +353,12 @@ class ApplyCreditIT extends PaymentsFixture {
         List<Object> outcomes = race(List.of(() -> apply(pay, "k-a"),
                 () -> registerPayment().register(pay.cashier(), request(), "pay-race", cash(pay.student(0), "880.00"))));
 
-        assertThat(outcomes.stream().filter(Throwable.class::isInstance))
-                .as("both succeed, in one order or the other: %s", outcomes).isEmpty();
+        // The registration always succeeds. The application succeeds when it goes first; when the registration goes first it
+        // covers the charge whole and the application finds nothing open, which is the refusal of the rule, not a failure.
+        assertThat(outcomes.get(1)).as("the registration: %s", outcomes).isNotInstanceOf(Throwable.class);
+        assertThat(outcomes.get(0)).as("the application: %s", outcomes)
+                .satisfiesAnyOf(applied -> assertThat(applied).isInstanceOf(CreditApplicationView.class),
+                        refused -> assertThat(refused).isInstanceOf(NothingToApplyException.class));
         UUID march = chargeIds(pay).get(1);
         assertThat(covered(pay, march).compareTo(hnl("880.00"))).isLessThanOrEqualTo(0);
         assertThat(allocatedBy(pay, payment.id()).compareTo(new BigDecimal("1380.00"))).isLessThanOrEqualTo(0);
