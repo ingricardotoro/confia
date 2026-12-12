@@ -242,7 +242,8 @@ public abstract class ChargesLedgerFixture extends CommittingPostgresIntegration
             for (int i = 0; i < parameters.length; i++) {
                 s.setObject(i + 1, parameters[i]);
             }
-            s.executeUpdate();
+            // execute, not executeUpdate: a select such as set_config would fail before the statement under test runs.
+            s.execute();
         }
     }
 

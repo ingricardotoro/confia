@@ -443,11 +443,12 @@ class ApplyCreditIT extends PaymentsFixture {
                 + "(institution_id, id, student_id, currency, amount, applied_by, request_key, request_hash) values "
                 + "(?, ?, ?, 'HNL', 10, ?, 'raw-1', ?)", pay.institution(), application, pay.student(0),
                 pay.cashier().accountId(), "a".repeat(64))).as("an application with no lines never commits")
-                .isInstanceOf(SQLException.class);
+                .isInstanceOf(SQLException.class).hasMessageContaining("a credit application is the sum of the allocations linked to it");
         assertThatThrownBy(() -> ownerExecAs(pay, pay.accountant().accountId(), "insert into payments_credit_application "
                 + "(institution_id, id, student_id, currency, amount, applied_by, request_key, request_hash) values "
                 + "(?, ?, ?, 'HNL', 10, ?, 'raw-2', ?)", pay.institution(), UUID.randomUUID(), pay.student(0),
-                pay.cashier().accountId(), "a".repeat(64))).as("written by another account").isInstanceOf(SQLException.class);
+                pay.cashier().accountId(), "a".repeat(64))).as("written by another account").isInstanceOf(SQLException.class)
+                .hasMessageContaining("a credit application is written by its author");
         assertThat(applications(pay)).isZero();
     }
 
@@ -469,8 +470,36 @@ class ApplyCreditIT extends PaymentsFixture {
                         + "position) values (?, ?, ?, 1)", pay.institution(), application, allocation);
                 c.commit();
             }
-        }).as("an allocation that this transaction did not create").isInstanceOf(SQLException.class);
+        }).as("an allocation that this transaction did not create").isInstanceOf(SQLException.class)
+                .hasMessageContaining("an application links only allocations created in its own transaction");
         assertThat(applications(pay)).isZero();
+    }
+
+    @Test
+    void theDatabaseRefusesALineAddedToAnApplicationOfAnEarlierTransaction() throws SQLException {
+        Pay pay = seedPayments(1, "800.00", "10");
+        PaymentDetail payment = cashPayment(pay, "3000.00");
+        accrueFebruary(pay.env(), "feb");
+        CreditApplicationView earlier = apply(pay, "k-1");
+        accrue(pay.env(), "mar", MARCH);
+        List<UUID> charges = chargeIds(pay);
+        UUID march = charges.get(charges.size() - 1);
+
+        assertThatThrownBy(() -> {
+            try (Connection c = StaffRoleFixtures.ownerTransaction(pay.institution())) {
+                exec(c, "select set_config('app.actor_id', ?, true)", pay.cashier().accountId().toString());
+                UUID allocation = UUID.randomUUID();
+                exec(c, "insert into payments_payment_allocation (institution_id, id, payment_id, charge_id, amount, currency) "
+                        + "values (?, ?, ?, ?, 100, 'HNL')", pay.institution(), allocation, payment.id(), march);
+                exec(c, "insert into payments_credit_application_line (institution_id, application_id, allocation_id, "
+                        + "position) values (?, ?, ?, 2)", pay.institution(), earlier.id(), allocation);
+                c.commit();
+            }
+        }).as("an application is whole when it commits and gains no line afterwards")
+                .isInstanceOf(SQLException.class)
+                .hasMessageContaining("a line is added only in the transaction of its application");
+        assertThat(count(pay, "select count(*) from payments_credit_application_line where institution_id = ?"))
+                .isEqualTo(1);
     }
 
     private void ownerExecAs(Pay pay, UUID actor, String sql, Object... parameters) throws SQLException {
