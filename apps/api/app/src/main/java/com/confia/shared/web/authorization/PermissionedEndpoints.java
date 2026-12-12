@@ -183,6 +183,11 @@ public final class PermissionedEndpoints {
                 Permission.PAYMENTS_APPROVE));
         endpoints.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/payments/reversal-requests/{id}/reject",
                 Permission.PAYMENTS_APPROVE));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/payments/credit", Permission.PAYMENTS_READ));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/payments/credit-applications",
+                Permission.PAYMENTS_CREATE));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/payments/credit-applications",
+                Permission.PAYMENTS_READ));
         endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/payments/{id}", Permission.PAYMENTS_READ));
         endpoints.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/payments/{id}/confirm",
                 Permission.PAYMENTS_APPROVE));

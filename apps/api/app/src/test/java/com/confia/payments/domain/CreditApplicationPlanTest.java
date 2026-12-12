@@ -284,6 +284,18 @@ class CreditApplicationPlanTest {
     // --- The application record ---
 
     @Test
+    void theMomentOfAnApplicationIsKeptInMicrosecondsLikeTheDatabaseDoes() {
+        CreditApplicationPlan plan = CreditApplicationPlan.of(HNL, List.of(source("2027-01-05", "100.00", "0")),
+                List.of(charge("2027-02-10", "80.00", "0")));
+
+        CreditApplication application = CreditApplication.of(UUID.randomUUID(), UUID.randomUUID(), plan, UUID.randomUUID(),
+                Instant.parse("2027-01-01T10:00:00.123456789Z"), "k", "a".repeat(64));
+
+        assertThat(application.appliedAt()).isEqualTo(Instant.parse("2027-01-01T10:00:00.123456Z"));
+        assertThat(application.allocations().get(0).allocatedAt()).isEqualTo(application.appliedAt());
+    }
+
+    @Test
     void anApplicationIsTheSumOfItsLinesWithOneAllocationEach() {
         CreditSource payment = source("2027-01-05", "1500.00", "1000.00");
         OpenCharge fresh = charge("2027-02-10", "800.00", "0");

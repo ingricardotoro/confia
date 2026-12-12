@@ -432,6 +432,81 @@ class PaymentEndpointsIT extends PaymentsFixture {
         return ids;
     }
 
+    // --- The credit balance of a student (docs/cortes/payments-credit-apply.md) ---
+
+    private static String applyBody(UUID student, String currency) {
+        return "{\"studentId\":\"" + student + "\",\"currency\":\"" + currency + "\"}";
+    }
+
+    @Test
+    void aCashierAppliesTheCreditThroughTheRoutesWithTheRightPermissionsAndTheKeyIsPermanent() throws SQLException {
+        World world = world();
+        String credit = BASE + "/credit?studentId=" + world.student();
+        String applications = BASE + "/credit-applications";
+        // 3,650.00 pays the two charges of 1,650.00 and leaves 350.00 as credit, with no open charge to receive it.
+        assertThat(post(BASE, world.cashier(), cashBody(world.student(), "3650.00"), "pay-1").statusCode()).isEqualTo(201);
+
+        JsonNode view = HarnessProcess.json(get(credit, world.accountant()));
+        assertThat(view.get("studentId").asString()).isEqualTo(world.student().toString());
+        assertThat(view.get("credits").get(0).get("currency").asString()).isEqualTo("HNL");
+        assertThat(view.get("credits").get(0).get("available").get("amount").asString()).isEqualTo("350.00");
+        assertThat(view.get("credits").get(0).get("applicable").get("amount").asString()).isEqualTo("0.00");
+        assertThat(view.get("credits").get(0).get("preview").size()).isZero();
+        assertProblem(post(applications, world.cashier(), applyBody(world.student(), "HNL"), "ap-0"), 422, "nothing-to-apply");
+
+        accrue(world.pay().env(), "apr", java.time.LocalDate.parse("2027-04-01"));
+        JsonNode preview = HarnessProcess.json(get(credit, world.accountant())).get("credits").get(0);
+        assertThat(preview.get("applicable").get("amount").asString()).isEqualTo("350.00");
+        assertThat(preview.get("remaining").get("amount").asString()).isEqualTo("0.00");
+        assertThat(preview.get("preview").size()).isEqualTo(1);
+        assertThat(preview.get("preview").get(0).get("amount").get("amount").asString()).isEqualTo("350.00");
+
+        assertProblem(post(applications, world.administrator(), applyBody(world.student(), "HNL"), "ap-1"), 403, "forbidden");
+        assertProblem(post(applications, world.accountant(), applyBody(world.student(), "HNL"), "ap-1"), 403, "forbidden");
+        assertProblem(get(credit, null), 401, "authentication-required");
+
+        HttpResponse<String> applied = post(applications, world.cashier(), applyBody(world.student(), "HNL"), "ap-2");
+        assertThat(applied.statusCode()).as(applied.body()).isEqualTo(201);
+        JsonNode body = HarnessProcess.json(applied);
+        assertThat(body.get("amount").get("amount").asString()).isEqualTo("350.00");
+        assertThat(body.get("amount").get("currency").asString()).isEqualTo("HNL");
+        assertThat(body.get("appliedBy").asString()).isEqualTo(world.cashier().account().toString());
+        assertThat(body.get("lines").size()).isEqualTo(1);
+        HttpResponse<String> replay = post(applications, world.cashier(), applyBody(world.student(), "HNL"), "ap-2");
+        assertThat(replay.statusCode()).isEqualTo(201);
+        assertThat(HarnessProcess.json(replay).get("id").asString()).isEqualTo(body.get("id").asString());
+        assertProblem(post(applications, world.cashier(), applyBody(world.student(), "USD"), "ap-2"), 422,
+                "idempotency-payload-mismatch");
+        assertProblem(post(applications, world.cashier(), applyBody(world.student(), "HNL"), null), 400,
+                "idempotency-key-missing");
+        assertProblem(post(applications, world.cashier(), applyBody(world.student(), "EUR"), "ap-3"), 400, "validation-failed");
+        assertProblem(post(applications, world.cashier(), "{\"currency\":\"HNL\"}", "ap-4"), 400, "validation-failed");
+        assertProblem(post(applications, world.cashier(), applyBody(world.student(), "HNL"), "ap-5"), 422, "nothing-to-apply");
+
+        JsonNode history = HarnessProcess.json(get(applications + "?studentId=" + world.student() + "&size=1",
+                world.accountant()));
+        assertThat(history.get("total").asLong()).isEqualTo(1);
+        assertThat(history.get("items").get(0).get("id").asString()).isEqualTo(body.get("id").asString());
+        assertThat(HarnessProcess.json(get(credit, world.accountant())).get("credits").size()).as("no credit left").isZero();
+        assertProblem(get(applications + "?studentId=" + world.student() + "&size=500", world.accountant()), 400,
+                "validation-failed");
+        assertProblem(get(applications + "?studentId=" + world.student() + "&sort=notes", world.accountant()), 400,
+                "validation-failed");
+        assertThat(get(BASE + "/credit", world.accountant()).statusCode()).as("the student is required").isEqualTo(400);
+    }
+
+    @Test
+    void anotherInstitutionSeesA404ForEveryCreditRoute() throws SQLException {
+        World world = world();
+        World other = world();
+
+        assertProblem(get(BASE + "/credit?studentId=" + world.student(), other.administrator()), 404, "resource-not-found");
+        assertProblem(get(BASE + "/credit-applications?studentId=" + world.student(), other.administrator()), 404,
+                "resource-not-found");
+        assertProblem(post(BASE + "/credit-applications", other.cashier(), applyBody(world.student(), "HNL"), "ap-x"), 404,
+                "resource-not-found");
+    }
+
     private Member member(UUID institution, StaffRole role) throws SQLException {
         UUID account = UUID.randomUUID();
         StaffRoleFixtures.committed(institution, account, role.code());

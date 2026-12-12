@@ -154,6 +154,7 @@ public enum ProblemCode {
     PAYMENT_REVERSAL_ALREADY_DECIDED("payment-reversal-already-decided", 409),
     UNSUPPORTED_MEDIA_TYPE("unsupported-media-type", 415),
     IDEMPOTENCY_PAYLOAD_MISMATCH("idempotency-payload-mismatch", 422),
+    NOTHING_TO_APPLY("nothing-to-apply", 422),
     TOO_MANY_REQUESTS("too-many-requests", 429),
     INTERNAL_ERROR("internal-error", 500),
     CAPACITY_EXCEEDED("capacity-exceeded", 503);
