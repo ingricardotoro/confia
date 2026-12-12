@@ -4,6 +4,14 @@ import {
   AdjustmentRequestResponse,
   PaymentReversalPageResponse,
   PaymentReversalResponse,
+  CreditApplication,
+  CreditApplicationPage,
+  CreditLine,
+  CurrencyCredit,
+  StudentCredit,
+  type CreditApplicationOutput,
+  type CreditLineOutput,
+  type CurrencyCreditOutput,
   AssignmentPageResponse,
   AssignmentResponse,
   AwardPageResponse,
@@ -1627,5 +1635,61 @@ export function paymentReversalPage(
   paging: { readonly page?: number; readonly size?: number; readonly total?: number } = {},
 ): ContractResponse {
   const body = checked("payment reversals page", PaymentReversalPageResponse, { items, page: paging.page ?? 0, size: paging.size ?? 25, total: paging.total ?? items.length });
+  return { status: 200, body, contentType: JSON_TYPE };
+}
+
+// The credit application cut (payments-credit-apply): the credit of a student, the charges that would receive it, and the applications made.
+
+/** One payment-to-charge pair of a preview or of an application: L 300.00 of the payment to a charge of «Mensualidad». */
+export function creditLine(override: Partial<CreditLineOutput> = {}): CreditLineOutput {
+  return checked("CreditLine", CreditLine, {
+    paymentId: "00000000-0000-4000-8000-000000600003",
+    chargeId: "00000000-0000-4000-8000-0000000d0001",
+    conceptCode: "MENS",
+    conceptName: "Mensualidad",
+    periodLabel: "2027-02",
+    dueOn: "2027-02-05",
+    amount: HNL("300.00"),
+    ...override,
+  });
+}
+
+/** The credit of one currency: L 500.00 left by the payments, L 300.00 the open charges can receive and L 200.00 that would stay. */
+export function currencyCredit(override: Partial<CurrencyCreditOutput> = {}): CurrencyCreditOutput {
+  return checked("CurrencyCredit", CurrencyCredit, {
+    currency: "HNL",
+    available: HNL("500.00"),
+    applicable: HNL("300.00"),
+    remaining: HNL("200.00"),
+    preview: [creditLine()],
+    ...override,
+  });
+}
+
+export function studentCreditRecord(credits: readonly unknown[], studentId = "00000000-0000-4000-8000-000000005001"): ContractResponse {
+  return { status: 200, body: checked("StudentCredit", StudentCredit, { studentId, credits }), contentType: JSON_TYPE };
+}
+
+export function creditApplication(override: Partial<CreditApplicationOutput> = {}): CreditApplicationOutput {
+  return checked("CreditApplication", CreditApplication, {
+    id: crypto.randomUUID(),
+    studentId: "00000000-0000-4000-8000-000000005001",
+    amount: HNL("300.00"),
+    appliedAt: STAMP,
+    appliedBy: "00000000-0000-4000-8000-0000000000c9",
+    lines: [creditLine()],
+    ...override,
+  });
+}
+
+export function creditApplicationRecord(row: unknown, status: 200 | 201 = 201): ContractResponse {
+  return { status, body: checked("credit application record", CreditApplication, row), contentType: JSON_TYPE };
+}
+
+export function creditApplicationPage(
+  items: readonly unknown[],
+  paging: { readonly page?: number; readonly size?: number; readonly total?: number } = {},
+): ContractResponse {
+  const body = checked("credit applications page", CreditApplicationPage, { items, page: paging.page ?? 0, size: paging.size ?? 10, total: paging.total ?? items.length });
   return { status: 200, body, contentType: JSON_TYPE };
 }

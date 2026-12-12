@@ -12,6 +12,7 @@ import {
 import type { CashboxModel } from "./cashbox-model.ts";
 import type { ChargeVoidModel } from "./charge-void-model.ts";
 import { ACCOUNT_IDS } from "./ledger-seed.ts";
+import { createCreditModel, type CreditApplicationRow } from "./payments-credit-model.ts";
 import { SESSION_ACCOUNT, type ModelResponse } from "./session-model.ts";
 import type { StatementModel } from "./statement-model.ts";
 import { studentId, type StudentRows } from "./students-seed.ts";
@@ -32,6 +33,9 @@ import { studentId, type StudentRows } from "./students-seed.ts";
  * `self-approval-forbidden`) and another person approves it (the payment becomes `reversed`, what it covered of each charge is owed again, the statement gets
  * the `REVERSAL` line and, for cash, the open session writes a `payment_out` movement, so its expected cash drops) or rejects it with a reason. Only one
  * account signs in, so the requests made by another person are seeded. The real rules are tested in the backend.
+ *
+ * The credit balance (payments-credit-apply cut) lives in `payments-credit-model.ts`, over the payments kept here: its three operations are answered before the
+ * detail of a payment, whose pattern would otherwise take `credit` for an id.
  */
 export const PAYMENTS_BASE = "/api/v1/payments";
 
@@ -78,8 +82,10 @@ export interface PaymentsOptions {
    * `none`: no payment at all. `mixed`: a transfer declared by another person, one declared by the person, and a confirmed cash payment.
    * `reversal`: the same, and a cash payment of L 1,500.00 that the person registered over two charges of the first student (it is in the open cashbox of the
    * person, when there is one), for whose reversal another person asked an hour ago.
+   * `credit`: the same as `mixed`, and a confirmed transfer of L 2,000.00 of the first student that no charge received (the student had nothing open when it
+   * came), so the student has credit and open charges: the action to apply it appears.
    */
-  readonly seed: "none" | "mixed" | "reversal";
+  readonly seed: "none" | "mixed" | "reversal" | "credit";
   /** `forbidden`: the person lacks the permission, so every operation answers 403. */
   readonly access: "allowed" | "forbidden";
   /** `failing-first`: the first reads answer 500, then they recover. */
@@ -100,7 +106,7 @@ export interface PaymentsRequest {
 
 /** What the simulator recorded of a write, for a test to assert on. */
 export interface RecordedPaymentWrite {
-  readonly operation: "register" | "confirm" | "reject" | "request-reversal" | "approve-reversal" | "reject-reversal";
+  readonly operation: "register" | "confirm" | "reject" | "request-reversal" | "approve-reversal" | "reject-reversal" | "apply-credit";
   readonly paymentId: string | undefined;
   /** The request of a reversal a write belongs to. */
   readonly requestId?: string;
@@ -112,6 +118,8 @@ export interface PaymentsModel {
   handle(request: PaymentsRequest): ModelResponse | undefined;
   /** The writes that took effect, in order. */
   writes(): readonly RecordedPaymentWrite[];
+  /** The applications of credit that took effect, in order. */
+  creditApplications(): readonly CreditApplicationRow[];
 }
 
 interface Allocation {
@@ -246,6 +254,16 @@ export function createPaymentsModel(
 
   const studentRow = (id: string) => dependencies.students.rows().students.find((row) => row.id === id);
   const codeOf = (id: string): string | undefined => studentRow(id)?.studentCode;
+
+  const credit = createCreditModel({
+    payments: () => payments,
+    charges: dependencies.charges,
+    studentKnown: (id) => studentRow(id) !== undefined,
+    access: options.access,
+    readFailure,
+    now,
+    record: (idempotencyKey) => recorded.push({ operation: "apply-credit", paymentId: undefined, idempotencyKey }),
+  });
 
   const summaryOf = (payment: Payment) =>
     paymentSummary({
@@ -629,6 +647,26 @@ export function createPaymentsModel(
     });
   }
 
+  if (options.seed === "credit") {
+    // A confirmed transfer of the first student that no charge received: the whole of it is credit, and the statement already shows the payment.
+    payments.push({
+      id: paymentId(5),
+      studentId: studentId(1),
+      method: "BANK_TRANSFER",
+      status: "confirmed",
+      cents: 200_000,
+      receivedOn: "2026-11-10",
+      registeredAt: "2026-11-10T10:00:00Z",
+      registeredBy: OTHER,
+      reference: "BA-005555",
+      bankName: "Banco Atlántida",
+      decision: { kind: "confirmed", decidedAt: "2026-11-10T12:00:00Z" },
+      allocations: [],
+      unallocatedCents: 200_000,
+    });
+    dependencies.statement.postPayment(studentId(1), 200_000, "2026-11-10", paymentId(705));
+  }
+
   return {
     handle(request) {
       const { method, path } = request;
@@ -643,6 +681,9 @@ export function createPaymentsModel(
         }
         return undefined;
       }
+      // The credit balance lives below `/payments` too, and its paths would match the detail of a payment.
+      const credited = credit.handle(request);
+      if (credited !== undefined) return credited;
       // The reversal requests live below `/payments` and would match the detail of a payment, so they are answered first.
       if (method === "GET" && patterns.reversals.test(path)) return listReversals(request.query);
       const reversalDetail = patterns.reversal.exec(path);
@@ -674,5 +715,6 @@ export function createPaymentsModel(
       return undefined;
     },
     writes: () => recorded,
+    creditApplications: () => credit.applications(),
   };
 }

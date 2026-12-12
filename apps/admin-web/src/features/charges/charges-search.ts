@@ -93,6 +93,8 @@ export const statementSearch = z.object({
   from: z.string().regex(ISO_DAY).optional().catch(undefined),
   to: z.string().regex(ISO_DAY).optional().catch(undefined),
   page,
+  /** The page of the history of credit applications of the student, counted from 1 like `page`. */
+  creditPage: page,
 });
 
 export type StatementSearch = z.infer<typeof statementSearch>;
