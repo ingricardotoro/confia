@@ -48,9 +48,9 @@ jobs:
     # failing test.
     timeout-minutes: 40
     # Skipped on a pull request that touches only areas no backend test reads (see `changes`). It runs
-    # when `changes` fails, and always on a push, so main still runs the whole backend.
+    # when `changes` fails (but not when the run is cancelled), and always on a push.
     needs: changes
-    if: always() && needs.changes.outputs.backend != 'false'
+    if: ${{ !cancelled() && needs.changes.outputs.backend != 'false' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -296,6 +296,6 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           if [ "$EVENT" != pull_request ]; then echo "backend=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          changed=$(git diff --name-only "$BASE...$HEAD")
+          changed=$(git diff --name-only --no-renames "$BASE...$HEAD")
           outside=$(printf '%s\n' "$changed" | grep -vE '^(apps/admin-web/|packages/ui/|packages/config/|tooling/|odd/|docs/cortes/|docs/ui-ux/)' || true)
           if [ -z "$changed" ] || [ -n "$outside" ]; then echo "backend=true"; else echo "backend=false"; fi >> "$GITHUB_OUTPUT"

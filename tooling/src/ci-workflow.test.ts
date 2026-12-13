@@ -51,14 +51,15 @@ describe("the changed areas of a pull request", () => {
 
   it("skip `backend verify` only when the areas job says so, and run it if that job fails", () => {
     expect(jobs["backend"]?.needs).toBe("changes");
-    expect(jobs["backend"]?.if).toBe("always() && needs.changes.outputs.backend != 'false'");
+    expect(jobs["backend"]?.if).toBe("${{ !cancelled() && needs.changes.outputs.backend != 'false' }}");
   });
 
   it("answer true on every push, so main always runs the whole backend", () => {
     expect(script).toContain('if [ "$EVENT" != pull_request ]; then echo "backend=true"');
   });
 
-  it("leave out only areas no backend test reads", () => {
+  it("leave out only areas no backend test reads, and list both paths of a renamed file", () => {
+    expect(script).toContain('git diff --name-only --no-renames "$BASE...$HEAD"');
     expect(script).toContain("^(apps/admin-web/|packages/ui/|packages/config/|tooling/|odd/|docs/cortes/|docs/ui-ux/)");
   });
 });
