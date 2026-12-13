@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.confia.bootstrap.ConfiaApplication.LaunchOutcome;
 import com.confia.shared.security.csrf.CsrfTokens;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -68,7 +69,12 @@ class CsrfKeyStartupTest {
 
     @Test
     void theAdministrativeProcessWithAPreviousKeyEqualToTheCurrentOneDoesNotStart() {
-        String key = TestProcessArguments.newCsrfKey();
+        // Fixed, not random: the check below refuses any fragment of four characters or more found
+        // in the whole trace, and a random key of 44 characters met one by chance in some runs
+        // (CI run 48425732093). This key repeats "+/v7", which no trace of the launcher contains.
+        byte[] patterned = new byte[32];
+        Arrays.fill(patterned, (byte) 0xFB);
+        String key = Base64.getEncoder().encodeToString(patterned);
         Map<String, String> overrides = new LinkedHashMap<>();
         overrides.put(TestProcessArguments.CSRF_KEY_PROPERTY, key);
         overrides.put(TestProcessArguments.CSRF_PREVIOUS_KEY_PROPERTY, key);

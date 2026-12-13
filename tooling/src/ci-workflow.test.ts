@@ -21,10 +21,60 @@ interface Job {
   name: string;
   "runs-on": string;
   "timeout-minutes"?: number;
+  if?: string;
+  needs?: string;
   steps: Step[];
 }
-const workflow = parse(readText(".github/workflows/ci.yml")) as { jobs: Record<string, Job> };
+interface Triggers {
+  push?: { branches?: string[] };
+  pull_request?: { branches?: string[] } | null;
+}
+const workflow = parse(readText(".github/workflows/ci.yml")) as { on: Triggers; jobs: Record<string, Job> };
 const jobs = workflow.jobs;
+
+// Owner decision 2026-12-13: a pull request gets its verdict without waiting about an hour for PIT,
+// and a pull request stacked on another branch is checked too, so a chain is verified in parallel.
+describe("the triggers of the CI workflow", () => {
+  it("run on every pull request, whatever its base, and on pushes to main", () => {
+    expect(workflow.on.pull_request?.branches).toBeUndefined();
+    expect(workflow.on.push?.branches).toContain("main");
+  });
+
+  it("run mutation testing on pushes only, never on a pull request", () => {
+    expect(jobs["backend-mutation"]?.if).toBe("github.event_name == 'push'");
+  });
+});
+
+describe("the changed areas of a pull request", () => {
+  const areas = jobs["changes"];
+  const script = areas?.steps.at(-1)?.run ?? "";
+
+  it("skip `backend verify` only when the areas job says so, and run it if that job fails", () => {
+    expect(jobs["backend"]?.needs).toBe("changes");
+    expect(jobs["backend"]?.if).toBe("${{ !cancelled() && needs.changes.outputs.backend != 'false' }}");
+  });
+
+  it("answer true on every push, so main always runs the whole backend", () => {
+    expect(script).toContain('if [ "$EVENT" != pull_request ]; then echo "backend=true"');
+  });
+
+  it("leave out only areas no backend test reads, and list both paths of a renamed file", () => {
+    expect(script).toContain('git diff --name-only --no-renames "$BASE...$HEAD"');
+    expect(script).toContain("^(apps/admin-web/|packages/ui/|packages/config/|tooling/|odd/|docs/cortes/|docs/ui-ux/)");
+  });
+});
+
+describe("the Maven distribution of the wrapper", () => {
+  it.each(["backend", "backend-mutation"])("is cached in %s, keyed on the wrapper properties", (key) => {
+    const cache = jobs[key]?.steps.find((step) => step.uses?.startsWith("actions/cache@"));
+
+    expect(cache?.uses).toBe("actions/cache@5a3ec84eff668545956fd18022155c47e93e2684");
+    expect(cache?.with).toEqual({
+      path: "~/.m2/wrapper",
+      key: "maven-wrapper-${{ hashFiles('apps/api/.mvn/wrapper/maven-wrapper.properties') }}",
+    });
+  });
+});
 
 // Summarised the way a reviewer reads a step: the action or the command, plus its inputs.
 const summarize = (steps: Step[]) => steps.map(({ uses, run, with: inputs, if: condition }) => ({ uses, run, inputs, condition }));
@@ -145,7 +195,7 @@ describe("the admin web e2e and accessibility job [BX83 to BX88, BX90]", () => {
 
   it("comes after the five existing jobs, with its name, runner and a 20 minute limit [BX85]", () => {
     expect(Object.keys(jobs)).toEqual([
-      "backend", "backend-mutation", "frontend", "security", "design-system-accessibility", "admin-web-e2e",
+      "backend", "backend-mutation", "frontend", "security", "design-system-accessibility", "admin-web-e2e", "changes",
     ]);
     expect(job?.name).toBe("admin-web e2e and accessibility");
     expect(job?.["runs-on"]).toBe("ubuntu-latest");
