@@ -5,14 +5,16 @@ name: ci
 # arrive with change 11 (docs/06 §14.5 declares the full workflow this grows into). JaCoCo (95 % line+branch on kernel) and PIT (mutation score 80 on
 # kernel) run as part of `verify` since change 2, with the mutation profile selected by branch:
 # main activates mutation-gate (blocks below threshold) via the same confia.ci.mainBranch
-# property that already activates no-snapshots-on-main; every other branch and pull request uses
-# mutation-report (never blocks, only informs) (design.md, decisions 10 and 11).
+# property that already activates no-snapshots-on-main; a push to any other branch uses
+# mutation-report (never blocks, only informs) (design.md, decisions 10 and 11). Pull requests do
+# not run PIT since 2026-12-13 (see `backend mutation`).
 
 on:
   push:
     branches: [change/**, main]
+  # Every pull request, whatever its base, so the parts of a stacked chain are checked in parallel
+  # instead of one after another as each lands on main (owner decision 2026-12-13).
   pull_request:
-    branches: [main]
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -80,7 +82,11 @@ jobs:
     # PIT on kernel and on each module's domain package, after the full suite it needs green. Measured
     # on CI at 50 to 72 minutes in November 2026, and cancelled twice at the earlier 75-minute limit
     # while PIT was still running; the margin covers a slower runner and the growth of each cut. It
-    # runs in parallel with `backend verify`, so a pull request still gets the plain verdict first.
+    # runs in parallel with `backend verify`. It runs on pushes only (main, where it blocks, and
+    # change/**), never on a pull request: there it only reported, yet every merge waited about an
+    # hour for it (owner decision 2026-12-13). A drop below the threshold now shows on main, after
+    # the merge, and is fixed there.
+    if: github.event_name == 'push'
     timeout-minutes: 100
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -91,8 +97,8 @@ jobs:
           distribution: ${{ env.JAVA_DISTRIBUTION }}
           java-version: ${{ env.JAVA_VERSION }}
           cache: maven
-      # On main -Dconfia.ci.mainBranch=true activates mutation-gate (blocks below threshold); every
-      # other branch and pull request activates mutation-report instead (never blocks, only informs).
+      # On main -Dconfia.ci.mainBranch=true activates mutation-gate (blocks below threshold); a push
+      # to any other branch activates mutation-report instead (never blocks, only informs).
       - name: mutation
         working-directory: apps/api
         run: ./mvnw --batch-mode verify ${{ github.ref == 'refs/heads/main' && '-Dconfia.ci.mainBranch=true' || '-Pmutation-report' }}

@@ -21,10 +21,28 @@ interface Job {
   name: string;
   "runs-on": string;
   "timeout-minutes"?: number;
+  if?: string;
   steps: Step[];
 }
-const workflow = parse(readText(".github/workflows/ci.yml")) as { jobs: Record<string, Job> };
+interface Triggers {
+  push?: { branches?: string[] };
+  pull_request?: { branches?: string[] } | null;
+}
+const workflow = parse(readText(".github/workflows/ci.yml")) as { on: Triggers; jobs: Record<string, Job> };
 const jobs = workflow.jobs;
+
+// Owner decision 2026-12-13: a pull request gets its verdict without waiting about an hour for PIT,
+// and a pull request stacked on another branch is checked too, so a chain is verified in parallel.
+describe("the triggers of the CI workflow", () => {
+  it("run on every pull request, whatever its base, and on pushes to main", () => {
+    expect(workflow.on.pull_request?.branches).toBeUndefined();
+    expect(workflow.on.push?.branches).toContain("main");
+  });
+
+  it("run mutation testing on pushes only, never on a pull request", () => {
+    expect(jobs["backend-mutation"]?.if).toBe("github.event_name == 'push'");
+  });
+});
 
 // Summarised the way a reviewer reads a step: the action or the command, plus its inputs.
 const summarize = (steps: Step[]) => steps.map(({ uses, run, with: inputs, if: condition }) => ({ uses, run, inputs, condition }));
