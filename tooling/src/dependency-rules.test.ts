@@ -134,11 +134,13 @@ describe("the frontend dependency rules", () => {
     expect(fixtures.summary.violations.filter((violation) => violation.from.endsWith(accepted))).toEqual([]);
   });
 
+  // Its own limit, above the 30 s of the package: cruising every app and package took 14 to 27 s on CI in
+  // December 2026, grows with each cut, and passed 30 s once on a loaded runner (CI run 48933956405).
   it("finds no violation in the real tree, over a set that is not empty", () => {
     const real = cruise(["apps", "packages"]);
     expect(real.summary.totalCruised).toBeGreaterThan(0);
     expect(real.summary.violations).toEqual([]);
-  });
+  }, 120_000);
 
   // ADR-0018: a rule that evaluated nothing proves nothing. These two evaluate the real files of the app.
   describe("over the real apps/admin-web", () => {
