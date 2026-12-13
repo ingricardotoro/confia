@@ -1,14 +1,18 @@
 package com.confia.payments.web.wiring;
 
+import com.confia.payments.application.ApplyStudentCredit;
 import com.confia.payments.application.ConfirmPayment;
 import com.confia.payments.application.DecidePaymentReversal;
 import com.confia.payments.application.GetPayment;
+import com.confia.payments.application.ListCreditApplications;
 import com.confia.payments.application.ListPayments;
 import com.confia.payments.application.ManagePostingAccounts;
 import com.confia.payments.application.RegisterPayment;
 import com.confia.payments.application.RejectPayment;
 import com.confia.payments.application.RequestPaymentReversal;
 import com.confia.payments.application.ViewPaymentReversals;
+import com.confia.payments.application.ViewStudentCredit;
+import com.confia.payments.web.CreditApplicationController;
 import com.confia.payments.web.PaymentController;
 import com.confia.payments.web.PaymentPostingAccountController;
 import com.confia.payments.web.PaymentReversalController;
@@ -38,6 +42,12 @@ public class PaymentsWebConfiguration {
     PaymentReversalController paymentReversalController(RequestPaymentReversal requestReversal,
             DecidePaymentReversal decideReversal, ViewPaymentReversals viewReversals) {
         return new PaymentReversalController(requestReversal, decideReversal, viewReversals);
+    }
+
+    @Bean
+    CreditApplicationController creditApplicationController(ViewStudentCredit viewCredit, ApplyStudentCredit applyCredit,
+            ListCreditApplications listApplications) {
+        return new CreditApplicationController(viewCredit, applyCredit, listApplications);
     }
 
     @Bean

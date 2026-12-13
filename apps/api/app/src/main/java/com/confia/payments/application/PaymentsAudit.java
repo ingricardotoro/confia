@@ -1,6 +1,7 @@
 package com.confia.payments.application;
 
 import com.confia.payments.application.PostingAccountRepository.PostingAccountRow;
+import com.confia.payments.domain.CreditApplication;
 import com.confia.payments.domain.Payment;
 import com.confia.payments.domain.PaymentDecision;
 import com.confia.payments.domain.PaymentReversalDecision;
@@ -21,6 +22,7 @@ final class PaymentsAudit {
 
     static final String PAYMENT = "payments.payment";
     static final String POSTING_ACCOUNT = "payments.posting_account";
+    static final String CREDIT_APPLICATION = "payments.credit_application";
 
     private static final String ACTOR_KIND_STAFF = "staff";
     private static final String OUTCOME_SUCCESS = "success";
@@ -113,6 +115,20 @@ final class PaymentsAudit {
         return entry(actor, requestId, PAYMENT + ".reversal_rejected", request.paymentId(),
                 AuditJson.object().text("status", "confirmed").toJson(), after.toJson(), decision.decidedBy(), PAYMENT,
                 sha256Hex(decision.reason().text()));
+    }
+
+    /**
+     * The application of the credit balance of a student: who, for which student, the currency, the total and the pairs of payment
+     * and charge with the amount each received. Only identifiers and amounts: no name and no free text.
+     */
+    static AuditEntry creditApplied(AuthenticatedActor actor, UUID requestId, CreditApplication application) {
+        String pairs = application.lines().stream()
+                .map(line -> line.paymentId() + ">" + line.chargeId() + "=" + line.amount().toPlainString())
+                .collect(java.util.stream.Collectors.joining(","));
+        String after = AuditJson.object().text("studentId", application.studentId().toString())
+                .text("currency", application.amount().currency().name()).text("amount", application.amount().toPlainString())
+                .number("lines", application.lines().size()).text("pairs", pairs).toJson();
+        return entry(actor, requestId, "payments.credit.applied", application.id(), null, after, null, CREDIT_APPLICATION);
     }
 
     /** The SHA-256 of a text in UTF-8, as 64 lowercase hexadecimal characters. */
