@@ -122,6 +122,14 @@ BEGIN
         RAISE EXCEPTION 'an application links only allocations created in its own transaction'
             USING ERRCODE = 'check_violation', CONSTRAINT = 'payments_credit_application_line_xact_chk';
     END IF;
+    -- The application is also of this transaction: its deferred sum check runs only at the commit of the transaction that inserted
+    -- it, so a line added later would never be counted against its amount.
+    IF NOT EXISTS (SELECT 1 FROM payments_credit_application c
+                    WHERE c.institution_id = NEW.institution_id AND c.id = NEW.application_id
+                      AND c.xmin = pg_current_xact_id()::xid) THEN
+        RAISE EXCEPTION 'a line is added only in the transaction of its application'
+            USING ERRCODE = 'check_violation', CONSTRAINT = 'payments_credit_application_line_app_xact_chk';
+    END IF;
     RETURN NEW;
 END;
 $$;
