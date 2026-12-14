@@ -2,6 +2,7 @@ package com.confia.payments.domain;
 
 import com.confia.kernel.Money;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -27,6 +28,20 @@ public record OpenCharge(UUID chargeId, UUID paymentConceptId, String conceptCod
     public OpenCharge(UUID chargeId, UUID paymentConceptId, String conceptCode, LocalDate periodStart, LocalDate dueOn,
             Money total, Money allocated) {
         this(chargeId, paymentConceptId, conceptCode, periodStart, dueOn, total, allocated, Money.zero(total.currency()));
+    }
+
+    /** The same charge after payments covered {@code amount} more of it. */
+    public OpenCharge covering(Money amount) {
+        return new OpenCharge(chargeId, paymentConceptId, conceptCode, periodStart, dueOn, total, allocated.add(amount), adjusted);
+    }
+
+    /** What is owed on all of these charges, in {@code currency}: the sum of what is pending on each. */
+    public static Money pendingTotal(com.confia.kernel.CurrencyCode currency, List<OpenCharge> charges) {
+        Money owed = Money.zero(currency);
+        for (OpenCharge charge : charges) {
+            owed = owed.add(charge.pending());
+        }
+        return owed;
     }
 
     /** What is still owed on the charge: its total minus what payments covered and adjustments took off, never below zero. */

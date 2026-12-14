@@ -3,6 +3,7 @@ package com.confia.payments.domain;
 import com.confia.kernel.Money;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -18,6 +19,11 @@ import java.util.UUID;
  */
 public record CreditSource(UUID paymentId, LocalDate receivedOn, Instant registeredAt, Money amount, Money allocated,
         Set<UUID> chargesServed) {
+
+    /** The order in which payments give: day received, then moment registered, then identifier. */
+    public static final Comparator<CreditSource> OLDEST_FIRST = Comparator.comparing(CreditSource::receivedOn)
+            .thenComparing(CreditSource::registeredAt)
+            .thenComparing(CreditSource::paymentId);
 
     public CreditSource {
         Objects.requireNonNull(paymentId, "paymentId");
