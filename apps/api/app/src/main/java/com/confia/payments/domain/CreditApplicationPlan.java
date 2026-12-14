@@ -4,7 +4,6 @@ import com.confia.kernel.CurrencyCode;
 import com.confia.kernel.CurrencyMismatchException;
 import com.confia.kernel.Money;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -32,10 +31,6 @@ public record CreditApplicationPlan(CurrencyCode currency, List<Line> lines, Mon
             Objects.requireNonNull(amount, "amount");
         }
     }
-
-    private static final Comparator<CreditSource> ORDER = Comparator.comparing(CreditSource::receivedOn)
-            .thenComparing(CreditSource::registeredAt)
-            .thenComparing(CreditSource::paymentId);
 
     public CreditApplicationPlan {
         Objects.requireNonNull(currency, "currency");
@@ -66,7 +61,7 @@ public record CreditApplicationPlan(CurrencyCode currency, List<Line> lines, Mon
         List<OpenCharge> charges = new ArrayList<>(open);
         List<Line> lines = new ArrayList<>();
         Money applied = zero;
-        for (CreditSource source : sources.stream().sorted(ORDER).toList()) {
+        for (CreditSource source : sources.stream().sorted(CreditSource.OLDEST_FIRST).toList()) {
             Money left = source.remaining();
             if (!left.isPositive()) {
                 continue;
@@ -76,7 +71,7 @@ public record CreditApplicationPlan(CurrencyCode currency, List<Line> lines, Mon
             for (AllocationPlan.Line line : plan.lines()) {
                 lines.add(new Line(source.paymentId(), line.chargeId(), line.amount()));
                 applied = applied.add(line.amount());
-                charges.replaceAll(c -> c.chargeId().equals(line.chargeId()) ? covered(c, line.amount()) : c);
+                charges.replaceAll(c -> c.chargeId().equals(line.chargeId()) ? c.covering(line.amount()) : c);
             }
         }
         return new CreditApplicationPlan(currency, lines, available, applied);
@@ -85,10 +80,5 @@ public record CreditApplicationPlan(CurrencyCode currency, List<Line> lines, Mon
     /** The credit that stays after the lines: what no open charge could receive. */
     public Money remaining() {
         return available.subtract(applied);
-    }
-
-    private static OpenCharge covered(OpenCharge charge, Money amount) {
-        return new OpenCharge(charge.chargeId(), charge.paymentConceptId(), charge.conceptCode(), charge.periodStart(),
-                charge.dueOn(), charge.total(), charge.allocated().add(amount), charge.adjusted());
     }
 }

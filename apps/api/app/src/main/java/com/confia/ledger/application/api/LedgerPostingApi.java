@@ -88,6 +88,25 @@ public interface LedgerPostingApi {
     }
 
 
+    /**
+     * A {@code CREDIT_TRANSFER} transaction to post (docs/cortes/payments-credit-transfer.md): the credit balance of a student that
+     * pays the debt of another one. Dated, with its origin, the fixed reason the ledger keeps (20 to 500 characters), its permanent
+     * key and its entries: the receivable of the source student debited and the receivable of the receiving student credited, for the
+     * same amount.
+     */
+    record CreditTransferPosting(LocalDate effectiveOn, String sourceModule, UUID sourceRefId, String reason,
+            String idempotencyKey, List<Line> lines) {
+
+        public CreditTransferPosting {
+            Objects.requireNonNull(effectiveOn, "effectiveOn");
+            Objects.requireNonNull(sourceModule, "sourceModule");
+            Objects.requireNonNull(sourceRefId, "sourceRefId");
+            Objects.requireNonNull(reason, "reason");
+            Objects.requireNonNull(idempotencyKey, "idempotencyKey");
+            lines = List.copyOf(lines);
+        }
+    }
+
     /** The transaction as posted and whether this call created it ({@code false} when the key was already posted). */
     record Posted(UUID transactionId, boolean created) {
     }
@@ -154,6 +173,13 @@ public interface LedgerPostingApi {
      * first, and an account under review refuses the write.
      */
     Posted postPayment(Actor actor, PaymentPosting posting);
+
+    /**
+     * Posts a {@code CREDIT_TRANSFER} transaction inside the transaction of the caller. Same contract as {@link #postCharge}: no
+     * transaction opened, no security context applied, no retry; the missing sub-accounts of the students are opened and locked
+     * first (in the order student, currency), and an account under review refuses the write.
+     */
+    Posted postCreditTransfer(Actor actor, CreditTransferPosting posting);
 
     /**
      * Posts the exact mirror of a charge transaction inside the transaction of the caller. Same contract as {@link
