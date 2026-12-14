@@ -5534,7 +5534,7 @@
             "type" : "string"
           },
           "kind" : {
-            "enum" : [ "CHARGE", "DISCOUNT", "PAYMENT", "LATE_FEE", "CREDIT_NOTE", "REVERSAL", "ADJUSTMENT", "WRITE_OFF" ],
+            "enum" : [ "CHARGE", "DISCOUNT", "PAYMENT", "LATE_FEE", "CREDIT_NOTE", "REVERSAL", "ADJUSTMENT", "WRITE_OFF", "CREDIT_TRANSFER" ],
             "type" : "string"
           },
           "lineNumber" : {
