@@ -5,6 +5,7 @@ import com.confia.payments.domain.InvalidPaymentsValueException;
 import com.confia.shared.security.Digests;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.HexFormat;
@@ -44,6 +45,11 @@ final class PaymentRequests {
     /** Today in the time zone of the institution. */
     static LocalDate today(Clock clock) {
         return LocalDate.now(clock.withZone(INSTITUTION_ZONE));
+    }
+
+    /** The institution's calendar day of {@code instant}, so a decision and its ledger entry never fall on different days. */
+    static LocalDate dayOf(Instant instant) {
+        return LocalDate.ofInstant(instant, INSTITUTION_ZONE);
     }
 
     /** SHA-256 of the parts, in order and separated, in lowercase hexadecimal. */
