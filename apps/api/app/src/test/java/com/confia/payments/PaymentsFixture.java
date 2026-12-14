@@ -24,9 +24,11 @@ import com.confia.charges.infrastructure.JooqChargePlanItemRepository;
 import com.confia.charges.infrastructure.JooqChargePlanRepository;
 import com.confia.charges.infrastructure.JooqChargeRepository;
 import com.confia.charges.infrastructure.JooqChargeVoidRepository;
+import com.confia.guardians.infrastructure.JooqStudentSiblings;
 import com.confia.identity.application.AccountOwnRecordPolicy;
 import com.confia.identity.infrastructure.JooqStaffRoleAssignmentRepository;
 import com.confia.payments.application.ApplyStudentCredit;
+import com.confia.payments.application.DecideCreditTransfer;
 import com.confia.payments.application.ConfirmPayment;
 import com.confia.payments.application.DecidePaymentReversal;
 import com.confia.payments.application.GetPayment;
@@ -34,12 +36,16 @@ import com.confia.payments.application.ListCreditApplications;
 import com.confia.payments.application.ListPayments;
 import com.confia.payments.application.ManagePostingAccounts;
 import com.confia.payments.application.RegisterPayment;
+import com.confia.payments.application.RequestCreditTransfer;
 import com.confia.payments.application.RejectPayment;
 import com.confia.payments.application.RequestPaymentReversal;
+import com.confia.payments.application.ViewCreditSiblings;
+import com.confia.payments.application.ViewCreditTransfers;
 import com.confia.payments.application.ViewPaymentReversals;
 import com.confia.payments.application.ViewStudentCredit;
 import com.confia.payments.infrastructure.AllocationChargePayments;
 import com.confia.payments.infrastructure.JooqCreditApplicationRepository;
+import com.confia.payments.infrastructure.JooqCreditTransferRepository;
 import com.confia.payments.infrastructure.JooqPaymentAllocationRepository;
 import com.confia.payments.infrastructure.JooqPaymentDecisionRepository;
 import com.confia.payments.infrastructure.JooqPaymentRepository;
@@ -160,8 +166,8 @@ public abstract class PaymentsFixture extends ChargesLedgerFixture {
 
     protected RequestPaymentReversal requestReversal(Clock clock) {
         return new RequestPaymentReversal(transactionRunner(), new JooqPaymentRepository(dsl),
-                new JooqPaymentReversalRepository(dsl), new JooqStudentDirectory(dsl), cashPaymentReversals(), paymentScope(),
-                new JooqAuditLogWriter(dsl), clock);
+                new JooqPaymentReversalRepository(dsl), new JooqCreditTransferRepository(dsl), new JooqStudentDirectory(dsl),
+                cashPaymentReversals(), paymentScope(), new JooqAuditLogWriter(dsl), clock);
     }
 
     protected DecidePaymentReversal decideReversal() {
@@ -170,8 +176,9 @@ public abstract class PaymentsFixture extends ChargesLedgerFixture {
 
     protected DecidePaymentReversal decideReversal(Clock clock) {
         return new DecidePaymentReversal(transactionRunner(), new JooqPaymentRepository(dsl),
-                new JooqPaymentDecisionRepository(dsl), new JooqPaymentReversalRepository(dsl), new JooqStudentDirectory(dsl),
-                cashPaymentReversals(), ledger(), paymentScope(), new JooqAuditLogWriter(dsl), clock);
+                new JooqPaymentDecisionRepository(dsl), new JooqPaymentReversalRepository(dsl), new JooqCreditTransferRepository(dsl),
+                new JooqStudentDirectory(dsl), cashPaymentReversals(), ledger(), paymentScope(), new JooqAuditLogWriter(dsl),
+                clock);
     }
 
     protected ViewPaymentReversals viewReversals() {
@@ -198,6 +205,36 @@ public abstract class PaymentsFixture extends ChargesLedgerFixture {
     protected ListCreditApplications listCreditApplications() {
         return new ListCreditApplications(transactionRunner(), new JooqStudentDirectory(dsl),
                 new JooqCreditApplicationRepository(dsl), payable());
+    }
+
+    protected ViewCreditSiblings viewCreditSiblings() {
+        return new ViewCreditSiblings(transactionRunner(), new JooqStudentDirectory(dsl), new JooqStudentSiblings(dsl),
+                new JooqPaymentAllocationRepository(dsl), payable());
+    }
+
+    protected RequestCreditTransfer requestCreditTransfer() {
+        return requestCreditTransfer(NOW);
+    }
+
+    protected RequestCreditTransfer requestCreditTransfer(Clock clock) {
+        return new RequestCreditTransfer(transactionRunner(), new JooqStudentDirectory(dsl), new JooqStudentSiblings(dsl),
+                new JooqCreditTransferRepository(dsl), new JooqCreditApplicationRepository(dsl),
+                new JooqPaymentAllocationRepository(dsl), payable(), new JooqAuditLogWriter(dsl), clock);
+    }
+
+    protected DecideCreditTransfer decideCreditTransfer() {
+        return decideCreditTransfer(NOW);
+    }
+
+    protected DecideCreditTransfer decideCreditTransfer(Clock clock) {
+        return new DecideCreditTransfer(transactionRunner(), new JooqStudentDirectory(dsl), new JooqStudentSiblings(dsl),
+                new JooqCreditTransferRepository(dsl), new JooqCreditApplicationRepository(dsl),
+                new JooqPaymentAllocationRepository(dsl), payable(), ledger(), new JooqAuditLogWriter(dsl), clock);
+    }
+
+    protected ViewCreditTransfers viewCreditTransfers() {
+        return new ViewCreditTransfers(transactionRunner(), new JooqCreditTransferRepository(dsl), new JooqStudentDirectory(dsl),
+                payable(), NOW);
     }
 
     protected ManagePostingAccounts managePaymentAccounts() {
