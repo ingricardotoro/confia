@@ -522,6 +522,13 @@ puede aprobarlo, y una solicitud pendiente vence a las 72 horas. Al aprobar, el 
 el pago pasa a `reversed`; sus aplicaciones dejan de contar. Un pago en efectivo solo se reversa mientras su sesión de caja sigue
 abierta, con un movimiento de salida `payment_out` en esa sesión. Rechazar exige motivo y no toca el libro.
 
+**Avance (2026-12-13).** Entregable 8, primer corte de tres, construido en el corte `payments-credit-apply` (PR #394 a #397):
+el saldo a favor de un estudiante, que es lo no aplicado de sus pagos confirmados, se aplica a mano a sus cargos abiertos de la
+misma moneda, desde el estado de cuenta, por quien tiene `payments:create`. Se toman los pagos del más antiguo al más reciente y
+los cargos en el mismo orden que la aplicación de un pago; sin saldo o sin cargos abiertos se rechaza (`nothing-to-apply`). No
+registra asiento, porque el saldo a favor ya es la cuenta por cobrar negativa del estudiante (supuesto pendiente de validar con la
+contabilidad), y un reverso posterior del pago reabre los cargos. Siguen la transferencia a un hermano y el reembolso.
+
 **Criterios de salida:**
 
 - [x] No se puede registrar un pago en efectivo sin sesión de caja abierta (INV-20). Verificado por prueba de extremo a extremo. PR #343
