@@ -139,3 +139,56 @@ aprueba; el cargo del hermano queda con L 500.00 pendientes, el origen con L 200
   `StudentStatementLine` (`charges/web/StatementResponse`) y la etiqueta de `admin.json` deben incluir el valor nuevo.
 - Supuestos pendientes de validar con la contabilidad: como en el corte 3, el saldo a favor no se reclasifica a un pasivo, y la
   transferencia no genera documento fiscal (no hay facturas hasta F5). Deshacer una transferencia queda fuera de este corte.
+
+### Pantallas (T2)
+
+- **Dónde está.** En el estado de cuenta (`/charges/statement`), dentro de la sección del saldo a favor, para el estudiante elegido. La dirección
+  guarda además la página de las solicitudes (`transferPage`), de modo que la vista se puede compartir. Como en el corte anterior, las
+  pantallas viven en `features/charges` (una funcionalidad no importa a otra) y las operaciones, las claves de consulta y el contrato de las
+  seis rutas en `shared/api/payment-credit-transfer-operations.ts` y `shared/query-keys/payment-credit-transfer-keys.ts`. Las claves cuelgan del
+  prefijo `payments`, así que cualquier escritura de pagos que invalide ese prefijo también vuelve a leer hermanos y solicitudes.
+- **Acción «Transferir a un hermano».** Junto a «Aplicar saldo a favor», solo con `payments:void` y solo para una moneda en la que el servidor dice
+  que algún hermano debe (la lista de hermanos trae únicamente las monedas con deuda). Se ofrece aunque el estudiante no tenga cargos abiertos,
+  porque la transferencia paga los cargos del hermano. Sin `payments:void` no se piden los hermanos ni se dibuja la acción.
+- **Diálogo de solicitud.** Muestra el saldo a favor disponible y, al elegir al hermano, lo que el servidor dice que debe, ambos con el componente de
+  importes. Pide el hermano, el monto (texto: solo dígitos y hasta dos decimales, validado con el esquema generado y la regla de caracteres
+  compartida; el navegador no lo convierte en número ni lo compara con el saldo ni con la deuda) y el motivo de 20 a 500 caracteres. Envía con
+  `POST /credit-transfers` y una `Idempotency-Key` que pertenece a la intención: se repite igual mientras el resultado es desconocido (red caída,
+  respuesta sin sentido, error 500) y se renueva tras una negativa definitiva o si cambia lo que se envía. No se puede cerrar mientras envía, no hay
+  actualización optimista y, al confirmar, se vuelven a leer las solicitudes y un mensaje se anuncia en una región en vivo.
+- **Solicitudes.** Lista de las transferencias que el estudiante da o recibe, la más reciente primero, paginada en el servidor (10 por página), con
+  fecha, par de estudiantes, monto, estado (texto con punto como segundo portador), cuándo vence la pendiente, el motivo, el motivo del rechazo y los
+  cargos que pagó una aprobada. Estados de carga (esqueleto), vacío (con «Volver a consultar»), error (mensaje, código de seguimiento y reintento) y
+  éxito.
+- **Decisión.** «Aprobar» y «Rechazar» aparecen solo con `payments:approve`, solo en una solicitud pendiente y nunca para quien la hizo (la interfaz
+  solo oculta: el servidor responde 403 `self-approval-forbidden` en el caso de uso y en el disparador). El diálogo de aprobación repite quién da,
+  quién recibe, el monto y el motivo, y dice lo que hace (el monto sale del saldo a favor, queda en el libro mayor y se aplica de inmediato a los
+  cargos del hermano). El de rechazo pide el motivo de 20 a 500 caracteres. Ambos envían con su `Idempotency-Key` de la intención (renovada tras una
+  negativa definitiva). Tras aprobar, que mueve dinero, se vuelve a leer todo lo que cuelga de los pagos (saldo a favor de ambos estudiantes,
+  hermanos, solicitudes, asignaciones), los estados de cuenta y los cargos del estudiante; tras rechazar solo las solicitudes. Los indicadores del
+  tablero no tienen consulta propia todavía; cuando la tengan se invalidarán aquí.
+- **Errores.** Texto propio para `transfer-exceeds-available`, `not-a-sibling`, `credit-transferred` y `credit-transfer-already-decided`
+  (`problem.*`), y para `self-approval-forbidden` y `approval-expired` en la transferencia (`charges.transfer.errors.*`, porque el texto general habla de
+  un pago o de un cargo). `idempotency-payload-mismatch` usa el texto que ya existía. Todos conservan el código de seguimiento. Cuando la respuesta
+  indica que la pantalla quedó desactualizada (ya decidida, vencida, monto que ya no alcanza, no es hermano, no existe) se vuelven a leer los datos de
+  pagos. El reverso de un pago también muestra el texto de `credit-transferred`. La línea `CREDIT_TRANSFER` del estado de cuenta tiene su etiqueta
+  («Transferencia de saldo a favor»).
+- **API simulada** (`e2e/mock-api/payments-credit-transfer-model.ts`, enganchada a `payments-model.ts`): modela las seis operaciones con las reglas
+  del backend que una prueba de recorrido necesita (hermanos = estudiantes del registro con el mismo apellido, porque el simulador no tiene encargados;
+  solicitud pendiente sin efecto; `not-a-sibling`; `transfer-exceeds-available` al solicitar y de nuevo al aprobar; vencimiento a las 72 horas;
+  autoaprobación; decisión repetida; aprobación que reparte los pagos del origen, del más antiguo al más nuevo, sobre los cargos abiertos del hermano y
+  deja la línea `CREDIT_TRANSFER` en los dos estados de cuenta; rechazo con motivo; repetición idempotente y `idempotency-payload-mismatch`; lista
+  paginada y filtrada en el servidor) y el preset `payments-credit-transfer`: el de `payments-credit` más una solicitud de otra persona, de hace una
+  hora, para mover L 300.00 al hermano. Como el simulador inicia sesión con una sola cuenta, la solicitud de otra persona está sembrada.
+- **Pruebas.** De componente (los cuatro componentes de presentación con sus estados y el botón del panel), de contenedor con MSW sobre la ruta real
+  (lectura del estudiante de la dirección, paginación en el servidor, solicitud con su clave, repetición de la misma clave y renovación, negativa por
+  cada código, errores de campo de un 400, diálogo no descartable mientras envía, compuertas `payments:void`, `payments:approve` y `payments:read`,
+  sin acción cuando ningún hermano debe, aprobación oculta para quien solicitó, aprobación y rechazo con la relectura de lo derivado, vacío y error con
+  reintento), del modelo de validación, de la clasificación de errores, de las operaciones, del mapeo de códigos y de la API simulada. Un recorrido
+  `payments-credit-transfer.e2e.ts` (solicitud, sin acción sobre la propia, aprobación de la de otra persona, saldo que baja y línea en el estado de
+  cuenta del hermano) y siete entradas en la matriz de axe, en claro y en oscuro (`transfer-ready`, `transfer-request-dialog`,
+  `transfer-approve-dialog`, `transfer-reject-dialog`, `transfer-requested`, `transfer-approved`, `transfer-empty`).
+- **Fuera del alcance de este corte.** Un filtro por estado en la lista (el servidor lo admite; la pantalla muestra todas, la más reciente primero), una
+  vista previa de los cargos que pagaría la transferencia (se calcularía en el navegador; no existe: el servidor decide al aprobar y la solicitud
+  pendiente aún no tiene pares) y el estado de error de los hermanos en la matriz de axe (comparte los fallos del preset con las demás lecturas; se
+  prueba en componente y en contenedor).
