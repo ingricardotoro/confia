@@ -2107,4 +2107,80 @@ export const MATRIX: readonly GateCombination[] = [
     arrange: (page) => openChargesRoute(page, CREDIT_STATEMENT),
     expected: (page) => page.getByText("El estudiante no tiene saldo a favor"),
   },
+  // The transfer of credit to a sibling (payments-credit-transfer cut): the credit with its action and a request of another person to decide, the dialog of the request,
+  // the two decision dialogs, the list after a request of the person and after an approval, and the list with no request (the failed reads are proven by the component
+  // tests: the reads share the failures the preset serves).
+  {
+    route: CREDIT_STATEMENT,
+    state: "transfer-ready",
+    preset: "payments-credit-transfer",
+    arrange: (page) => openChargesRoute(page, CREDIT_STATEMENT),
+    expected: (page) => page.getByRole("button", { name: /Aprobar la transferencia de E-000001 a E-000002/ }),
+  },
+  {
+    route: CREDIT_STATEMENT,
+    state: "transfer-request-dialog",
+    preset: "payments-credit-transfer",
+    opensDialog: true,
+    arrange: async (page) => {
+      await openChargesRoute(page, CREDIT_STATEMENT);
+      await page.getByRole("button", { name: /Transferir a un hermano el saldo a favor en/ }).click();
+    },
+    expected: (page) => page.getByRole("dialog", { name: "Transferir saldo a favor a un hermano" }),
+  },
+  {
+    route: CREDIT_STATEMENT,
+    state: "transfer-approve-dialog",
+    preset: "payments-credit-transfer",
+    opensDialog: true,
+    arrange: async (page) => {
+      await openChargesRoute(page, CREDIT_STATEMENT);
+      await page.getByRole("button", { name: /Aprobar la transferencia de E-000001 a E-000002/ }).click();
+    },
+    expected: (page) => page.getByRole("dialog", { name: "Aprobar la transferencia" }),
+  },
+  {
+    route: CREDIT_STATEMENT,
+    state: "transfer-reject-dialog",
+    preset: "payments-credit-transfer",
+    opensDialog: true,
+    arrange: async (page) => {
+      await openChargesRoute(page, CREDIT_STATEMENT);
+      await page.getByRole("button", { name: /Rechazar la transferencia de E-000001 a E-000002/ }).click();
+    },
+    expected: (page) => page.getByRole("dialog", { name: "Rechazar la transferencia" }),
+  },
+  {
+    route: CREDIT_STATEMENT,
+    state: "transfer-requested",
+    preset: "payments-credit-transfer",
+    arrange: async (page) => {
+      await openChargesRoute(page, CREDIT_STATEMENT);
+      await page.getByRole("button", { name: /Transferir a un hermano el saldo a favor en/ }).click();
+      const request = page.getByRole("dialog", { name: "Transferir saldo a favor a un hermano" });
+      await request.getByLabel(/Hermano que recibe/).selectOption({ index: 1 });
+      await request.getByLabel(/Monto a transferir/).fill("500.00");
+      await request.getByLabel(/^Motivo/).fill("La familia pidió pagar la colegiatura del hermano.");
+      await request.getByRole("button", { name: "Solicitar transferencia" }).click();
+    },
+    expected: (page) => page.getByText(/La solicitud de transferencia quedó pendiente de aprobación/),
+  },
+  {
+    route: CREDIT_STATEMENT,
+    state: "transfer-approved",
+    preset: "payments-credit-transfer",
+    arrange: async (page) => {
+      await openChargesRoute(page, CREDIT_STATEMENT);
+      await page.getByRole("button", { name: /Aprobar la transferencia de E-000001 a E-000002/ }).click();
+      await page.getByRole("dialog", { name: "Aprobar la transferencia" }).getByRole("button", { name: "Aprobar transferencia" }).click();
+    },
+    expected: (page) => page.getByText(/La transferencia quedó aprobada y aplicada a los cargos del hermano/),
+  },
+  {
+    route: CREDIT_STATEMENT,
+    state: "transfer-empty",
+    preset: "payments-credit",
+    arrange: (page) => openChargesRoute(page, CREDIT_STATEMENT),
+    expected: (page) => page.getByText("Todavía no hay transferencias"),
+  },
 ];

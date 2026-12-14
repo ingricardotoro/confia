@@ -95,5 +95,9 @@ export const PROBLEM_KEYS: Readonly<Record<ProblemCode | "unknown", AdminKey>> =
   "payment-reversal-pending": "problem.paymentReversalPending",
   "payment-reversal-already-decided": "problem.paymentReversalAlreadyDecided",
   "nothing-to-apply": "problem.nothingToApply",
+  "transfer-exceeds-available": "problem.transferExceedsAvailable",
+  "not-a-sibling": "problem.notASibling",
+  "credit-transferred": "problem.creditTransferred",
+  "credit-transfer-already-decided": "problem.creditTransferAlreadyDecided",
   unknown: "problem.unexpected",
 };

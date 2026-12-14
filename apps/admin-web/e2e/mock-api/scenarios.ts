@@ -214,6 +214,9 @@ const PRESETS: Readonly<Record<string, PresetDefinition>> = {
   // The credit balance (payments-credit-apply cut): a confirmed transfer of L 2,000.00 of the first student that no charge received, so the student has credit and
   // open charges and the statement offers to apply it.
   "payments-credit": { login: "authenticated", enrolled: false, payments: { ...DEFAULT_PAYMENTS, seed: "credit" } },
+  // The transfer of credit to a sibling (payments-credit-transfer cut): the credit scenario plus a request of another person, an hour ago, to move L 300.00 of it to the
+  // sibling of the student, so the person can request another transfer and approve or reject the one of the other.
+  "payments-credit-transfer": { login: "authenticated", enrolled: false, payments: { ...DEFAULT_PAYMENTS, seed: "credit-transfer" } },
   "payments-accounts-incomplete": { login: "authenticated", enrolled: false, payments: { ...DEFAULT_PAYMENTS, accounts: "incomplete" } },
   "statement-empty": { login: "authenticated", enrolled: false, statement: { ...DEFAULT_STATEMENT, seed: "empty" } },
   "statement-forbidden": { login: "authenticated", enrolled: false, statement: { ...DEFAULT_STATEMENT, access: "forbidden" } },

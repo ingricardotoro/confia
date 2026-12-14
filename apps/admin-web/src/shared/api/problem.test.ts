@@ -114,6 +114,10 @@ describe("the known codes", () => {
         "payment-reversal-pending",
         "payment-reversal-already-decided",
         "nothing-to-apply",
+        "transfer-exceeds-available",
+        "not-a-sibling",
+        "credit-transferred",
+        "credit-transfer-already-decided",
       ].sort(),
     );
   });

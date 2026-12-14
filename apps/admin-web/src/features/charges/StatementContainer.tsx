@@ -55,7 +55,7 @@ export function StatementContainer({ search, onSearchChange }: StatementContaine
   const currencies = known !== undefined && known.studentId === search.studentId ? known.currencies : [];
 
   const change = (next: Partial<StatementSearch>) => {
-    onSearchChange({ ...search, page: 1, creditPage: 1, ...next });
+    onSearchChange({ ...search, page: 1, creditPage: 1, transferPage: 1, ...next });
   };
 
   const searchState: StatementStudentSearchState =
@@ -139,6 +139,10 @@ export function StatementContainer({ search, onSearchChange }: StatementContaine
             historyPage={search.creditPage}
             onHistoryPageChange={(creditPage) => {
               onSearchChange({ ...search, creditPage });
+            }}
+            transferPage={search.transferPage}
+            onTransferPageChange={(transferPage) => {
+              onSearchChange({ ...search, transferPage });
             }}
           />
         )

@@ -7,10 +7,15 @@ import {
   CreditApplication,
   CreditApplicationPage,
   CreditLine,
+  CreditSiblings,
+  CreditTransfer,
+  CreditTransferPage,
   CurrencyCredit,
   StudentCredit,
   type CreditApplicationOutput,
   type CreditLineOutput,
+  type CreditSiblingOutput,
+  type CreditTransferOutput,
   type CurrencyCreditOutput,
   AssignmentPageResponse,
   AssignmentResponse,
@@ -1691,5 +1696,51 @@ export function creditApplicationPage(
   paging: { readonly page?: number; readonly size?: number; readonly total?: number } = {},
 ): ContractResponse {
   const body = checked("credit applications page", CreditApplicationPage, { items, page: paging.page ?? 0, size: paging.size ?? 10, total: paging.total ?? items.length });
+  return { status: 200, body, contentType: JSON_TYPE };
+}
+
+// The credit transfer cut (payments-credit-transfer): the siblings of a student with what each owes, and the requests to move credit to one of them.
+
+/** The siblings of a student: each owes L 800.00 in lempiras unless the override says otherwise. */
+export function creditSiblings(siblings: readonly Partial<CreditSiblingOutput>[], studentId = "00000000-0000-4000-8000-000000005001"): ContractResponse {
+  const rows = siblings.map((sibling, index) => ({
+    studentId: `00000000-0000-4000-8000-00000000500${String(index + 2)}`,
+    studentCode: `E-00000${String(index + 2)}`,
+    firstName: "Luis",
+    lastName: "Aguilar",
+    debts: [{ currency: "HNL", owed: HNL("800.00") }],
+    ...sibling,
+  }));
+  return { status: 200, body: checked("CreditSiblings", CreditSiblings, { studentId, siblings: rows }), contentType: JSON_TYPE };
+}
+
+/** A request to move L 300.00 of the credit of the first student to the second, pending and made by someone else (the reviewer account is not the requester). */
+export function creditTransfer(override: Partial<CreditTransferOutput> = {}): CreditTransferOutput {
+  return checked("CreditTransfer", CreditTransfer, {
+    id: "00000000-0000-4000-8000-000000a00001",
+    fromStudentId: "00000000-0000-4000-8000-000000005001",
+    fromStudentCode: "E-000001",
+    toStudentId: "00000000-0000-4000-8000-000000005002",
+    toStudentCode: "E-000002",
+    amount: HNL("300.00"),
+    reason: "El hermano tiene una deuda abierta y la familia lo pidió.",
+    status: "PENDING",
+    requestedBy: "00000000-0000-4000-8000-0000000000c9",
+    requestedAt: STAMP,
+    expiresAt: "2026-11-04T12:00:00Z",
+    lines: [],
+    ...override,
+  });
+}
+
+export function creditTransferRecord(row: unknown, status: 200 | 201 = 201): ContractResponse {
+  return { status, body: checked("credit transfer record", CreditTransfer, row), contentType: JSON_TYPE };
+}
+
+export function creditTransferPage(
+  items: readonly unknown[],
+  paging: { readonly page?: number; readonly size?: number; readonly total?: number } = {},
+): ContractResponse {
+  const body = checked("credit transfers page", CreditTransferPage, { items, page: paging.page ?? 0, size: paging.size ?? 10, total: paging.total ?? items.length });
   return { status: 200, body, contentType: JSON_TYPE };
 }

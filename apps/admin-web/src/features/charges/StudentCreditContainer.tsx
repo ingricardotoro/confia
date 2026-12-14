@@ -4,15 +4,21 @@ import { usePermissions } from "../../shared/permissions/permissions.tsx";
 import { loadFailureOf } from "../../shared/resource-screen/resource-failure.ts";
 import { ApplyCreditContainer } from "./ApplyCreditContainer.tsx";
 import { CreditHistoryContainer } from "./CreditHistoryContainer.tsx";
-import type { CurrencyCredit } from "./charges-types.ts";
+import { CreditTransferRequestContainer } from "./CreditTransferRequestContainer.tsx";
+import { CreditTransfersContainer } from "./CreditTransfersContainer.tsx";
+import type { CreditSibling, CurrencyCredit } from "./charges-types.ts";
 import { CreditPanelView, type CreditPanelState } from "./components/CreditPanelView.tsx";
 import { useStudentCredit } from "./use-credit-queries.ts";
+import { useCreditSiblings } from "./use-credit-transfer-queries.ts";
 
 export interface StudentCreditContainerProps {
   readonly studentId: string;
   /** The page of the history, counted from 1, kept in the address of the statement. */
   readonly historyPage: number;
   readonly onHistoryPageChange: (page: number) => void;
+  /** The page of the transfers of credit, counted from 1, kept in the address of the statement. */
+  readonly transferPage: number;
+  readonly onTransferPageChange: (page: number) => void;
 }
 
 /**
@@ -20,14 +26,25 @@ export interface StudentCreditContainerProps {
  * `payments:create` is offered the action (the interface only hides: the server decides every request). The dialog restates the preview the server sent and
  * confirms with the `Idempotency-Key` of the person's intent. When the server confirms, the statement, the charges, the credit and the history are read again
  * by the write itself and a success message is announced in a live region.
+ *
+ * The transfer of credit to a sibling is offered to whoever holds `payments:void`, for a currency in which the server says some sibling owes; the requests (given
+ * or received) are listed below with the decision for whoever holds `payments:approve` and did not make them.
  */
-export function StudentCreditContainer({ studentId, historyPage, onHistoryPageChange }: StudentCreditContainerProps) {
+export function StudentCreditContainer({ studentId, historyPage, onHistoryPageChange, transferPage, onTransferPageChange }: StudentCreditContainerProps) {
   const { t } = useAdminText();
   const { can } = usePermissions();
   const mayRead = can("payments:read");
   const credit = useStudentCredit(studentId, mayRead);
   const [applying, setApplying] = useState<CurrencyCredit>();
   const [notice, setNotice] = useState<string>();
+  const mayTransfer = can("payments:void");
+  const siblings = useCreditSiblings(studentId, mayRead && mayTransfer);
+  const [transferring, setTransferring] = useState<{ readonly credit: CurrencyCredit; readonly siblings: readonly CreditSibling[] }>();
+  const [transferNotice, setTransferNotice] = useState<string>();
+
+  /** The siblings that owe something in the currency, as the server listed them. */
+  const owingIn = (currency: string): readonly CreditSibling[] =>
+    (siblings.data?.siblings ?? []).filter((sibling) => sibling.debts.some((debt) => debt.currency === currency));
 
   if (!mayRead) return null;
 
@@ -53,6 +70,13 @@ export function StudentCreditContainer({ studentId, historyPage, onHistoryPageCh
         canApply={can("payments:create")}
         onRefresh={() => void credit.refetch()}
         notice={notice}
+        canTransfer={(currency) => mayTransfer && owingIn(currency).length > 0}
+        onTransfer={(currency) => {
+          setTransferNotice(undefined);
+          // As the dialog of the application, it keeps the credit and the siblings the person saw: the reads that follow a request must not change them under them.
+          const chosen = credit.data?.credits.find((entry) => entry.currency === currency);
+          if (chosen !== undefined) setTransferring({ credit: chosen, siblings: owingIn(currency) });
+        }}
         onApply={(currency) => {
           setNotice(undefined);
           // The dialog keeps the preview the person saw: the reads that follow a confirmed application must not change it under them.
@@ -72,7 +96,22 @@ export function StudentCreditContainer({ studentId, historyPage, onHistoryPageCh
           }}
         />
       )}
+      {transferring === undefined ? null : (
+        <CreditTransferRequestContainer
+          studentId={studentId}
+          credit={transferring.credit}
+          siblings={transferring.siblings}
+          onClose={() => {
+            setTransferring(undefined);
+          }}
+          onRequested={() => {
+            setTransferring(undefined);
+            setTransferNotice(t("charges.transfer.request.requestedNotice"));
+          }}
+        />
+      )}
       <CreditHistoryContainer studentId={studentId} page={historyPage} onPageChange={onHistoryPageChange} />
+      <CreditTransfersContainer studentId={studentId} page={transferPage} onPageChange={onTransferPageChange} notice={transferNotice} onNoticeChange={setTransferNotice} />
     </div>
   );
 }
