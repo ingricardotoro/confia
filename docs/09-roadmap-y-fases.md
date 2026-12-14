@@ -529,6 +529,14 @@ los cargos en el mismo orden que la aplicación de un pago; sin saldo o sin carg
 registra asiento, porque el saldo a favor ya es la cuenta por cobrar negativa del estudiante (supuesto pendiente de validar con la
 contabilidad), y un reverso posterior del pago reabre los cargos. Siguen la transferencia a un hermano y el reembolso.
 
+**Avance (2026-12-14).** Entregable 8, segundo corte de tres, construido en el corte `payments-credit-transfer` (PR #400 a
+#403): el saldo a favor de un estudiante, total o parcial, se transfiere a un hermano, que es un estudiante que comparte con él un
+encargado con vínculo vigente. Quien tiene `payments:void` lo solicita con un motivo y otra persona con `payments:approve` lo
+aprueba o rechaza dentro de 72 horas. Al aprobar, el monto se aplica de inmediato a los cargos abiertos del hermano, nunca más de
+lo que debe, y el libro registra un asiento `CREDIT_TRANSFER` entre las dos subcuentas. El reverso de un pago cuyo saldo se
+transfirió se rechaza (`credit-transferred`); no hay documento fiscal hasta F5 (supuesto pendiente de validar con la contabilidad).
+Sigue el reembolso.
+
 **Criterios de salida:**
 
 - [x] No se puede registrar un pago en efectivo sin sesión de caja abierta (INV-20). Verificado por prueba de extremo a extremo. PR #343
