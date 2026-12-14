@@ -188,6 +188,18 @@ public final class PermissionedEndpoints {
                 Permission.PAYMENTS_CREATE));
         endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/payments/credit-applications",
                 Permission.PAYMENTS_READ));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/payments/credit-transfers/siblings",
+                Permission.PAYMENTS_READ));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/payments/credit-transfers",
+                Permission.PAYMENTS_VOID));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/payments/credit-transfers",
+                Permission.PAYMENTS_READ));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/payments/credit-transfers/{id}",
+                Permission.PAYMENTS_READ));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/payments/credit-transfers/{id}/approve",
+                Permission.PAYMENTS_APPROVE));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/payments/credit-transfers/{id}/reject",
+                Permission.PAYMENTS_APPROVE));
         endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/payments/{id}", Permission.PAYMENTS_READ));
         endpoints.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/payments/{id}/confirm",
                 Permission.PAYMENTS_APPROVE));

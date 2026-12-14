@@ -179,7 +179,7 @@ public final class DecideCreditTransfer {
         }
         CreditTransferPlan plan = planner.plan(institution, request.fromStudentId(), request.toStudentId(), request.amount());
         UUID receivable = charges.receivableAccount(institution).orElseThrow(PostingAccountsIncompleteException::new);
-        LocalDate today = PaymentRequests.today(clock);
+        LocalDate today = PaymentRequests.dayOf(now);
         LedgerPostingApi.Posted posted = ledger.postCreditTransfer(ledgerActor, new LedgerPostingApi.CreditTransferPosting(today,
                 PaymentPoster.SOURCE_MODULE, request.id(), LEDGER_REASON, "payments:credit-transfer:" + request.id(),
                 List.of(new LedgerPostingApi.Line(receivable, request.fromStudentId(), LedgerPostingApi.Side.DEBIT,

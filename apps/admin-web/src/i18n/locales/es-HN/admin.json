@@ -592,7 +592,8 @@
         "CREDIT_NOTE": "Nota de crédito",
         "REVERSAL": "Reverso",
         "ADJUSTMENT": "Ajuste",
-        "WRITE_OFF": "Condonación"
+        "WRITE_OFF": "Condonación",
+        "CREDIT_TRANSFER": "Transferencia de saldo a favor"
       },
       "picker": {
         "label": "Estudiante",

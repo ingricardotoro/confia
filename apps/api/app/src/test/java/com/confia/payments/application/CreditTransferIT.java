@@ -805,4 +805,188 @@ class CreditTransferIT extends PaymentsFixture {
                 .hasMessageContaining("a transfer links only allocations");
         assertThat(count(pay, "select count(*) from payments_credit_transfer_line where institution_id = ?")).isEqualTo(1);
     }
+
+    // Database guards and races, from the independent verification of this cut.
+
+    private long deadlocks(Pay pay) throws SQLException {
+        try (Connection c = StaffRoleFixtures.ownerTransaction(pay.institution());
+                var st = c.createStatement()) {
+            var rs = st.executeQuery("select deadlocks from pg_stat_database where datname = current_database()");
+            rs.next();
+            long d = rs.getLong(1);
+            c.rollback();
+            return d;
+        }
+    }
+
+    /** Two siblings that each hold 500.00 of credit and each owe the 880.00 of March. */
+    private Pay mutualSiblings() throws SQLException {
+        Pay pay = siblings();
+        cashPayment(pay, 1, "1380.00");
+        accrue(pay.env(), "mar", MARCH);
+        return pay;
+    }
+
+    @Test
+    void approvalsInOppositeDirectionsNeverDeadlock() throws Exception {
+        for (int round = 0; round < 4; round++) {
+            Pay pay = mutualSiblings();
+            CreditTransferView ab = request(pay, "rq-ab", "300.00");
+            CreditTransferView ba = requestCreditTransfer().request(pay.accountant(), request(), "rq-ba", pay.student(1),
+                    pay.student(0), "300.00", WHY);
+            AuthenticatedActor other = actorOf(pay.institution(), "administrator");
+            Thread.sleep(1500);
+            long before = deadlocks(pay);
+            List<Object> outcomes = race(List.of(() -> approve(pay.administrator(), "ap-ab", ab.id()),
+                    () -> approve(other, "ap-ba", ba.id())));
+            assertThat(outcomes).as("round %s: %s", round, outcomes).allMatch(o -> o instanceof CreditTransferView);
+            Thread.sleep(1500);
+            assertThat(deadlocks(pay)).as("deadlocks detected by PostgreSQL in round %s", round).isEqualTo(before);
+            assertThat(transfersPosted(pay)).isEqualTo(2);
+            assertThat(available(pay, 0)).isEqualByComparingTo("200.00");
+            assertThat(available(pay, 1)).isEqualByComparingTo("200.00");
+            assertThat(ledger().unbalancedTransactions(new InstitutionId(pay.institution()))).isEmpty();
+        }
+    }
+
+    @Test
+    void anApprovalRacingARegistrationForTheSiblingNeverOverAllocates() throws Exception {
+        Pay pay = siblings();
+        CreditTransferView requested = request(pay, "rq-1", "500.00");
+        List<Object> outcomes = race(List.of(() -> approve(pay.administrator(), "ap-a", requested.id()),
+                () -> cashPayment(pay, 1, "880.00")));
+        assertThat(covered(pay, chargeOf(pay, 1)).compareTo(hnl("880.00"))).as("%s", outcomes).isLessThanOrEqualTo(0);
+        assertThat(ledger().unbalancedTransactions(new InstitutionId(pay.institution()))).isEmpty();
+    }
+
+    /** Posts by SQL, as the owner in one transaction, a complete approval of {@code transfer} (100.00) and returns its decision id. */
+    private UUID sqlApproval(Connection c, Pay pay, UUID transfer, UUID approver, String amount) throws SQLException {
+        UUID transaction = UUID.randomUUID();
+        UUID decision = UUID.randomUUID();
+        UUID fromAccount = firstId(pay.institution(), "select id from ledger_student_account where institution_id = ? and student_id = ?",
+                pay.institution(), pay.student(0));
+        UUID toAccount = firstId(pay.institution(), "select id from ledger_student_account where institution_id = ? and student_id = ?",
+                pay.institution(), pay.student(1));
+        exec(c, "select set_config('app.actor_id', ?, true)", approver.toString());
+        exec(c, "insert into ledger_transaction (institution_id, id, kind, effective_on, source_module, source_ref_id, idempotency_key, "
+                + "payload_hash, created_by, reason) values (?, ?, 'CREDIT_TRANSFER', (clock_timestamp() at time zone "
+                + "'America/Tegucigalpa')::date, 'payments', ?, ?, ?, ?, 'Credit transferred: see payments_credit_transfer')",
+                pay.institution(), transaction, transfer, "raw:" + transaction, HASH, approver);
+        exec(c, "insert into ledger_entry (institution_id, id, transaction_id, line_number, account_id, student_account_id, side, amount, "
+                + "currency) values (?, ?, ?, 1, ?, ?, 'DEBIT', " + amount + ", 'HNL')", pay.institution(), UUID.randomUUID(),
+                transaction, pay.env().receivable(), fromAccount);
+        exec(c, "insert into ledger_entry (institution_id, id, transaction_id, line_number, account_id, student_account_id, side, amount, "
+                + "currency) values (?, ?, ?, 2, ?, ?, 'CREDIT', " + amount + ", 'HNL')", pay.institution(), UUID.randomUUID(),
+                transaction, pay.env().receivable(), toAccount);
+        exec(c, "insert into payments_credit_transfer_decision (institution_id, id, request_id, decision, ledger_transaction_id, "
+                + "decided_by, request_key, request_hash) values (?, ?, ?, 'APPROVED', ?, ?, ?, ?)", pay.institution(), decision,
+                transfer, transaction, approver, "raw-" + decision, HASH);
+        return decision;
+    }
+
+    private void allocateAndLink(Connection c, Pay pay, UUID payment, UUID charge, String amount, UUID decision, int position)
+            throws SQLException {
+        UUID allocation = UUID.randomUUID();
+        exec(c, "insert into payments_payment_allocation (institution_id, id, payment_id, charge_id, amount, currency) values "
+                + "(?, ?, ?, ?, " + amount + ", 'HNL')", pay.institution(), allocation, payment, charge);
+        exec(c, "insert into payments_credit_transfer_line (institution_id, decision_id, allocation_id, position) values (?, ?, ?, ?)",
+                pay.institution(), decision, allocation, position);
+    }
+
+    private UUID secondPayment(Pay pay) throws SQLException {
+        return firstId(pay.institution(), "select id from payments_payment where institution_id = ? and student_id = ? "
+                + "order by registered_at desc limit 1", pay.institution(), pay.student(0));
+    }
+
+    private UUID marchChargeOf(Pay pay, int student) throws SQLException {
+        return firstId(pay.institution(), "select id from charges_charge where institution_id = ? and student_id = ? "
+                + "order by period_start desc limit 1", pay.institution(), pay.student(student));
+    }
+
+    @Test
+    void theDatabaseAcceptsACompleteApprovalWrittenDirectly() throws SQLException {
+        Pay pay = siblings();
+        CreditTransferView second = request(pay, "rq-2", "100.00");
+        try (Connection c = StaffRoleFixtures.ownerTransaction(pay.institution())) {
+            UUID decision = sqlApproval(c, pay, second.id(), pay.administrator().accountId(), "100");
+            allocateAndLink(c, pay, firstPayment(pay), chargeOf(pay, 1), "100", decision, 1);
+            c.commit();
+        }
+        assertThat(transfersPosted(pay)).isEqualTo(1);
+    }
+
+    @Test
+    void theDatabaseRefusesALineAddedToADecisionOfAnEarlierTransaction() throws SQLException {
+        Pay pay = siblings();
+        cashPayment(pay, 0, "200.00");
+        accrue(pay.env(), "mar", MARCH);
+        CreditTransferView first = request(pay, "rq-1", "100.00");
+        approve(pay.administrator(), "ap-1", first.id());
+        UUID earlier = firstId(pay.institution(), "select id from payments_credit_transfer_decision where institution_id = ?",
+                pay.institution());
+        CreditTransferView second = request(pay, "rq-2", "100.00");
+        long allocationsBefore = allocations(pay);
+
+        assertThatThrownBy(() -> {
+            try (Connection c = StaffRoleFixtures.ownerTransaction(pay.institution())) {
+                UUID decision = sqlApproval(c, pay, second.id(), pay.administrator().accountId(), "100");
+                allocateAndLink(c, pay, firstPayment(pay), marchChargeOf(pay, 1), "100", decision, 1);
+                allocateAndLink(c, pay, secondPayment(pay), chargeOf(pay, 1), "50", earlier, 2);
+                c.commit();
+            }
+        }).isInstanceOf(SQLException.class).hasMessageContaining("a line is added only in the transaction of its approval");
+        assertThat(allocations(pay)).isEqualTo(allocationsBefore);
+        assertThat(transfersPosted(pay)).isEqualTo(1);
+    }
+
+    @Test
+    void theDatabaseRefusesAnUnlinkedCrossStudentAllocationAtCommit() throws SQLException {
+        Pay pay = siblings();
+        cashPayment(pay, 0, "200.00");
+        CreditTransferView second = request(pay, "rq-2", "100.00");
+        long allocationsBefore = allocations(pay);
+        assertThatThrownBy(() -> {
+            try (Connection c = StaffRoleFixtures.ownerTransaction(pay.institution())) {
+                UUID decision = sqlApproval(c, pay, second.id(), pay.administrator().accountId(), "100");
+                allocateAndLink(c, pay, firstPayment(pay), chargeOf(pay, 1), "100", decision, 1);
+                exec(c, "insert into payments_payment_allocation (institution_id, id, payment_id, charge_id, amount, currency) values "
+                        + "(?, ?, ?, ?, 50, 'HNL')", pay.institution(), UUID.randomUUID(), secondPayment(pay), chargeOf(pay, 1));
+                c.commit();
+            }
+        }).isInstanceOf(SQLException.class);
+        assertThat(allocations(pay)).isEqualTo(allocationsBefore);
+    }
+
+    @Test
+    void theDatabaseRefusesAnApprovalWhoseLinesDoNotSumToItsAmount() throws SQLException {
+        Pay pay = siblings();
+        CreditTransferView second = request(pay, "rq-2", "100.00");
+        assertThatThrownBy(() -> {
+            try (Connection c = StaffRoleFixtures.ownerTransaction(pay.institution())) {
+                UUID decision = sqlApproval(c, pay, second.id(), pay.administrator().accountId(), "100");
+                allocateAndLink(c, pay, firstPayment(pay), chargeOf(pay, 1), "60", decision, 1);
+                c.commit();
+            }
+        }).isInstanceOf(SQLException.class).hasMessageContaining("a credit transfer is the sum of the allocations linked to it");
+        assertThat(transfersPosted(pay)).isZero();
+    }
+
+    @Test
+    void anotherInstitutionSeesNoTransferRowsAndThePortalHasNoGrants() throws SQLException {
+        Pay pay = siblings();
+        approve(pay.administrator(), "ap-1", request(pay, "rq-1", "100.00").id());
+        Pay other = seedPayments(1, "800.00", "10");
+        try (Connection c = StaffRoleFixtures.ownerTransaction(other.institution()); var st = c.createStatement()) {
+            for (String t : List.of("payments_credit_transfer_request", "payments_credit_transfer_decision", "payments_credit_transfer_line")) {
+                var rs = st.executeQuery("select count(*) from " + t);
+                rs.next();
+                assertThat(rs.getLong(1)).as(t).isZero();
+            }
+            var rs = st.executeQuery("select count(*) from information_schema.role_table_grants where grantee = 'confia_portal_app' "
+                    + "and table_name like 'payments_credit_transfer%'");
+            rs.next();
+            assertThat(rs.getLong(1)).isZero();
+            c.rollback();
+        }
+    }
 }

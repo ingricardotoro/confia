@@ -112,7 +112,11 @@ class PaymentEndpointsIT extends PaymentsFixture {
     }
 
     private World world() throws SQLException {
-        Pay pay = seedPayments(1);
+        return world(1);
+    }
+
+    private World world(int students) throws SQLException {
+        Pay pay = seedPayments(students);
         accrueFebruary(pay.env(), "feb");
         accrue(pay.env(), "mar", MARCH);
         UUID institution = pay.institution();
@@ -505,6 +509,154 @@ class PaymentEndpointsIT extends PaymentsFixture {
                 "resource-not-found");
         assertProblem(post(BASE + "/credit-applications", other.cashier(), applyBody(world.student(), "HNL"), "ap-x"), 404,
                 "resource-not-found");
+    }
+
+    // --- The transfer of a credit balance to a sibling (docs/cortes/payments-credit-transfer.md) ---
+
+    private static String transferBody(UUID from, UUID to, String amount, String reason) {
+        return "{\"fromStudentId\":\"" + from + "\",\"toStudentId\":\"" + to + "\",\"amount\":" + money(amount)
+                + ",\"reason\":\"" + reason + "\"}";
+    }
+
+    /** One guardian that is responsible for 100 percent of each of the students: they are siblings. */
+    private void siblings(World world, UUID... students) throws SQLException {
+        UUID guardian = UUID.randomUUID();
+        try (Connection c = StaffRoleFixtures.ownerTransaction(world.pay().institution())) {
+            exec(c, "insert into guardians_guardian (institution_id, id, guardian_code, first_name, last_name) "
+                    + "values (?, ?, ?, 'Tutora', 'De Prueba')", world.pay().institution(), guardian,
+                    "G-" + guardian.toString().substring(0, 8));
+            for (UUID student : students) {
+                exec(c, "insert into guardians_guardian_student (institution_id, id, guardian_id, student_id, relationship, "
+                        + "financial_responsibility_percent, valid_from, created_by) values (?, ?, ?, ?, 'MOTHER', 100, "
+                        + "date '2026-01-01', ?)", world.pay().institution(), UUID.randomUUID(), guardian, student,
+                        world.administrator().account());
+            }
+            c.commit();
+        }
+    }
+
+    @Test
+    void aTransferOfCreditIsRequestedAndApprovedThroughTheRoutesWithTheTwoPeopleAndTheRightPermissions() throws SQLException {
+        World world = world(3);
+        UUID from = world.pay().student(0);
+        UUID to = world.pay().student(1);
+        UUID stranger = world.pay().student(2);
+        siblings(world, from, to);
+        String why = "El saldo a favor paga la mensualidad del hermano";
+        String transfers = BASE + "/credit-transfers";
+        // 3,650.00 pays the two charges of 1,650.00 of the first student and leaves 350.00 as credit.
+        String payment = HarnessProcess.json(post(BASE, world.cashier(), cashBody(from, "3650.00"), "pay-1")).get("id").asString();
+
+        JsonNode siblings = HarnessProcess.json(get(transfers + "/siblings?studentId=" + from, world.accountant()));
+        assertThat(siblings.get("studentId").asString()).isEqualTo(from.toString());
+        assertThat(siblings.get("siblings")).hasSize(1);
+        assertThat(siblings.get("siblings").get(0).get("studentId").asString()).isEqualTo(to.toString());
+        assertThat(siblings.get("siblings").get(0).get("debts").get(0).get("currency").asString()).isEqualTo("HNL");
+        assertThat(siblings.get("siblings").get(0).get("debts").get(0).get("owed").get("amount").asString()).isEqualTo("3300.00");
+        assertProblem(get(transfers + "/siblings?studentId=" + from, null), 401, "authentication-required");
+        assertThat(get(transfers + "/siblings", world.accountant()).statusCode()).as("the student is required").isEqualTo(400);
+
+        assertProblem(post(transfers, world.cashier(), transferBody(from, to, "200.00", why), "rq-0"), 403, "forbidden");
+        assertProblem(post(transfers, world.administrator(), transferBody(from, to, "200.00", why), null), 400,
+                "idempotency-key-missing");
+        assertProblem(post(transfers, world.administrator(), transferBody(from, to, "200.00", "corto"), "rq-x"), 400,
+                "validation-failed");
+        assertProblem(post(transfers, world.administrator(), transferBody(from, to, "0.00", why), "rq-y"), 400, "validation-failed");
+        assertProblem(post(transfers, world.administrator(), "{\"fromStudentId\":\"" + from + "\"}", "rq-z"), 400,
+                "validation-failed");
+        assertProblem(post(transfers, world.administrator(), transferBody(from, stranger, "200.00", why), "rq-s"), 422,
+                "not-a-sibling");
+        assertProblem(post(transfers, world.administrator(), transferBody(from, from, "200.00", why), "rq-t"), 422, "not-a-sibling");
+        assertProblem(post(transfers, world.administrator(), transferBody(from, to, "350.01", why), "rq-u"), 422,
+                "transfer-exceeds-available");
+        assertProblem(post(transfers, world.administrator(), transferBody(to, from, "1.00", why), "rq-v"), 422,
+                "transfer-exceeds-available");
+
+        HttpResponse<String> requested = post(transfers, world.administrator(), transferBody(from, to, "200.00", why), "rq-1");
+        assertThat(requested.statusCode()).as(requested.body()).isEqualTo(201);
+        JsonNode request = HarnessProcess.json(requested);
+        assertThat(request.get("status").asString()).isEqualTo("PENDING");
+        assertThat(request.get("amount").get("amount").asString()).isEqualTo("200.00");
+        assertThat(request.get("fromStudentId").asString()).isEqualTo(from.toString());
+        assertThat(request.get("lines")).isEmpty();
+        String id = request.get("id").asString();
+        assertThat(HarnessProcess.json(post(transfers, world.administrator(), transferBody(from, to, "200.00", why), "rq-1"))
+                .get("id").asString()).as("the same key answers the same request").isEqualTo(id);
+        assertProblem(post(transfers, world.administrator(), transferBody(from, to, "201.00", why), "rq-1"), 422,
+                "idempotency-payload-mismatch");
+        assertThat(owed(world.pay(), to)).as("a pending request moves nothing").isEqualByComparingTo("3300.00");
+
+        assertThat(post(transfers + "/" + id + "/approve", world.accountant(), null, "ap-0").statusCode())
+                .as("accounting holds payments:void but not payments:approve").isEqualTo(403);
+        assertProblem(post(transfers + "/" + id + "/approve", world.administrator(), null, "ap-self"), 403,
+                "self-approval-forbidden");
+        assertProblem(post(transfers + "/" + id + "/approve", world.superAdmin(), null, null), 400, "idempotency-key-missing");
+        assertThat(HarnessProcess.json(get(transfers + "?status=PENDING&studentId=" + to, world.accountant())).get("items"))
+                .as("the sibling sees it too").hasSize(1);
+        assertThat(get(transfers + "/" + id, world.accountant()).statusCode()).isEqualTo(200);
+        assertProblem(get(transfers + "?status=DONE", world.accountant()), 400, "validation-failed");
+        assertProblem(get(transfers + "?size=500", world.accountant()), 400, "validation-failed");
+        assertProblem(get(transfers + "?sort=notes", world.accountant()), 400, "validation-failed");
+
+        HttpResponse<String> approved = post(transfers + "/" + id + "/approve", world.superAdmin(), null, "ap-1");
+        assertThat(approved.statusCode()).as(approved.body()).isEqualTo(200);
+        JsonNode decided = HarnessProcess.json(approved);
+        assertThat(decided.get("status").asString()).isEqualTo("APPROVED");
+        assertThat(decided.get("decision").get("decidedBy").asString()).isEqualTo(world.superAdmin().account().toString());
+        assertThat(decided.get("decision").get("ledgerTransactionId").asString()).isNotEmpty();
+        assertThat(decided.get("lines")).hasSize(1);
+        assertThat(decided.get("lines").get(0).get("amount").get("amount").asString()).isEqualTo("200.00");
+        assertThat(decided.get("lines").get(0).get("paymentId").asString()).isEqualTo(payment);
+        assertThat(post(transfers + "/" + id + "/approve", world.superAdmin(), null, "ap-1").statusCode())
+                .as("the same key answers the same approval").isEqualTo(200);
+        assertThat(owed(world.pay(), to)).isEqualByComparingTo("3100.00");
+        assertThat(owed(world.pay(), from)).isEqualByComparingTo("-150.00");
+        assertThat(HarnessProcess.json(get(transfers + "?status=APPROVED&studentId=" + from, world.accountant())).get("total").asLong())
+                .isEqualTo(1);
+        assertProblem(post(transfers + "/" + id + "/approve", world.superAdmin(), null, "ap-2"), 409,
+                "credit-transfer-already-decided");
+        assertProblem(post(transfers + "/" + id + "/reject", world.superAdmin(),
+                reasonBody("No existe evidencia de la solicitud"), "rj-1"), 409, "credit-transfer-already-decided");
+        assertProblem(post(BASE + "/" + payment + "/reversal-requests", world.administrator(),
+                reasonBody("Cobro duplicado del mismo recibo de caja"), "rv-1"), 409, "credit-transferred");
+        assertProblem(get(transfers + "/" + UUID.randomUUID(), world.accountant()), 404, "resource-not-found");
+        assertProblem(post(transfers + "/" + UUID.randomUUID() + "/approve", world.superAdmin(), null, "ap-3"), 404,
+                "resource-not-found");
+    }
+
+    @Test
+    void aTransferOfCreditIsRejectedWithItsReasonAndAnotherInstitutionSeesA404ForEveryTransferRoute() throws SQLException {
+        World world = world(2);
+        UUID from = world.pay().student(0);
+        UUID to = world.pay().student(1);
+        siblings(world, from, to);
+        String why = "El saldo a favor paga la mensualidad del hermano";
+        String transfers = BASE + "/credit-transfers";
+        assertThat(post(BASE, world.cashier(), cashBody(from, "3650.00"), "pay-1").statusCode()).isEqualTo(201);
+        String id = HarnessProcess.json(post(transfers, world.administrator(), transferBody(from, to, "100.00", why), "rq-1"))
+                .get("id").asString();
+
+        assertProblem(post(transfers + "/" + id + "/reject", world.superAdmin(), "{\"reason\":\"corto\"}", "rj-0"), 400,
+                "validation-failed");
+        assertProblem(post(transfers + "/" + id + "/reject", world.superAdmin(), reasonBody("No corresponde a lo pedido por el encargado"),
+                null), 400, "idempotency-key-missing");
+        assertProblem(post(transfers + "/" + id + "/reject", world.administrator(), reasonBody("No corresponde a lo pedido por el encargado"),
+                "rj-self"), 403, "self-approval-forbidden");
+        HttpResponse<String> rejected = post(transfers + "/" + id + "/reject", world.superAdmin(),
+                reasonBody("No corresponde a lo pedido por el encargado"), "rj-1");
+        assertThat(rejected.statusCode()).as(rejected.body()).isEqualTo(200);
+        assertThat(HarnessProcess.json(rejected).get("status").asString()).isEqualTo("REJECTED");
+        assertThat(HarnessProcess.json(rejected).get("decision").get("reason").asString())
+                .isEqualTo("No corresponde a lo pedido por el encargado");
+        assertThat(owed(world.pay(), to)).as("a rejection moves nothing").isEqualByComparingTo("3300.00");
+
+        World other = world();
+        assertProblem(get(transfers + "/siblings?studentId=" + from, other.administrator()), 404, "resource-not-found");
+        assertProblem(get(transfers + "/" + id, other.administrator()), 404, "resource-not-found");
+        assertProblem(post(transfers + "/" + id + "/approve", other.superAdmin(), null, "ap-x"), 404, "resource-not-found");
+        assertProblem(post(transfers, other.administrator(), transferBody(from, to, "1.00", why), "rq-x"), 404,
+                "resource-not-found");
+        assertThat(HarnessProcess.json(get(transfers, other.administrator())).get("total").asLong()).isZero();
     }
 
     private Member member(UUID institution, StaffRole role) throws SQLException {
