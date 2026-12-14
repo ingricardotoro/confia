@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Alert, Button, EmptyState, ErrorState, PageHeader, Skeleton } from "@confia/ui";
 import { useAdminText } from "../../../i18n/use-admin-text.ts";
 import type { StudentStatementResponse } from "../charges-types.ts";
@@ -35,6 +36,8 @@ export interface StatementViewProps {
   readonly onPageChange: (page: number) => void;
   /** The way to the charges of the student, where a charge is voided. Offered once a student is chosen and exists. */
   readonly onViewCharges?: (() => void) | undefined;
+  /** The credit of the student and its history, below the sections. A slot: the container that owns its reads composes it, this view asks for nothing. */
+  readonly credit?: ReactNode;
 }
 
 const focusField = (id: string) => () => {
@@ -75,7 +78,7 @@ function Guidance({ state, onChooseAnother }: { readonly state: Extract<Statemen
  * which currency, then one section per currency with its balances and the lines the server returned. It renders what it is given:
  * it asks for nothing and every figure is the server's, shown through the money component and never added, subtracted or rounded.
  */
-export function StatementView({ state, picker, period, currency, onPageChange, onViewCharges }: StatementViewProps) {
+export function StatementView({ state, picker, period, currency, onPageChange, onViewCharges, credit }: StatementViewProps) {
   const { t } = useAdminText();
 
   return (
@@ -159,6 +162,7 @@ export function StatementView({ state, picker, period, currency, onPageChange, o
               onPageChange={onPageChange}
             />
           ))}
+          {credit}
         </div>
       ) : (
         <Guidance state={state} onChooseAnother={picker.onClear} />

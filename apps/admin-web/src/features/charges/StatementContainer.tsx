@@ -6,6 +6,7 @@ import { STUDENT_CHARGES_PATH } from "../../shared/navigation/student-charges-pa
 import { loadFailureOf } from "../../shared/resource-screen/resource-failure.ts";
 import { useDebouncedSearch } from "../../shared/resource-screen/use-debounced-search.ts";
 import { useStudentSearch } from "../../shared/student-lookups/use-student-search.ts";
+import { StudentCreditContainer } from "./StudentCreditContainer.tsx";
 import { StatementView, type StatementState } from "./components/StatementView.tsx";
 import type { StatementStudentSearchState } from "../../shared/student-lookups/components/StatementStudentPicker.tsx";
 import { STATEMENT_PAGE_SIZE, type StatementSearch } from "./charges-search.ts";
@@ -54,7 +55,7 @@ export function StatementContainer({ search, onSearchChange }: StatementContaine
   const currencies = known !== undefined && known.studentId === search.studentId ? known.currencies : [];
 
   const change = (next: Partial<StatementSearch>) => {
-    onSearchChange({ ...search, page: 1, ...next });
+    onSearchChange({ ...search, page: 1, creditPage: 1, ...next });
   };
 
   const searchState: StatementStudentSearchState =
@@ -131,6 +132,17 @@ export function StatementContainer({ search, onSearchChange }: StatementContaine
       onPageChange={(page) => {
         onSearchChange({ ...search, page: page + 1 });
       }}
+      credit={
+        search.studentId === undefined ? undefined : (
+          <StudentCreditContainer
+            studentId={search.studentId}
+            historyPage={search.creditPage}
+            onHistoryPageChange={(creditPage) => {
+              onSearchChange({ ...search, creditPage });
+            }}
+          />
+        )
+      }
       onViewCharges={
         search.studentId === undefined
           ? undefined

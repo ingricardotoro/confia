@@ -143,7 +143,8 @@
     "chargeHasAdjustments": "Este cargo tiene ajustes aprobados y no se puede anular, porque el reverso devolvería dos veces lo ajustado. Consulte a un administrador.",
     "paymentNotReversible": "Este pago no se puede reversar: solo se reversa un pago confirmado que no ha sido reversado antes. El detalle ya se actualizó.",
     "paymentReversalPending": "Este pago ya tiene una solicitud de reverso pendiente de decisión, así que no se creó otra. Revise la solicitud en la bandeja de reversos.",
-    "paymentReversalAlreadyDecided": "Esta solicitud de reverso ya había sido aprobada o rechazada, así que no se hizo ningún cambio. Los datos ya se actualizaron."
+    "paymentReversalAlreadyDecided": "Esta solicitud de reverso ya había sido aprobada o rechazada, así que no se hizo ningún cambio. Los datos ya se actualizaron.",
+    "nothingToApply": "No hay saldo a favor que aplicar: el estudiante ya no tiene saldo a favor o no le quedan cargos abiertos en esa moneda. No se hizo ningún cambio y los datos ya se actualizaron."
   },
   "field": {
     "required": "Este dato es obligatorio.",
@@ -476,6 +477,56 @@
   },
   "charges": {
     "title": "Cobros",
+    "credit": {
+      "heading": "Saldo a favor",
+      "description": "Lo que los pagos confirmados del estudiante dejaron sin aplicar. Se aplica solo cuando una persona lo pide, a los cargos abiertos del mismo estudiante, del más antiguo al más nuevo.",
+      "loading": "Cargando el saldo a favor",
+      "loadFailed": "No se pudo cargar el saldo a favor",
+      "emptyTitle": "El estudiante no tiene saldo a favor",
+      "emptyDescription": "Cuando un pago confirmado deje un remanente sin aplicar, aparecerá aquí para aplicarlo a los cargos abiertos.",
+      "sectionTitle": "Saldo a favor en {currency} ({code})",
+      "available": "Saldo a favor disponible",
+      "applicable": "Se puede aplicar ahora",
+      "remaining": "Quedaría a favor",
+      "noOpenCharges": "El estudiante no tiene cargos abiertos en esta moneda, así que por ahora no hay nada que aplicar.",
+      "apply": "Aplicar saldo a favor",
+      "applyIn": "Aplicar saldo a favor en {currency}",
+      "appliedNotice": "El saldo a favor se aplicó a los cargos abiertos más antiguos. El estado de cuenta y el historial ya se actualizaron.",
+      "refresh": "Volver a consultar",
+      "noValue": "Sin dato",
+      "noConcept": "Cargo sin concepto",
+      "dialog": {
+        "title": "Aplicar saldo a favor",
+        "description": "Se aplicará todo el saldo a favor que quepa en los cargos abiertos, del más antiguo al más nuevo. No cambia el monto de ningún pago ni el saldo del estudiante en el libro mayor.",
+        "submit": "Aplicar saldo a favor",
+        "sending": "Aplicando el saldo a favor…",
+        "applicable": "Monto a aplicar",
+        "remaining": "Quedará a favor",
+        "previewCaption": "Cargos que recibirían el saldo a favor",
+        "previewHelp": "Esta es una vista previa del momento actual: al confirmar, el servidor calcula la aplicación de nuevo con los datos vigentes.",
+        "columns": {
+          "period": "Período",
+          "concept": "Concepto",
+          "dueOn": "Vencimiento",
+          "amount": "Monto a recibir"
+        }
+      },
+      "history": {
+        "heading": "Historial de aplicaciones",
+        "caption": "Aplicaciones de saldo a favor del estudiante",
+        "loading": "Cargando el historial de aplicaciones",
+        "loadFailed": "No se pudo cargar el historial de aplicaciones",
+        "emptyTitle": "Todavía no se ha aplicado saldo a favor",
+        "emptyDescription": "Cuando una persona aplique el saldo a favor de este estudiante, la aplicación aparecerá aquí.",
+        "pagination": "Páginas del historial de aplicaciones",
+        "columns": {
+          "appliedAt": "Fecha",
+          "amount": "Monto aplicado",
+          "lines": "Cargos que recibieron"
+        },
+        "line": "{concept}, {period}"
+      }
+    },
     "statement": {
       "heading": "Estado de cuenta",
       "description": "Lo que un estudiante debe, cargo por cargo, con el saldo después de cada movimiento. El servidor calcula todos los saldos a partir del libro mayor.",

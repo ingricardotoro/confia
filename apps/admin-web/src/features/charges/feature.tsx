@@ -76,7 +76,7 @@ function StatementRoute() {
       search={search}
       onSearchChange={(next: StatementSearch) => {
         // The choice is in the address, so it is shareable; a part that is not chosen is not written, and the first page is the default.
-        const written = Object.entries(next).filter(([key, value]) => value !== undefined && !(key === "page" && value === 1));
+        const written = Object.entries(next).filter(([key, value]) => value !== undefined && !((key === "page" || key === "creditPage") && value === 1));
         void navigate({ search: Object.fromEntries(written) as never, replace: true });
       }}
     />
