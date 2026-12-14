@@ -89,6 +89,10 @@ export const KNOWN_PROBLEM_CODES = [
   "payment-reversal-pending",
   "payment-reversal-already-decided",
   "nothing-to-apply",
+  "transfer-exceeds-available",
+  "not-a-sibling",
+  "credit-transferred",
+  "credit-transfer-already-decided",
 ] as const;
 
 export type ProblemCode = (typeof KNOWN_PROBLEM_CODES)[number];

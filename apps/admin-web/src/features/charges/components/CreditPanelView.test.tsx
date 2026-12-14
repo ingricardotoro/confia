@@ -34,6 +34,29 @@ describe("CreditPanelView", () => {
     expect(screen.getByText(/no tiene cargos abiertos en esta moneda/)).toBeInTheDocument();
   });
 
+  it("AW57: offers the transfer to a sibling only for a currency the container says may be transferred, next to the application, and reports the currency", async () => {
+    const user = userEvent.setup();
+    const onTransfer = vi.fn();
+    const { rerender } = renderWithAdminI18n(
+      <CreditPanelView state={{ kind: "ready", credits: [currencyCredit()] }} canApply onApply={noop} canTransfer={(currency) => currency === "HNL"} onTransfer={onTransfer} onRefresh={noop} />,
+    );
+
+    expect(screen.getByRole("button", { name: /Aplicar saldo a favor en/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Transferir a un hermano el saldo a favor en/ }));
+    expect(onTransfer).toHaveBeenCalledWith("HNL");
+
+    rerender(<CreditPanelView state={{ kind: "ready", credits: [currencyCredit()] }} canApply onApply={noop} canTransfer={() => false} onTransfer={onTransfer} onRefresh={noop} />);
+    expect(screen.queryByRole("button", { name: /Transferir a un hermano/ })).not.toBeInTheDocument();
+  });
+
+  it("AW57: offers the transfer even when no charge of the student is open, because it pays the charges of the sibling", () => {
+    renderWithAdminI18n(<CreditPanelView state={{ kind: "ready", credits: [currencyCredit({ preview: [] })] }} canApply onApply={noop} canTransfer={() => true} onTransfer={noop} onRefresh={noop} />);
+
+    expect(screen.getByText(/no tiene cargos abiertos en esta moneda/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Aplicar saldo a favor/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Transferir a un hermano/ })).toBeInTheDocument();
+  });
+
   it("AW57: tells the success of an application in a live region", () => {
     renderWithAdminI18n(<CreditPanelView state={{ kind: "ready", credits: [currencyCredit({ preview: [creditLine()] })] }} canApply notice="El saldo a favor se aplicó." onApply={noop} onRefresh={noop} />);
 

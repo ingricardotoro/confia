@@ -3,6 +3,9 @@ import type {
   CreditApplicationOutput,
   CreditApplicationPageOutput,
   CreditLineOutput,
+  CreditSiblingOutput,
+  CreditTransferOutput,
+  CreditTransferPageOutput,
   CurrencyCreditOutput,
   AccrualRunItemResponseOutput,
   AccrualRunResponseOutput,
@@ -48,3 +51,9 @@ export type CurrencyCredit = CurrencyCreditOutput;
 export type CreditLine = CreditLineOutput;
 export type CreditApplication = CreditApplicationOutput;
 export type CreditApplicationPage = CreditApplicationPageOutput;
+
+// The transfers of credit to a sibling (payments-credit-transfer cut).
+export type CreditSibling = CreditSiblingOutput;
+export type CreditTransfer = CreditTransferOutput;
+export type CreditTransferPage = CreditTransferPageOutput;
+export type CreditTransferStatus = CreditTransferOutput["status"];

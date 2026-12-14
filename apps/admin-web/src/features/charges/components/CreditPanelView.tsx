@@ -17,6 +17,12 @@ export interface CreditPanelViewProps {
   /** The success of the last application, already translated. It is told in a live region. */
   readonly notice?: string | undefined;
   readonly onApply: (currency: string) => void;
+  /**
+   * Whether the interface offers the transfer of the credit of this currency to a sibling: the person holds `payments:void` and the server says some sibling owes
+   * in that currency. Absent: never offered. The server decides again.
+   */
+  readonly canTransfer?: ((currency: string) => boolean) | undefined;
+  readonly onTransfer?: ((currency: string) => void) | undefined;
   /** Reads the credit again: the way forward of a student who has none. */
   readonly onRefresh: () => void;
 }
@@ -26,7 +32,7 @@ export interface CreditPanelViewProps {
  * stay in favor, and the action to apply it for a person who may. It renders what it is given: every figure is the server's, shown through the money
  * component and never added, subtracted or rounded, and whether there is anything to apply is the server's preview, not a judgement of the browser.
  */
-export function CreditPanelView({ state, canApply, notice, onApply, onRefresh }: CreditPanelViewProps) {
+export function CreditPanelView({ state, canApply, notice, onApply, canTransfer, onTransfer, onRefresh }: CreditPanelViewProps) {
   const { t } = useAdminText();
   return (
     <section aria-labelledby="student-credit-heading" className="flex flex-col gap-3">
@@ -62,19 +68,32 @@ export function CreditPanelView({ state, canApply, notice, onApply, onRefresh }:
                 <KeyFigure label={t("charges.credit.applicable")} value={<MoneyAmount value={credit.applicable} size="xl" />} />
                 <KeyFigure label={t("charges.credit.remaining")} value={<MoneyAmount value={credit.remaining} size="xl" />} />
               </div>
-              {credit.preview.length === 0 ? (
-                <p className="text-sm text-text-secondary">{t("charges.credit.noOpenCharges")}</p>
-              ) : canApply ? (
-                <div>
-                  <Button
-                    size="sm"
-                    aria-label={t("charges.credit.applyIn", { currency: currencyNameOf(credit.currency) })}
-                    onClick={() => {
-                      onApply(credit.currency);
-                    }}
-                  >
-                    {t("charges.credit.apply")}
-                  </Button>
+              {credit.preview.length === 0 ? <p className="text-sm text-text-secondary">{t("charges.credit.noOpenCharges")}</p> : null}
+              {(credit.preview.length > 0 && canApply) || canTransfer?.(credit.currency) === true ? (
+                <div className="flex flex-wrap gap-2">
+                  {credit.preview.length > 0 && canApply ? (
+                    <Button
+                      size="sm"
+                      aria-label={t("charges.credit.applyIn", { currency: currencyNameOf(credit.currency) })}
+                      onClick={() => {
+                        onApply(credit.currency);
+                      }}
+                    >
+                      {t("charges.credit.apply")}
+                    </Button>
+                  ) : null}
+                  {canTransfer?.(credit.currency) === true ? (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      aria-label={t("charges.transfer.buttonIn", { currency: currencyNameOf(credit.currency) })}
+                      onClick={() => {
+                        onTransfer?.(credit.currency);
+                      }}
+                    >
+                      {t("charges.transfer.button")}
+                    </Button>
+                  ) : null}
                 </div>
               ) : null}
             </div>

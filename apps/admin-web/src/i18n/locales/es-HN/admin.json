@@ -144,7 +144,11 @@
     "paymentNotReversible": "Este pago no se puede reversar: solo se reversa un pago confirmado que no ha sido reversado antes. El detalle ya se actualizó.",
     "paymentReversalPending": "Este pago ya tiene una solicitud de reverso pendiente de decisión, así que no se creó otra. Revise la solicitud en la bandeja de reversos.",
     "paymentReversalAlreadyDecided": "Esta solicitud de reverso ya había sido aprobada o rechazada, así que no se hizo ningún cambio. Los datos ya se actualizaron.",
-    "nothingToApply": "No hay saldo a favor que aplicar: el estudiante ya no tiene saldo a favor o no le quedan cargos abiertos en esa moneda. No se hizo ningún cambio y los datos ya se actualizaron."
+    "nothingToApply": "No hay saldo a favor que aplicar: el estudiante ya no tiene saldo a favor o no le quedan cargos abiertos en esa moneda. No se hizo ningún cambio y los datos ya se actualizaron.",
+    "transferExceedsAvailable": "El monto es mayor que el saldo a favor disponible del estudiante o que lo que el hermano debe, así que no se hizo ningún cambio. Los datos ya se actualizaron: revise las cifras y pida la transferencia con un monto menor.",
+    "notASibling": "El estudiante elegido no comparte un encargado vigente con quien da el saldo, así que no se hizo ningún cambio. Revise los vínculos de los encargados.",
+    "creditTransferred": "Este pago aportó saldo a favor que ya se transfirió a un hermano, así que no se puede reversar. Consulte a un administrador.",
+    "creditTransferAlreadyDecided": "Esta solicitud de transferencia ya había sido aprobada o rechazada, así que no se hizo ningún cambio. Los datos ya se actualizaron."
   },
   "field": {
     "required": "Este dato es obligatorio.",
@@ -525,6 +529,92 @@
           "lines": "Cargos que recibieron"
         },
         "line": "{concept}, {period}"
+      }
+    },
+    "transfer": {
+      "button": "Transferir a un hermano",
+      "buttonIn": "Transferir a un hermano el saldo a favor en {currency}",
+      "statuses": {
+        "PENDING": "Pendiente de aprobación",
+        "APPROVED": "Aprobada",
+        "REJECTED": "Rechazada",
+        "EXPIRED": "Vencida"
+      },
+      "errors": {
+        "selfApproval": "Quien solicitó la transferencia no puede aprobarla ni rechazarla. Pida a otra persona con permiso de aprobación que la revise.",
+        "expired": "Esta solicitud de transferencia venció sin que nadie la decidiera, así que ya no se puede aprobar ni rechazar. Si la transferencia todavía hace falta, solicítela de nuevo."
+      },
+      "request": {
+        "title": "Transferir saldo a favor a un hermano",
+        "description": "Se pide mover parte o todo el saldo a favor del estudiante a los cargos abiertos de un hermano, que comparte con él un encargado. No cambia nada hasta que otra persona la apruebe.",
+        "submit": "Solicitar transferencia",
+        "sending": "Enviando la solicitud de transferencia.",
+        "available": "Saldo a favor disponible",
+        "siblingOwes": "Lo que debe el hermano",
+        "siblingPlaceholder": "Elija un hermano",
+        "siblingOption": "{name} ({code})",
+        "fields": {
+          "sibling": "Hermano que recibe",
+          "amount": "Monto a transferir",
+          "reason": "Motivo"
+        },
+        "help": {
+          "amount": "Solo dígitos y hasta dos decimales, por ejemplo 300.00. No puede ser mayor que el saldo a favor ni que lo que debe el hermano.",
+          "reason": "De {min} a {max} caracteres. No escriba datos personales."
+        },
+        "counter": "{count} de {max} caracteres",
+        "consequence": "Al aprobarse, el monto sale del saldo a favor del estudiante y paga de inmediato los cargos abiertos del hermano, del más antiguo al más nuevo. El hermano nunca queda con saldo a favor por una transferencia, y la transferencia no se puede deshacer.",
+        "requestedNotice": "La solicitud de transferencia quedó pendiente de aprobación. Otra persona con permiso de aprobación debe decidirla; mientras tanto el saldo no cambia."
+      },
+      "restatement": {
+        "from": "Da el saldo",
+        "to": "Lo recibe",
+        "amount": "Monto",
+        "reason": "Motivo"
+      },
+      "approve": {
+        "title": "Aprobar la transferencia",
+        "description": "Revise a quién se transfiere y cuánto antes de confirmar.",
+        "consequence": "Al aprobar, el monto sale del saldo a favor del estudiante, queda en el libro mayor y se aplica de inmediato a los cargos abiertos del hermano. No se puede deshacer.",
+        "submit": "Aprobar transferencia",
+        "sending": "Aprobando la transferencia.",
+        "approvedNotice": "La transferencia quedó aprobada y aplicada a los cargos del hermano. El estado de cuenta y el saldo ya se actualizaron."
+      },
+      "reject": {
+        "title": "Rechazar la transferencia",
+        "description": "El rechazo no deja ningún asiento y el saldo de los estudiantes no cambia. Queda registrado y no se puede deshacer.",
+        "reason": "Motivo del rechazo",
+        "reasonHelp": "De {min} a {max} caracteres. No escriba datos personales.",
+        "submit": "Rechazar transferencia",
+        "sending": "Rechazando la transferencia.",
+        "rejectedNotice": "La transferencia quedó rechazada. El saldo de los estudiantes no cambió."
+      },
+      "list": {
+        "heading": "Transferencias a hermanos",
+        "description": "Las solicitudes para mover saldo a favor entre hermanos, las que da y las que recibe este estudiante. Otra persona con permiso de aprobación las decide; nada cambia hasta entonces.",
+        "caption": "Solicitudes de transferencia de saldo a favor",
+        "loading": "Cargando las transferencias",
+        "loadFailed": "No se pudieron cargar las transferencias",
+        "emptyTitle": "Todavía no hay transferencias",
+        "emptyDescription": "Cuando se solicite mover saldo a favor de este estudiante a un hermano, o al revés, aparecerá aquí.",
+        "pagination": "Páginas de las transferencias",
+        "noValue": "Sin dato",
+        "pair": "De {from} a {to}",
+        "expires": "Vence el {date}",
+        "rejectedBecause": "Motivo del rechazo: {reason}",
+        "line": "{concept}, {period}",
+        "approve": "Aprobar",
+        "reject": "Rechazar",
+        "approveIn": "Aprobar la transferencia de {from} a {to}",
+        "rejectIn": "Rechazar la transferencia de {from} a {to}",
+        "columns": {
+          "requestedAt": "Solicitada",
+          "transfer": "Transferencia",
+          "amount": "Monto",
+          "status": "Estado",
+          "detail": "Detalle",
+          "actions": "Acciones"
+        }
       }
     },
     "statement": {
