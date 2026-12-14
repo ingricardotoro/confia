@@ -4,6 +4,7 @@ import com.confia.cashbox.application.api.CashPaymentReversals;
 import com.confia.cashbox.application.api.CashPayments;
 import com.confia.charges.application.api.ChargePayments;
 import com.confia.charges.application.api.PayableCharges;
+import com.confia.guardians.application.siblings.StudentSiblings;
 import com.confia.identity.application.directory.OwnRecordPolicy;
 import com.confia.ledger.application.api.LedgerAccountDirectory;
 import com.confia.ledger.application.api.LedgerAccountUsage;
@@ -11,6 +12,8 @@ import com.confia.ledger.application.api.LedgerPostingApi;
 import com.confia.payments.application.ApplyStudentCredit;
 import com.confia.payments.application.ConfirmPayment;
 import com.confia.payments.application.CreditApplicationRepository;
+import com.confia.payments.application.CreditTransferRepository;
+import com.confia.payments.application.DecideCreditTransfer;
 import com.confia.payments.application.DecidePaymentReversal;
 import com.confia.payments.application.GetPayment;
 import com.confia.payments.application.ListCreditApplications;
@@ -24,11 +27,15 @@ import com.confia.payments.application.PaymentScope;
 import com.confia.payments.application.PostingAccountRepository;
 import com.confia.payments.application.RegisterPayment;
 import com.confia.payments.application.RejectPayment;
+import com.confia.payments.application.RequestCreditTransfer;
 import com.confia.payments.application.RequestPaymentReversal;
+import com.confia.payments.application.ViewCreditSiblings;
+import com.confia.payments.application.ViewCreditTransfers;
 import com.confia.payments.application.ViewPaymentReversals;
 import com.confia.payments.application.ViewStudentCredit;
 import com.confia.payments.infrastructure.AllocationChargePayments;
 import com.confia.payments.infrastructure.JooqCreditApplicationRepository;
+import com.confia.payments.infrastructure.JooqCreditTransferRepository;
 import com.confia.payments.infrastructure.JooqPaymentAllocationRepository;
 import com.confia.payments.infrastructure.JooqPaymentDecisionRepository;
 import com.confia.payments.infrastructure.JooqPaymentRepository;
@@ -79,6 +86,11 @@ public class PaymentsConfiguration {
     @Bean
     CreditApplicationRepository creditApplicationRepository(DSLContext dsl) {
         return new JooqCreditApplicationRepository(dsl);
+    }
+
+    @Bean
+    CreditTransferRepository creditTransferRepository(DSLContext dsl) {
+        return new JooqCreditTransferRepository(dsl);
     }
 
     @Bean
@@ -146,18 +158,19 @@ public class PaymentsConfiguration {
 
     @Bean
     RequestPaymentReversal requestPaymentReversal(TransactionRunner transactionRunner, PaymentRepository payments,
-            PaymentReversalRepository reversals, StudentDirectory students, CashPaymentReversals cash, PaymentScope scope,
-            AuditLogWriter auditLogWriter, Clock clock) {
-        return new RequestPaymentReversal(transactionRunner, payments, reversals, students, cash, scope, auditLogWriter, clock);
+            PaymentReversalRepository reversals, CreditTransferRepository transfers, StudentDirectory students,
+            CashPaymentReversals cash, PaymentScope scope, AuditLogWriter auditLogWriter, Clock clock) {
+        return new RequestPaymentReversal(transactionRunner, payments, reversals, transfers, students, cash, scope,
+                auditLogWriter, clock);
     }
 
     @Bean
     DecidePaymentReversal decidePaymentReversal(TransactionRunner transactionRunner, PaymentRepository payments,
-            PaymentDecisionRepository decisions, PaymentReversalRepository reversals, StudentDirectory students,
-            CashPaymentReversals cash, LedgerPostingApi ledger, PaymentScope scope, AuditLogWriter auditLogWriter,
-            Clock clock) {
-        return new DecidePaymentReversal(transactionRunner, payments, decisions, reversals, students, cash, ledger, scope,
-                auditLogWriter, clock);
+            PaymentDecisionRepository decisions, PaymentReversalRepository reversals, CreditTransferRepository transfers,
+            StudentDirectory students, CashPaymentReversals cash, LedgerPostingApi ledger, PaymentScope scope,
+            AuditLogWriter auditLogWriter, Clock clock) {
+        return new DecidePaymentReversal(transactionRunner, payments, decisions, reversals, transfers, students, cash, ledger,
+                scope, auditLogWriter, clock);
     }
 
     @Bean
@@ -184,6 +197,35 @@ public class PaymentsConfiguration {
     ListCreditApplications listCreditApplications(TransactionRunner transactionRunner, StudentDirectory students,
             CreditApplicationRepository applications, PayableCharges charges) {
         return new ListCreditApplications(transactionRunner, students, applications, charges);
+    }
+
+    @Bean
+    ViewCreditSiblings viewCreditSiblings(TransactionRunner transactionRunner, StudentDirectory students, StudentSiblings siblings,
+            PaymentAllocationRepository allocations, PayableCharges charges) {
+        return new ViewCreditSiblings(transactionRunner, students, siblings, allocations, charges);
+    }
+
+    @Bean
+    RequestCreditTransfer requestCreditTransfer(TransactionRunner transactionRunner, StudentDirectory students,
+            StudentSiblings siblings, CreditTransferRepository transfers, CreditApplicationRepository sources,
+            PaymentAllocationRepository allocations, PayableCharges charges, AuditLogWriter auditLogWriter, Clock clock) {
+        return new RequestCreditTransfer(transactionRunner, students, siblings, transfers, sources, allocations, charges,
+                auditLogWriter, clock);
+    }
+
+    @Bean
+    DecideCreditTransfer decideCreditTransfer(TransactionRunner transactionRunner, StudentDirectory students,
+            StudentSiblings siblings, CreditTransferRepository transfers, CreditApplicationRepository sources,
+            PaymentAllocationRepository allocations, PayableCharges charges, LedgerPostingApi ledger,
+            AuditLogWriter auditLogWriter, Clock clock) {
+        return new DecideCreditTransfer(transactionRunner, students, siblings, transfers, sources, allocations, charges, ledger,
+                auditLogWriter, clock);
+    }
+
+    @Bean
+    ViewCreditTransfers viewCreditTransfers(TransactionRunner transactionRunner, CreditTransferRepository transfers,
+            StudentDirectory students, PayableCharges charges, Clock clock) {
+        return new ViewCreditTransfers(transactionRunner, transfers, students, charges, clock);
     }
 
     /** The map of the cash and bank accounts, read and set through the routes of the payments map. */

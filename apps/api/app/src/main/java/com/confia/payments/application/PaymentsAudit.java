@@ -2,11 +2,15 @@ package com.confia.payments.application;
 
 import com.confia.payments.application.PostingAccountRepository.PostingAccountRow;
 import com.confia.payments.domain.CreditApplication;
+import com.confia.payments.domain.CreditTransferDecision;
+import com.confia.payments.domain.CreditTransferPlan;
+import com.confia.payments.domain.CreditTransferRequest;
 import com.confia.payments.domain.Payment;
 import com.confia.payments.domain.PaymentDecision;
 import com.confia.payments.domain.PaymentReversalDecision;
 import com.confia.payments.domain.PaymentReversalRequest;
 import com.confia.payments.domain.ReversalStatus;
+import com.confia.payments.domain.TransferStatus;
 import com.confia.shared.audit.AuditEntry;
 import com.confia.shared.audit.AuditJson;
 import com.confia.shared.security.AuthenticatedActor;
@@ -23,6 +27,7 @@ final class PaymentsAudit {
     static final String PAYMENT = "payments.payment";
     static final String POSTING_ACCOUNT = "payments.posting_account";
     static final String CREDIT_APPLICATION = "payments.credit_application";
+    static final String CREDIT_TRANSFER = "payments.credit_transfer";
 
     private static final String ACTOR_KIND_STAFF = "staff";
     private static final String OUTCOME_SUCCESS = "success";
@@ -129,6 +134,51 @@ final class PaymentsAudit {
                 .text("currency", application.amount().currency().name()).text("amount", application.amount().toPlainString())
                 .number("lines", application.lines().size()).text("pairs", pairs).toJson();
         return entry(actor, requestId, "payments.credit.applied", application.id(), null, after, null, CREDIT_APPLICATION);
+    }
+
+    /**
+     * The request to transfer credit to a sibling: who asked, from which student to which, the currency and the amount. The reason is
+     * free text that may name a person: only its length is in the entry and its SHA-256 is in the {@code reason} column.
+     */
+    static AuditEntry creditTransferRequested(AuthenticatedActor actor, UUID requestId, CreditTransferRequest request) {
+        String after = AuditJson.object().text("status", TransferStatus.PENDING.name())
+                .text("fromStudentId", request.fromStudentId().toString()).text("toStudentId", request.toStudentId().toString())
+                .text("currency", request.amount().currency().name()).text("amount", request.amount().toPlainString())
+                .number("reasonLength", request.reason().length()).toJson();
+        return entry(actor, requestId, "payments.credit.transfer_requested", request.id(), null, after, null, CREDIT_TRANSFER,
+                sha256Hex(request.reason().text()));
+    }
+
+    /**
+     * The approval: the credit moves to the sibling and the second person is recorded as the approver, so the trail holds two
+     * different actors. It names the CREDIT_TRANSFER transaction and the pairs of payment and charge with the amount each paid, and
+     * carries the SHA-256 of the reason of the request. Only identifiers and amounts: no name and no free text.
+     */
+    static AuditEntry creditTransferred(AuthenticatedActor actor, UUID requestId, CreditTransferRequest request,
+            CreditTransferDecision decision, CreditTransferPlan plan) {
+        String pairs = plan.lines().stream()
+                .map(line -> line.paymentId() + ">" + line.chargeId() + "=" + line.amount().toPlainString())
+                .collect(java.util.stream.Collectors.joining(","));
+        String after = AuditJson.object().text("status", TransferStatus.APPROVED.name())
+                .text("decisionId", decision.id().toString()).text("requestedBy", request.requestedBy().toString())
+                .text("fromStudentId", request.fromStudentId().toString()).text("toStudentId", request.toStudentId().toString())
+                .text("currency", request.amount().currency().name()).text("amount", request.amount().toPlainString())
+                .text("ledgerTransactionId", decision.ledgerTransactionId().toString()).number("lines", plan.lines().size())
+                .text("pairs", pairs).toJson();
+        return entry(actor, requestId, "payments.credit.transferred", request.id(),
+                AuditJson.object().text("status", TransferStatus.PENDING.name()).toJson(), after, decision.decidedBy(),
+                CREDIT_TRANSFER, sha256Hex(request.reason().text()));
+    }
+
+    /** The rejection of a request: nothing moves. Only the length of the reason is recorded; its SHA-256 is the column. */
+    static AuditEntry creditTransferRejected(AuthenticatedActor actor, UUID requestId, CreditTransferRequest request,
+            CreditTransferDecision decision) {
+        String after = AuditJson.object().text("status", TransferStatus.REJECTED.name())
+                .text("decisionId", decision.id().toString()).text("requestedBy", request.requestedBy().toString())
+                .number("reasonLength", decision.reason().length()).toJson();
+        return entry(actor, requestId, "payments.credit.transfer_rejected", request.id(),
+                AuditJson.object().text("status", TransferStatus.PENDING.name()).toJson(), after, decision.decidedBy(),
+                CREDIT_TRANSFER, sha256Hex(decision.reason().text()));
     }
 
     /** The SHA-256 of a text in UTF-8, as 64 lowercase hexadecimal characters. */

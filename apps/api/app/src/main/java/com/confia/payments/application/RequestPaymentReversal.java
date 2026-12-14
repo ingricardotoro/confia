@@ -4,6 +4,7 @@ import com.confia.cashbox.application.api.CashPaymentReversals;
 import com.confia.kernel.InstitutionId;
 import com.confia.payments.application.PaymentReversalRepository.ReversalFile;
 import com.confia.payments.domain.CashSessionNotOpenException;
+import com.confia.payments.domain.CreditTransferredException;
 import com.confia.payments.domain.Payment;
 import com.confia.payments.domain.PaymentMethod;
 import com.confia.payments.domain.PaymentReversalDecision;
@@ -38,18 +39,20 @@ public final class RequestPaymentReversal {
     private final PaymentRepository payments;
     private final ScopedPayments scoped;
     private final PaymentReversalRepository reversals;
+    private final CreditTransferRepository transfers;
     private final CashPaymentReversals cash;
     private final PaymentReversalViews views;
     private final AuditLogWriter auditLogWriter;
     private final Clock clock;
 
     public RequestPaymentReversal(TransactionRunner transactionRunner, PaymentRepository payments,
-            PaymentReversalRepository reversals, StudentDirectory students, CashPaymentReversals cash, PaymentScope scope,
-            AuditLogWriter auditLogWriter, Clock clock) {
+            PaymentReversalRepository reversals, CreditTransferRepository transfers, StudentDirectory students,
+            CashPaymentReversals cash, PaymentScope scope, AuditLogWriter auditLogWriter, Clock clock) {
         this.transactionRunner = Objects.requireNonNull(transactionRunner, "transactionRunner");
         this.payments = Objects.requireNonNull(payments, "payments");
         this.scoped = new ScopedPayments(payments, scope);
         this.reversals = Objects.requireNonNull(reversals, "reversals");
+        this.transfers = Objects.requireNonNull(transfers, "transfers");
         this.cash = Objects.requireNonNull(cash, "cash");
         this.views = new PaymentReversalViews(students);
         this.auditLogWriter = Objects.requireNonNull(auditLogWriter, "auditLogWriter");
@@ -67,6 +70,7 @@ public final class RequestPaymentReversal {
      * @throws com.confia.payments.domain.PaymentNotReversibleException when the payment is not confirmed
      * @throws PaymentReversalPendingException when another request for the payment waits for a decision
      * @throws CashSessionNotOpenException when the payment is cash and its session is no longer open
+     * @throws CreditTransferredException when an allocation of the payment pays a charge of a sibling through an approved transfer
      */
     public PaymentReversalView request(AuthenticatedActor actor, String requestId, String idempotencyKey, UUID paymentId,
             String reason) {
@@ -105,6 +109,9 @@ public final class RequestPaymentReversal {
                 return answerReplay(institution, underLock.get(), hash);
             }
             payment.requireReversible();
+            if (transfers.paymentHasTransfers(institution, paymentId)) {
+                throw new CreditTransferredException();
+            }
             Instant now = clock.instant();
             Optional<ReversalFile> latest = reversals.findLatestByPayment(institution, paymentId);
             if (latest.isPresent() && latest.get().decision() == null && !latest.get().request().expiredAt(now)) {

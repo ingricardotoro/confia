@@ -152,9 +152,13 @@ public enum ProblemCode {
     PAYMENT_NOT_REVERSIBLE("payment-not-reversible", 409),
     PAYMENT_REVERSAL_PENDING("payment-reversal-pending", 409),
     PAYMENT_REVERSAL_ALREADY_DECIDED("payment-reversal-already-decided", 409),
+    CREDIT_TRANSFERRED("credit-transferred", 409),
+    CREDIT_TRANSFER_ALREADY_DECIDED("credit-transfer-already-decided", 409),
     UNSUPPORTED_MEDIA_TYPE("unsupported-media-type", 415),
     IDEMPOTENCY_PAYLOAD_MISMATCH("idempotency-payload-mismatch", 422),
     NOTHING_TO_APPLY("nothing-to-apply", 422),
+    NOT_A_SIBLING("not-a-sibling", 422),
+    TRANSFER_EXCEEDS_AVAILABLE("transfer-exceeds-available", 422),
     TOO_MANY_REQUESTS("too-many-requests", 429),
     INTERNAL_ERROR("internal-error", 500),
     CAPACITY_EXCEEDED("capacity-exceeded", 503);

@@ -11,10 +11,12 @@ import com.confia.guardians.application.ManageGuardianLinks;
 import com.confia.guardians.application.ManageGuardians;
 import com.confia.guardians.application.importing.GuardianImportGateway;
 import com.confia.guardians.application.importing.GuardianLinkImportGateway;
+import com.confia.guardians.application.siblings.StudentSiblings;
 import com.confia.guardians.infrastructure.ColumnEncryptionGuardianSecretsProtector;
 import com.confia.guardians.infrastructure.JooqGuardianConsentRepository;
 import com.confia.guardians.infrastructure.JooqGuardianLinkRepository;
 import com.confia.guardians.infrastructure.JooqGuardianRepository;
+import com.confia.guardians.infrastructure.JooqStudentSiblings;
 import com.confia.shared.audit.AuditLogWriter;
 import com.confia.shared.crypto.BlindIndexService;
 import com.confia.shared.crypto.ColumnEncryptionService;
@@ -90,5 +92,11 @@ public class GuardiansConfiguration {
             GuardianRepository guardians, GuardianLinkRepository links, StudentDirectory students,
             ManageGuardianLinks manageGuardianLinks) {
         return new GuardianLinkImport(transactionRunner, guardians, links, students, manageGuardianLinks);
+    }
+
+    /** The port that {@code payments} uses to know who the siblings of a student are (docs/cortes/payments-credit-transfer.md). */
+    @Bean
+    StudentSiblings studentSiblings(DSLContext dsl) {
+        return new JooqStudentSiblings(dsl);
     }
 }
