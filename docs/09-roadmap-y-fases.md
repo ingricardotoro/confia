@@ -537,6 +537,16 @@ lo que debe, y el libro registra un asiento `CREDIT_TRANSFER` entre las dos subc
 transfirió se rechaza (`credit-transferred`); no hay documento fiscal hasta F5 (supuesto pendiente de validar con la contabilidad).
 Sigue el reembolso.
 
+**Avance (2026-12-15).** Entregable 8, tercer y último corte, construido en el corte `payments-credit-refund` (PR #405 a #408):
+el saldo a favor de un estudiante, total o parcial, se reembolsa a un encargado con vínculo vigente, en efectivo o por transferencia.
+Quien tiene `payments:void` lo solicita con un motivo y otra persona con `payments:approve` lo aprueba o rechaza dentro de 72 horas;
+al aprobar, el monto queda reservado sobre los pagos del más antiguo al más reciente y deja de estar disponible para aplicar,
+transferir o reembolsar otra vez. Un reembolso aprobado se cancela con motivo o se marca entregado una sola vez: en efectivo, un
+cajero desde su propia sesión abierta, con un movimiento `refund_out`; por transferencia, quien tiene `payments:create`, con banco y
+referencia. Recién al entregar el libro registra un asiento `REFUND` que debita la subcuenta del estudiante y acredita caja o banco.
+El reverso de un pago con saldo reservado o reembolsado se rechaza (`credit-refunded`); no hay documento fiscal hasta F5 (supuesto
+pendiente de validar con la contabilidad). Con este corte queda completo el entregable 8.
+
 **Criterios de salida:**
 
 - [x] No se puede registrar un pago en efectivo sin sesión de caja abierta (INV-20). Verificado por prueba de extremo a extremo. PR #343
