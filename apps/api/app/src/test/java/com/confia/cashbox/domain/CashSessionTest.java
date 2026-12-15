@@ -311,6 +311,46 @@ class CashSessionTest {
                 .isInstanceOf(CashSessionNotOpenException.class);
     }
 
+    // --- refund_out: the cash a delivered refund of credit hands over (docs/cortes/payments-credit-refund.md) ---
+
+    @Test
+    void aRefundOutSubtractsFromTheExpectedCashLikeAWithdrawalAndIsNeverTypedByTheCashier() {
+        CashSession session = open("500.00");
+        List<CashMovement> movements = new ArrayList<>();
+        movements.add(move(session, MovementType.PAYMENT_IN, "300.00", movements));
+        movements.add(move(session, MovementType.REFUND_OUT, "300.00", movements));
+
+        assertThat(session.expected(movements)).isEqualTo(hnl("500.00"));
+        assertThat(MovementType.REFUND_OUT.effect(hnl("10.00"))).isEqualTo(hnl("-10.00"));
+        assertThat(MovementType.REFUND_OUT.recordedByTheCashier()).isFalse();
+        assertThat(MovementType.REFUND_OUT.code()).isEqualTo("refund_out");
+        assertThat(MovementType.ofCode("refund_out")).contains(MovementType.REFUND_OUT);
+    }
+
+    @Test
+    void aRefundOutOfExactlyWhatTheSessionHoldsIsAllowedAndOneCentMoreIsRefused() {
+        CashSession session = open("0.00");
+        List<CashMovement> movements = new ArrayList<>();
+        movements.add(move(session, MovementType.PAYMENT_IN, "100.00", movements));
+
+        movements.add(move(session, MovementType.REFUND_OUT, "100.00", movements));
+        assertThat(session.expected(movements)).isEqualTo(hnl("0.00"));
+        assertThatThrownBy(() -> move(session, MovementType.REFUND_OUT, "0.01", movements))
+                .isInstanceOf(CashExpectedNegativeException.class);
+    }
+
+    @Test
+    void aRefundOutMustBePositiveAndNeedsAnOpenSession() {
+        CashSession session = open("500.00");
+        for (String amount : new String[] {"0.00", "-1.00"}) {
+            assertThatThrownBy(() -> move(session, MovementType.REFUND_OUT, amount, List.of()))
+                    .isInstanceOf(InvalidCashboxValueException.class);
+        }
+        CashSession closed = session.afterClose(close(session, "500.00", null, List.of()));
+        assertThatThrownBy(() -> move(closed, MovementType.REFUND_OUT, "1.00", List.of()))
+                .isInstanceOf(CashSessionNotOpenException.class);
+    }
+
     // --- the amounts the staff member types ---
 
     @Test

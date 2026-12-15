@@ -648,6 +648,11 @@ class AccrualEngineIT extends CommittingPostgresIntegrationTest {
             }
 
             @Override
+            public Posted postRefund(Actor actor, RefundPosting posting) {
+                return real.postRefund(actor, posting);
+            }
+
+            @Override
             public List<LockedAccount> lockStudentAccounts(Actor actor, java.util.Collection<AccountKey> keys) {
                 return real.lockStudentAccounts(actor, keys);
             }
@@ -701,6 +706,11 @@ class AccrualEngineIT extends CommittingPostgresIntegrationTest {
             @Override
             public Posted postCreditTransfer(Actor actor, CreditTransferPosting posting) {
                 return real.postCreditTransfer(actor, posting);
+            }
+
+            @Override
+            public Posted postRefund(Actor actor, RefundPosting posting) {
+                return real.postRefund(actor, posting);
             }
 
             @Override

@@ -107,6 +107,24 @@ public interface LedgerPostingApi {
         }
     }
 
+    /**
+     * A {@code REFUND} transaction to post (docs/cortes/payments-credit-refund.md): the credit balance of a student given back to a
+     * guardian. Dated, with its origin, the fixed reason the ledger keeps (20 to 500 characters), its permanent key and its entries:
+     * the receivable of the student debited and the cash or bank account credited, for the same amount.
+     */
+    record RefundPosting(LocalDate effectiveOn, String sourceModule, UUID sourceRefId, String reason, String idempotencyKey,
+            List<Line> lines) {
+
+        public RefundPosting {
+            Objects.requireNonNull(effectiveOn, "effectiveOn");
+            Objects.requireNonNull(sourceModule, "sourceModule");
+            Objects.requireNonNull(sourceRefId, "sourceRefId");
+            Objects.requireNonNull(reason, "reason");
+            Objects.requireNonNull(idempotencyKey, "idempotencyKey");
+            lines = List.copyOf(lines);
+        }
+    }
+
     /** The transaction as posted and whether this call created it ({@code false} when the key was already posted). */
     record Posted(UUID transactionId, boolean created) {
     }
@@ -180,6 +198,13 @@ public interface LedgerPostingApi {
      * first (in the order student, currency), and an account under review refuses the write.
      */
     Posted postCreditTransfer(Actor actor, CreditTransferPosting posting);
+
+    /**
+     * Posts a {@code REFUND} transaction inside the transaction of the caller. Same contract as {@link #postCharge}: no transaction
+     * opened, no security context applied, no retry; the missing sub-account of the student is opened and locked first, and an
+     * account under review refuses the write.
+     */
+    Posted postRefund(Actor actor, RefundPosting posting);
 
     /**
      * Posts the exact mirror of a charge transaction inside the transaction of the caller. Same contract as {@link

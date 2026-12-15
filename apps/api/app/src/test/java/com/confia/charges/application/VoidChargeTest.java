@@ -461,6 +461,11 @@ class VoidChargeTest {
         }
 
         @Override
+        public Posted postRefund(Actor actor, RefundPosting posting) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public List<LockedAccount> lockStudentAccounts(Actor actor, Collection<AccountKey> keys) {
             calls.add("lock");
             lockedKeys.addAll(keys);

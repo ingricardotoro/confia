@@ -15,7 +15,7 @@ import java.util.Optional;
  */
 public enum MovementType {
     DEPOSIT("deposit"), WITHDRAWAL("withdrawal"), ADJUSTMENT("adjustment"), PAYMENT_IN("payment_in"),
-    PAYMENT_OUT("payment_out");
+    PAYMENT_OUT("payment_out"), REFUND_OUT("refund_out");
 
     private final String code;
 
@@ -33,11 +33,11 @@ public enum MovementType {
 
     /** Whether a cashier may record this type through the routes of the movements: the cash of a payment is never typed. */
     public boolean recordedByTheCashier() {
-        return this != PAYMENT_IN && this != PAYMENT_OUT;
+        return this != PAYMENT_IN && this != PAYMENT_OUT && this != REFUND_OUT;
     }
 
-    /** The effect of a movement of this type and amount on the expected cash: withdrawals and payment_out subtract, the others add. */
+    /** The effect of a movement of this type and amount on the expected cash: withdrawals, payment_out and refund_out subtract, the others add. */
     public Money effect(Money amount) {
-        return this == WITHDRAWAL || this == PAYMENT_OUT ? amount.negate() : amount;
+        return this == WITHDRAWAL || this == PAYMENT_OUT || this == REFUND_OUT ? amount.negate() : amount;
     }
 }
