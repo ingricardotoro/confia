@@ -162,6 +162,18 @@ describe("the refusals the scenarios inject", () => {
     expect((body(send(target, "GET", `${BASE}/current`)) as Session)).toMatchObject({ status: "open", expectedAmount: money("550.00") });
   });
 
+  it("writes the refund_out movement of a refund delivered in cash into the open session, so its expected cash drops, and refuses it without a session or without the cash", () => {
+    expect(model().recordRefundOut(100)).toBe("no-open-session");
+
+    const target = model({ seed: "mine-open" });
+    expect(target.recordRefundOut(10_000)).toBe("recorded");
+    expect(target.recordRefundOut(1_000_000)).toBe("would-go-negative");
+
+    const session = body(send(target, "GET", `${BASE}/current`)) as Session;
+    expect(session.expectedAmount).toEqual(money("450.00"));
+    expect(session.movements.map((movement) => movement.type)).toContain("refund_out");
+  });
+
   it("answers nothing for a path that is not the cashbox's", () => {
     expect(send(model(), "GET", "/api/v1/other")).toBeUndefined();
   });
