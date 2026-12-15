@@ -539,6 +539,8 @@
     "transfer": {
       "button": "Transferir a un hermano",
       "buttonIn": "Transferir a un hermano el saldo a favor en {currency}",
+      "siblingsFailed": "No se pudo saber si el estudiante tiene hermanos con deuda",
+      "siblingsRetry": "Reintentar la lectura de los hermanos",
       "statuses": {
         "PENDING": "Pendiente de aprobación",
         "APPROVED": "Aprobada",

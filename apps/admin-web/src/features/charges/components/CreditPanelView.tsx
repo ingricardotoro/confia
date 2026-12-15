@@ -23,6 +23,11 @@ export interface CreditPanelViewProps {
    */
   readonly canTransfer?: ((currency: string) => boolean) | undefined;
   readonly onTransfer?: ((currency: string) => void) | undefined;
+  /**
+   * The failed read of the siblings, already translated: without it the interface cannot know whether a transfer is possible, so it says so with a retry
+   * instead of silently drawing no action. Absent: the siblings were read, or the person may not transfer.
+   */
+  readonly siblingsFailure?: { readonly description: string; readonly onRetry: () => void } | undefined;
   /** Whether the interface offers to refund the credit of this currency to a guardian: the person holds `payments:void`. Absent: never offered. The server decides again. */
   readonly canRefund?: ((currency: string) => boolean) | undefined;
   readonly onRefund?: ((currency: string) => void) | undefined;
@@ -35,7 +40,7 @@ export interface CreditPanelViewProps {
  * stay in favor, and the action to apply it for a person who may. It renders what it is given: every figure is the server's, shown through the money
  * component and never added, subtracted or rounded, and whether there is anything to apply is the server's preview, not a judgement of the browser.
  */
-export function CreditPanelView({ state, canApply, notice, onApply, canTransfer, onTransfer, canRefund, onRefund, onRefresh }: CreditPanelViewProps) {
+export function CreditPanelView({ state, canApply, notice, onApply, canTransfer, onTransfer, siblingsFailure, canRefund, onRefund, onRefresh }: CreditPanelViewProps) {
   const { t } = useAdminText();
   return (
     <section aria-labelledby="student-credit-heading" className="flex flex-col gap-3">
@@ -48,6 +53,16 @@ export function CreditPanelView({ state, canApply, notice, onApply, canTransfer,
       <div role="status" aria-live="polite">
         {notice === undefined ? null : <Alert variant="info">{notice}</Alert>}
       </div>
+      {state.kind !== "ready" || siblingsFailure === undefined ? null : (
+        <Alert variant="warning" title={t("charges.transfer.siblingsFailed")}>
+          <div className="flex flex-col items-start gap-2">
+            <p>{siblingsFailure.description}</p>
+            <Button variant="secondary" size="sm" onClick={siblingsFailure.onRetry}>
+              {t("charges.transfer.siblingsRetry")}
+            </Button>
+          </div>
+        </Alert>
+      )}
       {state.kind === "loading" ? (
         <div aria-busy="true" className="flex flex-col gap-2">
           <p role="status" className="sr-only">
