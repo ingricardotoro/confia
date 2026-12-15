@@ -118,6 +118,11 @@ describe("the known codes", () => {
         "not-a-sibling",
         "credit-transferred",
         "credit-transfer-already-decided",
+        "refund-exceeds-available",
+        "not-a-guardian-of-student",
+        "credit-refunded",
+        "credit-refund-already-decided",
+        "credit-refund-not-approved",
       ].sort(),
     );
   });

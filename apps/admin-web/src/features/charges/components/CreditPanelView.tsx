@@ -23,6 +23,9 @@ export interface CreditPanelViewProps {
    */
   readonly canTransfer?: ((currency: string) => boolean) | undefined;
   readonly onTransfer?: ((currency: string) => void) | undefined;
+  /** Whether the interface offers to refund the credit of this currency to a guardian: the person holds `payments:void`. Absent: never offered. The server decides again. */
+  readonly canRefund?: ((currency: string) => boolean) | undefined;
+  readonly onRefund?: ((currency: string) => void) | undefined;
   /** Reads the credit again: the way forward of a student who has none. */
   readonly onRefresh: () => void;
 }
@@ -32,7 +35,7 @@ export interface CreditPanelViewProps {
  * stay in favor, and the action to apply it for a person who may. It renders what it is given: every figure is the server's, shown through the money
  * component and never added, subtracted or rounded, and whether there is anything to apply is the server's preview, not a judgement of the browser.
  */
-export function CreditPanelView({ state, canApply, notice, onApply, canTransfer, onTransfer, onRefresh }: CreditPanelViewProps) {
+export function CreditPanelView({ state, canApply, notice, onApply, canTransfer, onTransfer, canRefund, onRefund, onRefresh }: CreditPanelViewProps) {
   const { t } = useAdminText();
   return (
     <section aria-labelledby="student-credit-heading" className="flex flex-col gap-3">
@@ -69,7 +72,7 @@ export function CreditPanelView({ state, canApply, notice, onApply, canTransfer,
                 <KeyFigure label={t("charges.credit.remaining")} value={<MoneyAmount value={credit.remaining} size="xl" />} />
               </div>
               {credit.preview.length === 0 ? <p className="text-sm text-text-secondary">{t("charges.credit.noOpenCharges")}</p> : null}
-              {(credit.preview.length > 0 && canApply) || canTransfer?.(credit.currency) === true ? (
+              {(credit.preview.length > 0 && canApply) || canTransfer?.(credit.currency) === true || canRefund?.(credit.currency) === true ? (
                 <div className="flex flex-wrap gap-2">
                   {credit.preview.length > 0 && canApply ? (
                     <Button
@@ -92,6 +95,18 @@ export function CreditPanelView({ state, canApply, notice, onApply, canTransfer,
                       }}
                     >
                       {t("charges.transfer.button")}
+                    </Button>
+                  ) : null}
+                  {canRefund?.(credit.currency) === true ? (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      aria-label={t("charges.refund.buttonIn", { currency: currencyNameOf(credit.currency) })}
+                      onClick={() => {
+                        onRefund?.(credit.currency);
+                      }}
+                    >
+                      {t("charges.refund.button")}
                     </Button>
                   ) : null}
                 </div>

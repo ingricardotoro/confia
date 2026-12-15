@@ -217,6 +217,9 @@ const PRESETS: Readonly<Record<string, PresetDefinition>> = {
   // The transfer of credit to a sibling (payments-credit-transfer cut): the credit scenario plus a request of another person, an hour ago, to move L 300.00 of it to the
   // sibling of the student, so the person can request another transfer and approve or reject the one of the other.
   "payments-credit-transfer": { login: "authenticated", enrolled: false, payments: { ...DEFAULT_PAYMENTS, seed: "credit-transfer" } },
+  // The refund of credit to a guardian (payments-credit-refund cut): the credit scenario plus a request of another person to refund L 300.00 by transfer and an approved
+  // one of L 100.00 in cash that waits for its delivery, so the person can request another refund, decide the first one, deliver it and cancel or deliver the second.
+  "payments-credit-refund": { login: "authenticated", enrolled: false, payments: { ...DEFAULT_PAYMENTS, seed: "credit-refund" } },
   "payments-accounts-incomplete": { login: "authenticated", enrolled: false, payments: { ...DEFAULT_PAYMENTS, accounts: "incomplete" } },
   "statement-empty": { login: "authenticated", enrolled: false, statement: { ...DEFAULT_STATEMENT, seed: "empty" } },
   "statement-forbidden": { login: "authenticated", enrolled: false, statement: { ...DEFAULT_STATEMENT, access: "forbidden" } },

@@ -7,7 +7,7 @@ import { studentId } from "./students-seed.ts";
  * scenario is built, so the default period (the last 12 months) always holds them. Nothing here is imported by the app or by the
  * build. The simulator, like the server, derives balances from these lines; the browser never does.
  */
-export type StatementKind = "CHARGE" | "PAYMENT" | "DISCOUNT" | "LATE_FEE" | "CREDIT_NOTE" | "REVERSAL" | "ADJUSTMENT" | "WRITE_OFF" | "CREDIT_TRANSFER";
+export type StatementKind = "CHARGE" | "PAYMENT" | "DISCOUNT" | "LATE_FEE" | "CREDIT_NOTE" | "REVERSAL" | "ADJUSTMENT" | "WRITE_OFF" | "CREDIT_TRANSFER" | "REFUND";
 
 export interface SeedCharge {
   chargeId: string;

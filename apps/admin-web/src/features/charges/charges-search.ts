@@ -97,6 +97,8 @@ export const statementSearch = z.object({
   creditPage: page,
   /** The page of the transfers of credit of the student, counted from 1 like `page`. */
   transferPage: page,
+  /** The page of the refunds of credit of the student, counted from 1 like `page`. */
+  refundPage: page,
 });
 
 export type StatementSearch = z.infer<typeof statementSearch>;

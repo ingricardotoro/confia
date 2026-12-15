@@ -51,6 +51,8 @@ export interface StatementModel {
   postReversal(studentId: string, cents: number, effectiveOn: string, transactionId: string): void;
   /** Posts an approved transfer of credit between siblings, in lempiras: a debit `CREDIT_TRANSFER` line on the account of the giver (their credit falls) and a credit one on the account of the sibling (what they owe falls) (docs/cortes/payments-credit-transfer.md). */
   postCreditTransfer(fromStudentId: string, toStudentId: string, cents: number, effectiveOn: string, transactionId: string): void;
+  /** Posts a delivered refund of credit, in lempiras: a debit `REFUND` line on the account of the student, whose credit falls (docs/cortes/payments-credit-refund.md). */
+  postRefund(studentId: string, cents: number, effectiveOn: string, transactionId: string): void;
 }
 
 const wrap = (response: ContractResponse): ModelResponse => ({ ...response, headers: {}, setCookies: [] });
@@ -196,6 +198,13 @@ export function createStatementModel(
       };
       side(fromStudentId, cents, 0, 1, "Transferencia de saldo a favor a un hermano");
       side(toStudentId, 0, cents, 2, "Transferencia de saldo a favor de un hermano");
+    },
+    postRefund(studentId, cents, effectiveOn, transactionId) {
+      const account = book.get(studentId) ?? new Map<string, SeedLine[]>();
+      const lines = account.get("HNL") ?? [];
+      lines.push({ transactionId, kind: "REFUND", effectiveOn, postedAt: `${effectiveOn}T19:00:00Z`, lineNumber: 1, debitCents: cents, creditCents: 0, reason: "Reembolso de saldo a favor" });
+      account.set("HNL", lines);
+      book.set(studentId, account);
     },
     postAdjustment(studentId, cents, currency, effectiveOn, transactionId, reason) {
       const account = book.get(studentId) ?? new Map<string, SeedLine[]>();

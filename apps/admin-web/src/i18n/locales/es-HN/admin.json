@@ -148,7 +148,12 @@
     "transferExceedsAvailable": "El monto es mayor que el saldo a favor disponible del estudiante o que lo que el hermano debe, así que no se hizo ningún cambio. Los datos ya se actualizaron: revise las cifras y pida la transferencia con un monto menor.",
     "notASibling": "El estudiante elegido no comparte un encargado vigente con quien da el saldo, así que no se hizo ningún cambio. Revise los vínculos de los encargados.",
     "creditTransferred": "Este pago aportó saldo a favor que ya se transfirió a un hermano, así que no se puede reversar. Consulte a un administrador.",
-    "creditTransferAlreadyDecided": "Esta solicitud de transferencia ya había sido aprobada o rechazada, así que no se hizo ningún cambio. Los datos ya se actualizaron."
+    "creditTransferAlreadyDecided": "Esta solicitud de transferencia ya había sido aprobada o rechazada, así que no se hizo ningún cambio. Los datos ya se actualizaron.",
+    "refundExceedsAvailable": "El monto es mayor que el saldo a favor disponible del estudiante, así que no se hizo ningún cambio. Los datos ya se actualizaron: revise la cifra y pida el reembolso con un monto menor.",
+    "notAGuardianOfStudent": "La persona elegida no es un encargado vigente del estudiante, así que no se hizo ningún cambio. Revise los vínculos de los encargados.",
+    "creditRefunded": "Este pago aportó saldo a favor que ya se reembolsó o está reservado para un reembolso, así que no se puede reversar. Consulte a un administrador.",
+    "creditRefundAlreadyDecided": "Esta solicitud de reembolso ya había sido decidida, cancelada o entregada, así que no se hizo ningún cambio. Los datos ya se actualizaron.",
+    "creditRefundNotApproved": "Este reembolso todavía no está aprobado, así que no se puede cancelar ni entregar. Los datos ya se actualizaron."
   },
   "field": {
     "required": "Este dato es obligatorio.",
@@ -610,6 +615,140 @@
         "columns": {
           "requestedAt": "Solicitada",
           "transfer": "Transferencia",
+          "amount": "Monto",
+          "status": "Estado",
+          "detail": "Detalle",
+          "actions": "Acciones"
+        }
+      }
+    },
+    "refund": {
+      "button": "Reembolsar",
+      "buttonIn": "Reembolsar el saldo a favor en {currency}",
+      "statuses": {
+        "PENDING": "Pendiente de aprobación",
+        "APPROVED": "Aprobado, falta entregar",
+        "REJECTED": "Rechazado",
+        "EXPIRED": "Vencido",
+        "CANCELLED": "Cancelado",
+        "DELIVERED": "Entregado"
+      },
+      "methods": {
+        "CASH": "Efectivo",
+        "BANK_TRANSFER": "Transferencia bancaria"
+      },
+      "errors": {
+        "selfApproval": "Quien solicitó el reembolso no puede aprobarlo ni rechazarlo. Pida a otra persona con permiso de aprobación que lo revise.",
+        "expired": "Esta solicitud de reembolso venció sin que nadie la decidiera, así que ya no se puede aprobar ni rechazar. Si el reembolso todavía hace falta, solicítelo de nuevo.",
+        "cashSessionNotOpen": "Para entregar un reembolso en efectivo necesita tener su propia caja abierta, y no la tiene, así que no se hizo ningún cambio. Abra su caja e intente de nuevo.",
+        "cashExpectedNegative": "La entrega dejaría el efectivo esperado de su caja por debajo de cero, así que no se hizo ningún cambio. Revise los movimientos de su caja."
+      },
+      "request": {
+        "title": "Reembolsar saldo a favor",
+        "description": "Se pide devolver parte o todo el saldo a favor del estudiante a uno de sus encargados vigentes. No cambia nada hasta que otra persona lo apruebe y el dinero se entregue.",
+        "submit": "Solicitar reembolso",
+        "sending": "Enviando la solicitud de reembolso.",
+        "available": "Saldo a favor disponible",
+        "guardianPlaceholder": "Elija un encargado",
+        "guardianOption": "{name} ({code})",
+        "guardiansLoading": "Cargando los encargados del estudiante",
+        "guardiansFailed": "No se pudieron cargar los encargados del estudiante. Sin ellos no se puede elegir a quién se devuelve el dinero.",
+        "guardiansRetry": "Reintentar",
+        "guardiansEmpty": "El estudiante no tiene encargados vigentes, así que no hay a quién devolver el dinero. Registre primero un encargado en la ficha del estudiante.",
+        "methodPlaceholder": "Elija cómo se entrega",
+        "fields": {
+          "guardian": "Encargado que recibe",
+          "method": "Medio de entrega",
+          "amount": "Monto a reembolsar",
+          "reason": "Motivo"
+        },
+        "help": {
+          "amount": "Solo dígitos y hasta dos decimales, por ejemplo 300.00. No puede ser mayor que el saldo a favor disponible.",
+          "reason": "De {min} a {max} caracteres. No escriba datos personales."
+        },
+        "counter": "{count} de {max} caracteres",
+        "consequence": "Al aprobarse, el monto queda reservado y el saldo a favor disponible baja de inmediato. El asiento y la salida de dinero se registran cuando alguien marca el reembolso como entregado.",
+        "requestedNotice": "La solicitud de reembolso quedó pendiente de aprobación. Otra persona con permiso de aprobación debe decidirla; mientras tanto el saldo no cambia."
+      },
+      "restatement": {
+        "student": "Estudiante",
+        "method": "Medio",
+        "amount": "Monto",
+        "reason": "Motivo"
+      },
+      "approve": {
+        "title": "Aprobar el reembolso",
+        "description": "Revise cuánto se devuelve y cómo antes de confirmar.",
+        "consequence": "Al aprobar, el monto se reserva y deja de estar disponible para aplicar, transferir o reembolsar otra vez. Todavía no sale dinero: eso ocurre cuando el reembolso se marca como entregado. Si ya no hace falta, se puede cancelar.",
+        "submit": "Aprobar reembolso",
+        "sending": "Aprobando el reembolso.",
+        "approvedNotice": "El reembolso quedó aprobado y el monto reservado. Falta entregarlo: quien lo entregue lo marca como entregado."
+      },
+      "reject": {
+        "title": "Rechazar el reembolso",
+        "description": "El rechazo no reserva nada y el saldo a favor no cambia. Queda registrado y no se puede deshacer.",
+        "reason": "Motivo del rechazo",
+        "reasonHelp": "De {min} a {max} caracteres. No escriba datos personales.",
+        "submit": "Rechazar reembolso",
+        "sending": "Rechazando el reembolso.",
+        "rejectedNotice": "El reembolso quedó rechazado. El saldo a favor no cambió."
+      },
+      "cancel": {
+        "title": "Cancelar el reembolso",
+        "description": "Se cancela un reembolso aprobado que todavía no se entregó. La reserva se libera y el monto vuelve al saldo a favor disponible. Queda registrado y no se puede deshacer.",
+        "reason": "Motivo de la cancelación",
+        "reasonHelp": "De {min} a {max} caracteres. No escriba datos personales.",
+        "submit": "Cancelar reembolso",
+        "sending": "Cancelando el reembolso.",
+        "cancelledNotice": "El reembolso quedó cancelado y el monto volvió al saldo a favor disponible."
+      },
+      "deliverCash": {
+        "title": "Marcar entregado el reembolso en efectivo",
+        "description": "Confirme que ya entregó el efectivo al encargado. Se usa su propia caja abierta.",
+        "consequence": "Al marcarlo entregado, el efectivo sale de su caja abierta, el estado de cuenta del estudiante recibe el asiento del reembolso y no se puede deshacer. Si no tiene una caja abierta, el sistema no lo permite.",
+        "submit": "Marcar entregado",
+        "sending": "Registrando la entrega del reembolso.",
+        "deliveredNotice": "El reembolso quedó entregado. El estado de cuenta, el saldo y la caja ya se actualizaron."
+      },
+      "deliverTransfer": {
+        "title": "Marcar entregado el reembolso por transferencia",
+        "description": "Confirme que ya hizo la transferencia al encargado e indique el banco y la referencia. No se guarda ningún número de cuenta.",
+        "bankName": "Banco",
+        "bankNameHelp": "El banco desde el que se hizo la transferencia.",
+        "reference": "Referencia de la transferencia",
+        "referenceHelp": "De 4 a 40 caracteres, tal como la dio el banco.",
+        "consequence": "Al marcarlo entregado, el estado de cuenta del estudiante recibe el asiento del reembolso y no se puede deshacer.",
+        "submit": "Marcar entregado",
+        "sending": "Registrando la entrega del reembolso.",
+        "deliveredNotice": "El reembolso quedó entregado. El estado de cuenta y el saldo ya se actualizaron."
+      },
+      "list": {
+        "heading": "Reembolsos del saldo a favor",
+        "description": "Las solicitudes para devolver saldo a favor a un encargado, en efectivo o por transferencia. Otra persona con permiso de aprobación las decide y el dinero sale cuando se marcan como entregadas.",
+        "caption": "Solicitudes de reembolso de saldo a favor",
+        "loading": "Cargando los reembolsos",
+        "loadFailed": "No se pudieron cargar los reembolsos",
+        "emptyTitle": "Todavía no hay reembolsos",
+        "emptyDescription": "Cuando se solicite devolver saldo a favor de este estudiante a un encargado, aparecerá aquí.",
+        "pagination": "Páginas de los reembolsos",
+        "noValue": "Sin dato",
+        "expires": "Vence el {date}",
+        "rejectedBecause": "Motivo del rechazo: {reason}",
+        "cancelledBecause": "Motivo de la cancelación: {reason}",
+        "deliveredOn": "Entregado el {date}",
+        "deliveredByTransfer": "Banco {bank}, referencia {reference}",
+        "approve": "Aprobar",
+        "reject": "Rechazar",
+        "cancel": "Cancelar",
+        "deliver": "Marcar entregado",
+        "approveIn": "Aprobar el reembolso de {student} solicitado el {date}",
+        "rejectIn": "Rechazar el reembolso de {student} solicitado el {date}",
+        "cancelIn": "Cancelar el reembolso de {student} solicitado el {date}",
+        "deliverIn": "Marcar entregado el reembolso de {student} solicitado el {date}",
+        "columns": {
+          "requestedAt": "Solicitado",
+          "student": "Estudiante",
+          "method": "Medio",
           "amount": "Monto",
           "status": "Estado",
           "detail": "Detalle",

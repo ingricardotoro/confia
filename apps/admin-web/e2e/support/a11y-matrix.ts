@@ -2183,4 +2183,123 @@ export const MATRIX: readonly GateCombination[] = [
     arrange: (page) => openChargesRoute(page, CREDIT_STATEMENT),
     expected: (page) => page.getByText("Todavía no hay transferencias"),
   },
+  // The refund of credit to a guardian (payments-credit-refund cut): the list with a request to decide and an approved one to deliver or cancel, the dialog of the
+  // request, the decision and the two deliveries (cash and transfer), the cancellation, the list after a request of the person and after a delivery, and the list
+  // with no refund (the failed reads are proven by the component tests: the reads share the failures the preset serves).
+  {
+    route: CREDIT_STATEMENT,
+    state: "refund-ready",
+    preset: "payments-credit-refund",
+    arrange: (page) => openChargesRoute(page, CREDIT_STATEMENT),
+    expected: (page) => page.getByRole("button", { name: /Aprobar el reembolso de E-000001/ }),
+  },
+  {
+    route: CREDIT_STATEMENT,
+    state: "refund-request-dialog",
+    preset: "payments-credit-refund",
+    opensDialog: true,
+    arrange: async (page) => {
+      await openChargesRoute(page, CREDIT_STATEMENT);
+      await page.getByRole("button", { name: /Reembolsar el saldo a favor en/ }).click();
+    },
+    expected: (page) => page.getByRole("dialog", { name: "Reembolsar saldo a favor" }),
+  },
+  {
+    route: CREDIT_STATEMENT,
+    state: "refund-approve-dialog",
+    preset: "payments-credit-refund",
+    opensDialog: true,
+    arrange: async (page) => {
+      await openChargesRoute(page, CREDIT_STATEMENT);
+      await page.getByRole("button", { name: /Aprobar el reembolso de E-000001/ }).click();
+    },
+    expected: (page) => page.getByRole("dialog", { name: "Aprobar el reembolso" }),
+  },
+  {
+    route: CREDIT_STATEMENT,
+    state: "refund-reject-dialog",
+    preset: "payments-credit-refund",
+    opensDialog: true,
+    arrange: async (page) => {
+      await openChargesRoute(page, CREDIT_STATEMENT);
+      await page.getByRole("button", { name: /Rechazar el reembolso de E-000001/ }).click();
+    },
+    expected: (page) => page.getByRole("dialog", { name: "Rechazar el reembolso" }),
+  },
+  {
+    route: CREDIT_STATEMENT,
+    state: "refund-cancel-dialog",
+    preset: "payments-credit-refund",
+    opensDialog: true,
+    arrange: async (page) => {
+      await openChargesRoute(page, CREDIT_STATEMENT);
+      await page.getByRole("button", { name: /Cancelar el reembolso de E-000001/ }).click();
+    },
+    expected: (page) => page.getByRole("dialog", { name: "Cancelar el reembolso" }),
+  },
+  {
+    route: CREDIT_STATEMENT,
+    state: "refund-deliver-cash-dialog",
+    preset: "payments-credit-refund",
+    opensDialog: true,
+    arrange: async (page) => {
+      await openChargesRoute(page, CREDIT_STATEMENT);
+      await page.getByRole("button", { name: /Marcar entregado el reembolso de E-000001/ }).click();
+    },
+    expected: (page) => page.getByRole("dialog", { name: "Marcar entregado el reembolso en efectivo" }),
+  },
+  {
+    route: CREDIT_STATEMENT,
+    state: "refund-deliver-transfer-dialog",
+    preset: "payments-credit-refund",
+    opensDialog: true,
+    arrange: async (page) => {
+      await openChargesRoute(page, CREDIT_STATEMENT);
+      await page.getByRole("button", { name: /Aprobar el reembolso de E-000001/ }).click();
+      await page.getByRole("dialog", { name: "Aprobar el reembolso" }).getByRole("button", { name: "Aprobar reembolso" }).click();
+      await page.getByText(/El reembolso quedó aprobado y el monto reservado/).waitFor();
+      await page.getByRole("row", { name: /300\.00/ }).getByRole("button", { name: /Marcar entregado el reembolso de E-000001/ }).click();
+    },
+    expected: (page) => page.getByRole("dialog", { name: "Marcar entregado el reembolso por transferencia" }),
+  },
+  {
+    route: CREDIT_STATEMENT,
+    state: "refund-requested",
+    preset: "payments-credit-refund",
+    arrange: async (page) => {
+      await openChargesRoute(page, CREDIT_STATEMENT);
+      await page.getByRole("button", { name: /Reembolsar el saldo a favor en/ }).click();
+      const request = page.getByRole("dialog", { name: "Reembolsar saldo a favor" });
+      await request.getByLabel(/Encargado que recibe/).selectOption({ index: 1 });
+      await request.getByLabel(/Medio de entrega/).selectOption("CASH");
+      await request.getByLabel(/Monto a reembolsar/).fill("500.00");
+      await request.getByLabel(/^Motivo/).fill("La familia pidió que se devuelva parte del saldo a favor.");
+      await request.getByRole("button", { name: "Solicitar reembolso" }).click();
+    },
+    expected: (page) => page.getByText(/La solicitud de reembolso quedó pendiente de aprobación/),
+  },
+  {
+    route: CREDIT_STATEMENT,
+    state: "refund-delivered",
+    preset: "payments-credit-refund",
+    arrange: async (page) => {
+      await openChargesRoute(page, CREDIT_STATEMENT);
+      await page.getByRole("button", { name: /Aprobar el reembolso de E-000001/ }).click();
+      await page.getByRole("dialog", { name: "Aprobar el reembolso" }).getByRole("button", { name: "Aprobar reembolso" }).click();
+      await page.getByText(/El reembolso quedó aprobado y el monto reservado/).waitFor();
+      await page.getByRole("row", { name: /300\.00/ }).getByRole("button", { name: /Marcar entregado el reembolso de E-000001/ }).click();
+      const delivery = page.getByRole("dialog", { name: "Marcar entregado el reembolso por transferencia" });
+      await delivery.getByLabel(/^Banco/).fill("Atlántida");
+      await delivery.getByLabel(/Referencia de la transferencia/).fill("TRF-001234");
+      await delivery.getByRole("button", { name: "Marcar entregado" }).click();
+    },
+    expected: (page) => page.getByText(/El reembolso quedó entregado. El estado de cuenta y el saldo ya se actualizaron/),
+  },
+  {
+    route: CREDIT_STATEMENT,
+    state: "refund-empty",
+    preset: "payments-credit",
+    arrange: (page) => openChargesRoute(page, CREDIT_STATEMENT),
+    expected: (page) => page.getByText("Todavía no hay reembolsos"),
+  },
 ];

@@ -4,6 +4,8 @@ import { usePermissions } from "../../shared/permissions/permissions.tsx";
 import { loadFailureOf } from "../../shared/resource-screen/resource-failure.ts";
 import { ApplyCreditContainer } from "./ApplyCreditContainer.tsx";
 import { CreditHistoryContainer } from "./CreditHistoryContainer.tsx";
+import { CreditRefundRequestContainer } from "./CreditRefundRequestContainer.tsx";
+import { CreditRefundsContainer } from "./CreditRefundsContainer.tsx";
 import { CreditTransferRequestContainer } from "./CreditTransferRequestContainer.tsx";
 import { CreditTransfersContainer } from "./CreditTransfersContainer.tsx";
 import type { CreditSibling, CurrencyCredit } from "./charges-types.ts";
@@ -19,6 +21,9 @@ export interface StudentCreditContainerProps {
   /** The page of the transfers of credit, counted from 1, kept in the address of the statement. */
   readonly transferPage: number;
   readonly onTransferPageChange: (page: number) => void;
+  /** The page of the refunds of credit, counted from 1, kept in the address of the statement. */
+  readonly refundPage: number;
+  readonly onRefundPageChange: (page: number) => void;
 }
 
 /**
@@ -29,8 +34,11 @@ export interface StudentCreditContainerProps {
  *
  * The transfer of credit to a sibling is offered to whoever holds `payments:void`, for a currency in which the server says some sibling owes; the requests (given
  * or received) are listed below with the decision for whoever holds `payments:approve` and did not make them.
+ *
+ * The refund of credit to a guardian is offered to whoever holds `payments:void`; the refunds are listed below with Approve and Reject (whoever holds
+ * `payments:approve` and did not ask), Cancel (an approved one) and "Mark as delivered" (a cashier for cash, whoever registers payments for a transfer).
  */
-export function StudentCreditContainer({ studentId, historyPage, onHistoryPageChange, transferPage, onTransferPageChange }: StudentCreditContainerProps) {
+export function StudentCreditContainer({ studentId, historyPage, onHistoryPageChange, transferPage, onTransferPageChange, refundPage, onRefundPageChange }: StudentCreditContainerProps) {
   const { t } = useAdminText();
   const { can } = usePermissions();
   const mayRead = can("payments:read");
@@ -38,9 +46,12 @@ export function StudentCreditContainer({ studentId, historyPage, onHistoryPageCh
   const [applying, setApplying] = useState<CurrencyCredit>();
   const [notice, setNotice] = useState<string>();
   const mayTransfer = can("payments:void");
+  const mayRefund = can("payments:void");
   const siblings = useCreditSiblings(studentId, mayRead && mayTransfer);
   const [transferring, setTransferring] = useState<{ readonly credit: CurrencyCredit; readonly siblings: readonly CreditSibling[] }>();
   const [transferNotice, setTransferNotice] = useState<string>();
+  const [refunding, setRefunding] = useState<CurrencyCredit>();
+  const [refundNotice, setRefundNotice] = useState<string>();
 
   /** The siblings that owe something in the currency, as the server listed them. */
   const owingIn = (currency: string): readonly CreditSibling[] =>
@@ -77,6 +88,12 @@ export function StudentCreditContainer({ studentId, historyPage, onHistoryPageCh
           const chosen = credit.data?.credits.find((entry) => entry.currency === currency);
           if (chosen !== undefined) setTransferring({ credit: chosen, siblings: owingIn(currency) });
         }}
+        canRefund={() => mayRefund}
+        onRefund={(currency) => {
+          setRefundNotice(undefined);
+          // As the other dialogs, it keeps the credit the person saw: the reads that follow a request must not change it under them.
+          setRefunding(credit.data?.credits.find((entry) => entry.currency === currency));
+        }}
         onApply={(currency) => {
           setNotice(undefined);
           // The dialog keeps the preview the person saw: the reads that follow a confirmed application must not change it under them.
@@ -110,8 +127,22 @@ export function StudentCreditContainer({ studentId, historyPage, onHistoryPageCh
           }}
         />
       )}
+      {refunding === undefined ? null : (
+        <CreditRefundRequestContainer
+          studentId={studentId}
+          credit={refunding}
+          onClose={() => {
+            setRefunding(undefined);
+          }}
+          onRequested={() => {
+            setRefunding(undefined);
+            setRefundNotice(t("charges.refund.request.requestedNotice"));
+          }}
+        />
+      )}
       <CreditHistoryContainer studentId={studentId} page={historyPage} onPageChange={onHistoryPageChange} />
       <CreditTransfersContainer studentId={studentId} page={transferPage} onPageChange={onTransferPageChange} notice={transferNotice} onNoticeChange={setTransferNotice} />
+      <CreditRefundsContainer studentId={studentId} page={refundPage} onPageChange={onRefundPageChange} notice={refundNotice} onNoticeChange={setRefundNotice} />
     </div>
   );
 }
