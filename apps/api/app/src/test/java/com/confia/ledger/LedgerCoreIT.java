@@ -461,8 +461,9 @@ class LedgerCoreIT extends CommittingPostgresIntegrationTest {
                 rs.next();
                 // four truncate, two append-only, two guards, two before insert, three deferred: the ledger's own
                 // balance check, the charges module's check that every adjustment it posts was approved (V45) and
-                // the payments module's checks that every payment reversal (V46) and every credit transfer (V48) it posts was approved.
-                assertThat(rs.getInt(1)).isEqualTo(14);
+                // the payments module's checks that every payment reversal (V46) and every credit transfer (V48) it posts was approved,
+                // and the check of V49 that every refund it posts was delivered.
+                assertThat(rs.getInt(1)).isEqualTo(15);
             }
         }
     }

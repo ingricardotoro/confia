@@ -78,6 +78,18 @@ public final class LedgerApi implements LedgerPostingApi, LedgerAccountDirectory
     }
 
     @Override
+    public Posted postRefund(Actor actor, RefundPosting refund) {
+        Objects.requireNonNull(actor, "actor");
+        Objects.requireNonNull(refund, "refund");
+        List<LedgerEntry> entries = refund.lines().stream().map(line -> new LedgerEntry(line.accountId(),
+                line.studentId(), line.side() == Side.DEBIT ? EntrySide.DEBIT : EntrySide.CREDIT, line.amount())).toList();
+        LedgerPosting.Posted posted = posting.postWithinCurrentTransaction(toActor(actor),
+                new LedgerPosting.PostCommand(TransactionKind.REFUND, refund.effectiveOn(), refund.sourceModule(),
+                        refund.sourceRefId(), refund.reason(), refund.idempotencyKey(), entries));
+        return new Posted(posted.stored().transaction().id(), posted.created());
+    }
+
+    @Override
     public Posted reverseCharge(Actor actor, ChargeReversal reversal) {
         Objects.requireNonNull(actor, "actor");
         Objects.requireNonNull(reversal, "reversal");

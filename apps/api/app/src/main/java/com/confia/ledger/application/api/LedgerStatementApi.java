@@ -37,7 +37,7 @@ public interface LedgerStatementApi {
     /**
      * One line of the statement: an entry of the sub-account. {@code debit} and {@code credit} are both present and one of
      * them is zero. {@code kind} is the name of the kind of the transaction ({@code CHARGE}, {@code DISCOUNT}, {@code PAYMENT},
-     * {@code LATE_FEE}, {@code CREDIT_NOTE}, {@code REVERSAL}, {@code ADJUSTMENT}, {@code WRITE_OFF} or {@code CREDIT_TRANSFER}); {@code reason} is only present when the transaction carries one (always for a reversal or an adjustment).
+     * {@code LATE_FEE}, {@code CREDIT_NOTE}, {@code REVERSAL}, {@code ADJUSTMENT}, {@code WRITE_OFF}, {@code CREDIT_TRANSFER} or {@code REFUND}); {@code reason} is only present when the transaction carries one (always for a reversal or an adjustment).
      */
     record Line(UUID transactionId, String kind, LocalDate effectiveOn, Instant postedAt, int lineNumber,
             String sourceModule, String reason, UUID reversesTransactionId, Money debit, Money credit, Money balance) {
