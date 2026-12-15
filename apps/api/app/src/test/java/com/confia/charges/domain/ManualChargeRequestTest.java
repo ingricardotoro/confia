@@ -336,6 +336,9 @@ class ManualChargeRequestTest {
 
         assertThat(request.answers(HASH)).isTrue();
         assertThat(request.answers("c".repeat(64))).isFalse();
-        assertThat(request.toString()).doesNotContain("carne").doesNotContain("500");
+        // Exact text, not a substring check: the random ids may contain "500" by chance.
+        assertThat(request.toString())
+                .isEqualTo("ManualChargeRequest[id=" + request.id() + ", studentId=" + STUDENT + "]")
+                .doesNotContain("carne");
     }
 }
