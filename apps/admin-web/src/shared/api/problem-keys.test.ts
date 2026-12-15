@@ -106,6 +106,11 @@ describe("PROBLEM_KEYS", () => {
     ["not-a-sibling", "problem.notASibling"],
     ["credit-transferred", "problem.creditTransferred"],
     ["credit-transfer-already-decided", "problem.creditTransferAlreadyDecided"],
+    ["refund-exceeds-available", "problem.refundExceedsAvailable"],
+    ["not-a-guardian-of-student", "problem.notAGuardianOfStudent"],
+    ["credit-refunded", "problem.creditRefunded"],
+    ["credit-refund-already-decided", "problem.creditRefundAlreadyDecided"],
+    ["credit-refund-not-approved", "problem.creditRefundNotApproved"],
   ] as const)("maps %s to %s", (code, key) => {
     expect(PROBLEM_KEYS[code]).toBe(key);
   });

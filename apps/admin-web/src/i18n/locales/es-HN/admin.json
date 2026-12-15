@@ -148,7 +148,12 @@
     "transferExceedsAvailable": "El monto es mayor que el saldo a favor disponible del estudiante o que lo que el hermano debe, así que no se hizo ningún cambio. Los datos ya se actualizaron: revise las cifras y pida la transferencia con un monto menor.",
     "notASibling": "El estudiante elegido no comparte un encargado vigente con quien da el saldo, así que no se hizo ningún cambio. Revise los vínculos de los encargados.",
     "creditTransferred": "Este pago aportó saldo a favor que ya se transfirió a un hermano, así que no se puede reversar. Consulte a un administrador.",
-    "creditTransferAlreadyDecided": "Esta solicitud de transferencia ya había sido aprobada o rechazada, así que no se hizo ningún cambio. Los datos ya se actualizaron."
+    "creditTransferAlreadyDecided": "Esta solicitud de transferencia ya había sido aprobada o rechazada, así que no se hizo ningún cambio. Los datos ya se actualizaron.",
+    "refundExceedsAvailable": "El monto es mayor que el saldo a favor disponible del estudiante, así que no se hizo ningún cambio. Los datos ya se actualizaron: revise la cifra y pida el reembolso con un monto menor.",
+    "notAGuardianOfStudent": "La persona elegida no es un encargado vigente del estudiante, así que no se hizo ningún cambio. Revise los vínculos de los encargados.",
+    "creditRefunded": "Este pago aportó saldo a favor que ya se reembolsó o está reservado para un reembolso, así que no se puede reversar. Consulte a un administrador.",
+    "creditRefundAlreadyDecided": "Esta solicitud de reembolso ya había sido decidida, cancelada o entregada, así que no se hizo ningún cambio. Los datos ya se actualizaron.",
+    "creditRefundNotApproved": "Este reembolso todavía no está aprobado, así que no se puede cancelar ni entregar. Los datos ya se actualizaron."
   },
   "field": {
     "required": "Este dato es obligatorio.",
@@ -615,6 +620,14 @@
           "detail": "Detalle",
           "actions": "Acciones"
         }
+      }
+    },
+    "refund": {
+      "errors": {
+        "selfApproval": "Quien solicitó el reembolso no puede aprobarlo ni rechazarlo. Pida a otra persona con permiso de aprobación que lo revise.",
+        "expired": "Esta solicitud de reembolso venció sin que nadie la decidiera, así que ya no se puede aprobar ni rechazar. Si el reembolso todavía hace falta, solicítelo de nuevo.",
+        "cashSessionNotOpen": "Para entregar un reembolso en efectivo necesita tener su propia caja abierta, y no la tiene, así que no se hizo ningún cambio. Abra su caja e intente de nuevo.",
+        "cashExpectedNegative": "La entrega dejaría el efectivo esperado de su caja por debajo de cero, así que no se hizo ningún cambio. Revise los movimientos de su caja."
       }
     },
     "statement": {

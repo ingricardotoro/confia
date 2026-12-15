@@ -3,6 +3,8 @@ import type {
   CreditApplicationOutput,
   CreditApplicationPageOutput,
   CreditLineOutput,
+  CreditRefundOutput,
+  CreditRefundPageOutput,
   CreditSiblingOutput,
   CreditTransferOutput,
   CreditTransferPageOutput,
@@ -57,3 +59,8 @@ export type CreditSibling = CreditSiblingOutput;
 export type CreditTransfer = CreditTransferOutput;
 export type CreditTransferPage = CreditTransferPageOutput;
 export type CreditTransferStatus = CreditTransferOutput["status"];
+
+// The refunds of credit to a guardian (payments-credit-refund cut).
+export type CreditRefund = CreditRefundOutput;
+export type CreditRefundPage = CreditRefundPageOutput;
+export type CreditRefundStatus = CreditRefundOutput["status"];

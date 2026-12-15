@@ -7,6 +7,8 @@ import {
   CreditApplication,
   CreditApplicationPage,
   CreditLine,
+  CreditRefund,
+  CreditRefundPage,
   CreditSiblings,
   CreditTransfer,
   CreditTransferPage,
@@ -14,6 +16,7 @@ import {
   StudentCredit,
   type CreditApplicationOutput,
   type CreditLineOutput,
+  type CreditRefundOutput,
   type CreditSiblingOutput,
   type CreditTransferOutput,
   type CurrencyCreditOutput,
@@ -1742,5 +1745,38 @@ export function creditTransferPage(
   paging: { readonly page?: number; readonly size?: number; readonly total?: number } = {},
 ): ContractResponse {
   const body = checked("credit transfers page", CreditTransferPage, { items, page: paging.page ?? 0, size: paging.size ?? 10, total: paging.total ?? items.length });
+  return { status: 200, body, contentType: JSON_TYPE };
+}
+
+// The credit refund cut (payments-credit-refund): the requests to give back credit to a guardian, in cash or by transfer.
+
+/** A request to refund L 300.00 in cash to a guardian of the first student, pending and made by someone else (the reviewer account is not the requester). */
+export function creditRefund(override: Partial<CreditRefundOutput> = {}): CreditRefundOutput {
+  return checked("CreditRefund", CreditRefund, {
+    id: "00000000-0000-4000-8000-000000b00001",
+    studentId: "00000000-0000-4000-8000-000000005001",
+    studentCode: "E-000001",
+    guardianId: "00000000-0000-4000-8000-000000006001",
+    method: "CASH",
+    amount: HNL("300.00"),
+    reason: "La familia pidió que se devuelva el saldo a favor.",
+    status: "PENDING",
+    requestedBy: "00000000-0000-4000-8000-0000000000c9",
+    requestedAt: STAMP,
+    expiresAt: "2026-11-04T12:00:00Z",
+    lines: [],
+    ...override,
+  });
+}
+
+export function creditRefundRecord(row: unknown, status: 200 | 201 = 201): ContractResponse {
+  return { status, body: checked("credit refund record", CreditRefund, row), contentType: JSON_TYPE };
+}
+
+export function creditRefundPage(
+  items: readonly unknown[],
+  paging: { readonly page?: number; readonly size?: number; readonly total?: number } = {},
+): ContractResponse {
+  const body = checked("credit refunds page", CreditRefundPage, { items, page: paging.page ?? 0, size: paging.size ?? 10, total: paging.total ?? items.length });
   return { status: 200, body, contentType: JSON_TYPE };
 }

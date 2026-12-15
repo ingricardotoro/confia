@@ -16,6 +16,7 @@ describe("the failures of the reversals", () => {
     ["payment-reversal-pending", 409, "problem.paymentReversalPending"],
     ["payment-reversal-already-decided", 409, "problem.paymentReversalAlreadyDecided"],
     ["credit-transferred", 409, "problem.creditTransferred"],
+    ["credit-refunded", 409, "problem.creditRefunded"],
   ] as const)("tells %s with its own message and keeps the trace id", (code, status, key) => {
     expect(classifyReversalFailure(problem(code, status))).toEqual({ kind: "message", key, traceId: "01J8Z4K2QF9P0X" });
   });
