@@ -79,6 +79,8 @@ caja) y la bitácora registra los tres pasos.
 - Roles: «Como los cortes 1 y 2 (Recommended)».
 - Caja: «El cajero lo entrega (Recommended)».
 - Destinatario: «Un encargado del estudiante (Recommended)».
+- Cargos abiertos (2026-12-15, confirmado por la contabilidad): el saldo a favor se puede reembolsar aunque el estudiante tenga
+  cargos abiertos. El saldo disponible sigue siendo lo no aplicado de sus pagos confirmados, como en los cortes 1 y 2.
 
 ## Lo que se construyó
 
