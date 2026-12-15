@@ -2,6 +2,11 @@ package com.confia.payments.application;
 
 import com.confia.payments.application.PostingAccountRepository.PostingAccountRow;
 import com.confia.payments.domain.CreditApplication;
+import com.confia.payments.domain.CreditRefundCancellation;
+import com.confia.payments.domain.CreditRefundDecision;
+import com.confia.payments.domain.CreditRefundDelivery;
+import com.confia.payments.domain.CreditRefundPlan;
+import com.confia.payments.domain.CreditRefundRequest;
 import com.confia.payments.domain.CreditTransferDecision;
 import com.confia.payments.domain.CreditTransferPlan;
 import com.confia.payments.domain.CreditTransferRequest;
@@ -9,6 +14,7 @@ import com.confia.payments.domain.Payment;
 import com.confia.payments.domain.PaymentDecision;
 import com.confia.payments.domain.PaymentReversalDecision;
 import com.confia.payments.domain.PaymentReversalRequest;
+import com.confia.payments.domain.RefundStatus;
 import com.confia.payments.domain.ReversalStatus;
 import com.confia.payments.domain.TransferStatus;
 import com.confia.shared.audit.AuditEntry;
@@ -28,6 +34,7 @@ final class PaymentsAudit {
     static final String POSTING_ACCOUNT = "payments.posting_account";
     static final String CREDIT_APPLICATION = "payments.credit_application";
     static final String CREDIT_TRANSFER = "payments.credit_transfer";
+    static final String CREDIT_REFUND = "payments.credit_refund";
 
     private static final String ACTOR_KIND_STAFF = "staff";
     private static final String OUTCOME_SUCCESS = "success";
@@ -179,6 +186,78 @@ final class PaymentsAudit {
         return entry(actor, requestId, "payments.credit.transfer_rejected", request.id(),
                 AuditJson.object().text("status", TransferStatus.PENDING.name()).toJson(), after, decision.decidedBy(),
                 CREDIT_TRANSFER, sha256Hex(decision.reason().text()));
+    }
+
+    /** The request to refund credit: nothing moves yet. Only the length of the reason is recorded; its SHA-256 is the column. */
+    static AuditEntry creditRefundRequested(AuthenticatedActor actor, UUID requestId, CreditRefundRequest request) {
+        String after = AuditJson.object().text("status", RefundStatus.PENDING.name())
+                .text("studentId", request.studentId().toString()).text("guardianId", request.guardianId().toString())
+                .text("method", request.method().name()).text("currency", request.amount().currency().name())
+                .text("amount", request.amount().toPlainString()).number("reasonLength", request.reason().length()).toJson();
+        return entry(actor, requestId, "payments.credit.refund_requested", request.id(), null, after, null, CREDIT_REFUND,
+                sha256Hex(request.reason().text()));
+    }
+
+    /**
+     * The approval: the credit is reserved and the second person is recorded as the approver, so the trail holds two different
+     * actors. It names the payments and the amount each one gives, and carries the SHA-256 of the reason of the request.
+     */
+    static AuditEntry creditRefundApproved(AuthenticatedActor actor, UUID requestId, CreditRefundRequest request,
+            CreditRefundDecision decision, CreditRefundPlan plan) {
+        String reserved = plan.lines().stream().map(line -> line.paymentId() + "=" + line.amount().toPlainString())
+                .collect(java.util.stream.Collectors.joining(","));
+        String after = AuditJson.object().text("status", RefundStatus.APPROVED.name())
+                .text("decisionId", decision.id().toString()).text("requestedBy", request.requestedBy().toString())
+                .text("studentId", request.studentId().toString()).text("guardianId", request.guardianId().toString())
+                .text("method", request.method().name()).text("currency", request.amount().currency().name())
+                .text("amount", request.amount().toPlainString()).number("lines", plan.lines().size())
+                .text("reserved", reserved).toJson();
+        return entry(actor, requestId, "payments.credit.refund_approved", request.id(),
+                AuditJson.object().text("status", RefundStatus.PENDING.name()).toJson(), after, decision.decidedBy(),
+                CREDIT_REFUND, sha256Hex(request.reason().text()));
+    }
+
+    /** The rejection of a request: nothing is reserved. Only the length of the reason is recorded; its SHA-256 is the column. */
+    static AuditEntry creditRefundRejected(AuthenticatedActor actor, UUID requestId, CreditRefundRequest request,
+            CreditRefundDecision decision) {
+        String after = AuditJson.object().text("status", RefundStatus.REJECTED.name())
+                .text("decisionId", decision.id().toString()).text("requestedBy", request.requestedBy().toString())
+                .number("reasonLength", decision.reason().length()).toJson();
+        return entry(actor, requestId, "payments.credit.refund_rejected", request.id(),
+                AuditJson.object().text("status", RefundStatus.PENDING.name()).toJson(), after, decision.decidedBy(),
+                CREDIT_REFUND, sha256Hex(decision.reason().text()));
+    }
+
+    /** The cancellation of an approved refund: the reservation is released. Only the length of the reason is recorded. */
+    static AuditEntry creditRefundCancelled(AuthenticatedActor actor, UUID requestId, CreditRefundRequest request,
+            CreditRefundCancellation cancellation) {
+        String after = AuditJson.object().text("status", RefundStatus.CANCELLED.name())
+                .text("cancellationId", cancellation.id().toString()).text("requestedBy", request.requestedBy().toString())
+                .number("reasonLength", cancellation.reason().length()).toJson();
+        return entry(actor, requestId, "payments.credit.refund_cancelled", request.id(),
+                AuditJson.object().text("status", RefundStatus.APPROVED.name()).toJson(), after, null, CREDIT_REFUND,
+                sha256Hex(cancellation.reason().text()));
+    }
+
+    /**
+     * The delivery: the money left. It names the REFUND transaction and, for cash, the session and the movement; for a transfer, the
+     * bank reference masked. The reasons and names never appear.
+     */
+    static AuditEntry creditRefunded(AuthenticatedActor actor, UUID requestId, CreditRefundRequest request,
+            CreditRefundDelivery delivery) {
+        AuditJson.Builder json = AuditJson.object().text("status", RefundStatus.DELIVERED.name())
+                .text("deliveryId", delivery.id().toString()).text("method", request.method().name())
+                .text("studentId", request.studentId().toString()).text("currency", request.amount().currency().name())
+                .text("amount", request.amount().toPlainString())
+                .text("ledgerTransactionId", delivery.ledgerTransactionId().toString());
+        if (delivery.cashSessionId() != null) {
+            json.text("cashSessionId", delivery.cashSessionId().toString()).text("cashMovementId",
+                    delivery.cashMovementId().toString());
+        } else {
+            json.text("reference", delivery.transfer().masked());
+        }
+        return entry(actor, requestId, "payments.credit.refunded", request.id(),
+                AuditJson.object().text("status", RefundStatus.APPROVED.name()).toJson(), json.toJson(), null, CREDIT_REFUND);
     }
 
     /** The SHA-256 of a text in UTF-8, as 64 lowercase hexadecimal characters. */

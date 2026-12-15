@@ -4,6 +4,7 @@ import com.confia.cashbox.application.api.CashPaymentReversals;
 import com.confia.kernel.InstitutionId;
 import com.confia.ledger.application.api.LedgerPostingApi;
 import com.confia.payments.domain.CashSessionNotOpenException;
+import com.confia.payments.domain.CreditRefundedException;
 import com.confia.payments.domain.CreditTransferredException;
 import com.confia.payments.domain.Payment;
 import com.confia.payments.domain.PaymentMethod;
@@ -58,6 +59,7 @@ public final class DecidePaymentReversal {
     private final PaymentDecisionRepository transferDecisions;
     private final PaymentReversalRepository reversals;
     private final CreditTransferRepository transfers;
+    private final CreditRefundRepository refunds;
     private final CashPaymentReversals cash;
     private final LedgerPostingApi ledger;
     private final PaymentReversalViews views;
@@ -66,14 +68,15 @@ public final class DecidePaymentReversal {
 
     public DecidePaymentReversal(TransactionRunner transactionRunner, PaymentRepository payments,
             PaymentDecisionRepository transferDecisions, PaymentReversalRepository reversals,
-            CreditTransferRepository transfers, StudentDirectory students, CashPaymentReversals cash, LedgerPostingApi ledger,
-            PaymentScope scope, AuditLogWriter auditLogWriter, Clock clock) {
+            CreditTransferRepository transfers, CreditRefundRepository refunds, StudentDirectory students,
+            CashPaymentReversals cash, LedgerPostingApi ledger, PaymentScope scope, AuditLogWriter auditLogWriter, Clock clock) {
         this.transactionRunner = Objects.requireNonNull(transactionRunner, "transactionRunner");
         this.payments = Objects.requireNonNull(payments, "payments");
         this.scoped = new ScopedPayments(payments, scope);
         this.transferDecisions = Objects.requireNonNull(transferDecisions, "transferDecisions");
         this.reversals = Objects.requireNonNull(reversals, "reversals");
         this.transfers = Objects.requireNonNull(transfers, "transfers");
+        this.refunds = Objects.requireNonNull(refunds, "refunds");
         this.cash = Objects.requireNonNull(cash, "cash");
         this.ledger = Objects.requireNonNull(ledger, "ledger");
         this.views = new PaymentReversalViews(students);
@@ -178,6 +181,10 @@ public final class DecidePaymentReversal {
         if (transfers.paymentHasTransfers(institution, payment.id())) {
             // Read under the lock of the student sub-account, which a transfer approval takes too: one of the two goes first.
             throw new CreditTransferredException();
+        }
+        if (refunds.paymentHasRefunds(institution, payment.id())) {
+            // Read under the same lock: an approval of a refund of this student takes it too, so one of the two goes first.
+            throw new CreditRefundedException();
         }
         UUID cashMovement = null;
         if (payment.method() == PaymentMethod.CASH) {

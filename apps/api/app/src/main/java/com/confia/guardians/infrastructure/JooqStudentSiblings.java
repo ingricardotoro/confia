@@ -14,7 +14,7 @@ import org.jooq.DSLContext;
 
 /**
  * The jOOQ adapter of {@link StudentSiblings} over {@code guardians_guardian_student}: two links of one institution with the same
- * guardian, both current, to two different students. It only reads.
+ * guardian, both current, to two different students, and the current link of one guardian with one student. It only reads.
  */
 public final class JooqStudentSiblings implements StudentSiblings {
 
@@ -54,6 +54,18 @@ public final class JooqStudentSiblings implements StudentSiblings {
                 .and(mine.STUDENT_ID.eq(studentId))
                 .and(mine.VALID_TO.isNull())
                 .and(theirs.STUDENT_ID.eq(otherStudentId)));
+    }
+
+    @Override
+    public boolean hasCurrentLink(InstitutionId institutionId, UUID guardianId, UUID studentId) {
+        Objects.requireNonNull(institutionId, "institutionId");
+        Objects.requireNonNull(guardianId, "guardianId");
+        Objects.requireNonNull(studentId, "studentId");
+        return dsl.fetchExists(dsl.selectOne().from(GUARDIANS_GUARDIAN_STUDENT)
+                .where(GUARDIANS_GUARDIAN_STUDENT.INSTITUTION_ID.eq(institutionId.value()))
+                .and(GUARDIANS_GUARDIAN_STUDENT.GUARDIAN_ID.eq(guardianId))
+                .and(GUARDIANS_GUARDIAN_STUDENT.STUDENT_ID.eq(studentId))
+                .and(GUARDIANS_GUARDIAN_STUDENT.VALID_TO.isNull()));
     }
 
     /** The same guardian of the same institution, and the link of the other student is current too. */

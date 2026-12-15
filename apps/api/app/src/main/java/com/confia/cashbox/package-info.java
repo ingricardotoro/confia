@@ -14,7 +14,11 @@
  * where the money was collected while it is still open; it subtracts like a withdrawal, written by the approver, and the expected amount
  * never ends below zero.
  *
- * <p>Out of scope: refunds, the count by denomination, physical drawers and the accounting entries of the cash (the posting of the
+ * <p>Cut 6 of the payments (docs/cortes/payments-credit-refund.md) adds the {@code refund_out} movement, which only the delivery of a cash refund
+ * of credit writes, through the published API {@code CashRefunds}, in the transaction of the delivery and in the open session of the cashier who hands
+ * the money over; it subtracts like a withdrawal and the expected amount never ends below zero.
+ *
+ * <p>Out of scope: the count by denomination, physical drawers and the accounting entries of the cash (the posting of the
  * cash is made by {@code payments}, not by this module).
  */
 package com.confia.cashbox;

@@ -18,4 +18,10 @@ public interface StudentSiblings {
 
     /** Whether the two students are different and share a guardian with a current link. */
     boolean areSiblings(InstitutionId institutionId, UUID studentId, UUID otherStudentId);
+
+    /**
+     * Whether the guardian has a current link ({@code valid_to} null) with the student, both of the institution
+     * (docs/cortes/payments-credit-refund.md, rule 3): the one that may receive the refund of the credit of the student.
+     */
+    boolean hasCurrentLink(InstitutionId institutionId, UUID guardianId, UUID studentId);
 }

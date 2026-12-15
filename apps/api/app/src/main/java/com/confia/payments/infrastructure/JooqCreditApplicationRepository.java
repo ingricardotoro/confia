@@ -2,6 +2,9 @@ package com.confia.payments.infrastructure;
 
 import static confia.generated.jooq.tables.PaymentsCreditApplication.PAYMENTS_CREDIT_APPLICATION;
 import static confia.generated.jooq.tables.PaymentsCreditApplicationLine.PAYMENTS_CREDIT_APPLICATION_LINE;
+import static confia.generated.jooq.tables.PaymentsCreditRefundCancellation.PAYMENTS_CREDIT_REFUND_CANCELLATION;
+import static confia.generated.jooq.tables.PaymentsCreditRefundDecision.PAYMENTS_CREDIT_REFUND_DECISION;
+import static confia.generated.jooq.tables.PaymentsCreditRefundLine.PAYMENTS_CREDIT_REFUND_LINE;
 import static confia.generated.jooq.tables.PaymentsPayment.PAYMENTS_PAYMENT;
 import static confia.generated.jooq.tables.PaymentsPaymentAllocation.PAYMENTS_PAYMENT_ALLOCATION;
 
@@ -70,6 +73,22 @@ public final class JooqCreditApplicationRepository implements CreditApplicationR
                 .and(PAYMENTS_PAYMENT_ALLOCATION.PAYMENT_ID.in(ids))
                 .groupBy(PAYMENTS_PAYMENT_ALLOCATION.PAYMENT_ID)
                 .forEach(row -> allocated.put(row.get(PAYMENTS_PAYMENT_ALLOCATION.PAYMENT_ID), row.get(total)));
+        // What the refunds approved and not cancelled hold of each payment (docs/cortes/payments-credit-refund.md): not available again.
+        var held = DSL.sum(PAYMENTS_CREDIT_REFUND_LINE.AMOUNT);
+        Map<UUID, BigDecimal> reserved = new HashMap<>();
+        dsl.select(PAYMENTS_CREDIT_REFUND_LINE.PAYMENT_ID, held)
+                .from(PAYMENTS_CREDIT_REFUND_LINE)
+                .join(PAYMENTS_CREDIT_REFUND_DECISION)
+                .on(PAYMENTS_CREDIT_REFUND_DECISION.INSTITUTION_ID.eq(PAYMENTS_CREDIT_REFUND_LINE.INSTITUTION_ID))
+                .and(PAYMENTS_CREDIT_REFUND_DECISION.ID.eq(PAYMENTS_CREDIT_REFUND_LINE.DECISION_ID))
+                .where(PAYMENTS_CREDIT_REFUND_LINE.INSTITUTION_ID.eq(institution.value()))
+                .and(PAYMENTS_CREDIT_REFUND_LINE.PAYMENT_ID.in(ids))
+                .andNotExists(DSL.selectOne().from(PAYMENTS_CREDIT_REFUND_CANCELLATION)
+                        .where(PAYMENTS_CREDIT_REFUND_CANCELLATION.INSTITUTION_ID
+                                .eq(PAYMENTS_CREDIT_REFUND_DECISION.INSTITUTION_ID))
+                        .and(PAYMENTS_CREDIT_REFUND_CANCELLATION.REQUEST_ID.eq(PAYMENTS_CREDIT_REFUND_DECISION.REQUEST_ID)))
+                .groupBy(PAYMENTS_CREDIT_REFUND_LINE.PAYMENT_ID)
+                .forEach(row -> reserved.put(row.get(PAYMENTS_CREDIT_REFUND_LINE.PAYMENT_ID), row.get(held)));
         Map<UUID, Set<UUID>> served = new HashMap<>();
         dsl.select(PAYMENTS_PAYMENT_ALLOCATION.PAYMENT_ID, PAYMENTS_PAYMENT_ALLOCATION.CHARGE_ID)
                 .from(PAYMENTS_PAYMENT_ALLOCATION)
@@ -85,6 +104,7 @@ public final class JooqCreditApplicationRepository implements CreditApplicationR
                     PaymentsWrites.fromDatabase(row.get(PAYMENTS_PAYMENT.REGISTERED_AT)),
                     MoneyColumns.toMoney(row.get(PAYMENTS_PAYMENT.AMOUNT), currency),
                     MoneyColumns.toMoney(allocated.getOrDefault(id, BigDecimal.ZERO), currency),
+                    MoneyColumns.toMoney(reserved.getOrDefault(id, BigDecimal.ZERO), currency),
                     served.getOrDefault(id, Set.of())));
         }
         return sources;
