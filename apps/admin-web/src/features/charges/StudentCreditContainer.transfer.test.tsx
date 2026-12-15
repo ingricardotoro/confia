@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import {
   creditApplicationPage,
+  creditRefundPage,
   creditLine,
   creditSiblings,
   creditTransfer,
@@ -32,6 +33,7 @@ const CREDIT = "/api/v1/payments/credit";
 const APPLICATIONS = "/api/v1/payments/credit-applications";
 const SIBLINGS = "/api/v1/payments/credit-transfers/siblings";
 const TRANSFERS = "/api/v1/payments/credit-transfers";
+const REFUNDS = "/api/v1/payments/credit-refunds";
 const PENDING = creditTransfer({ requestedBy: OTHER });
 const DECIDE = (action: string, id = PENDING.id) => `${TRANSFERS}/${id}/${action}`;
 const TIMEOUT = { timeout: 10_000 };
@@ -49,6 +51,7 @@ function serve(
   route("get", APPLICATIONS, creditApplicationPage([]));
   route("get", SIBLINGS, options.siblings ?? creditSiblings([{}], ANA.id));
   route("get", TRANSFERS, options.transfers ?? creditTransferPage([PENDING]));
+  route("get", REFUNDS, creditRefundPage([]));
 }
 
 const at = (path = `/charges/statement?studentId=${ANA.id}`): string => path;
@@ -85,6 +88,7 @@ describe("the requests to transfer credit on the statement", () => {
     route("get", CREDIT, studentCreditRecord([currencyCredit()], ANA.id));
     route("get", APPLICATIONS, creditApplicationPage([]));
     route("get", TRANSFERS, creditTransferPage([PENDING], { total: 25 }), creditTransferPage([PENDING], { page: 1, total: 25 }));
+    route("get", REFUNDS, creditRefundPage([]));
     const view = renderCharges(at(), { permissions: READER, accountId: ME });
 
     const pages = await screen.findByRole("navigation", { name: "Páginas de las transferencias" }, TIMEOUT);
@@ -116,6 +120,7 @@ describe("the requests to transfer credit on the statement", () => {
     route("get", CREDIT, studentCreditRecord([currencyCredit()], ANA.id));
     route("get", APPLICATIONS, creditApplicationPage([]));
     route("get", TRANSFERS, problem("internal-error", 500, { traceId: "2cf7651916cd" }), creditTransferPage([PENDING]));
+    route("get", REFUNDS, creditRefundPage([]));
     renderCharges(at(), { permissions: READER, accountId: ME });
 
     expect(await screen.findByText("No se pudieron cargar las transferencias", {}, TIMEOUT)).toBeInTheDocument();

@@ -57,6 +57,20 @@ describe("CreditPanelView", () => {
     expect(screen.getByRole("button", { name: /Transferir a un hermano/ })).toBeInTheDocument();
   });
 
+  it("AW57: offers the refund to a guardian only for a currency the container says may be refunded, and reports the currency", async () => {
+    const user = userEvent.setup();
+    const onRefund = vi.fn();
+    const { rerender } = renderWithAdminI18n(
+      <CreditPanelView state={{ kind: "ready", credits: [currencyCredit({ preview: [] })] }} canApply={false} onApply={noop} canRefund={(currency) => currency === "HNL"} onRefund={onRefund} onRefresh={noop} />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /Reembolsar el saldo a favor en/ }));
+    expect(onRefund).toHaveBeenCalledWith("HNL");
+
+    rerender(<CreditPanelView state={{ kind: "ready", credits: [currencyCredit()] }} canApply onApply={noop} canRefund={() => false} onRefund={onRefund} onRefresh={noop} />);
+    expect(screen.queryByRole("button", { name: /Reembolsar/ })).not.toBeInTheDocument();
+  });
+
   it("AW57: tells the success of an application in a live region", () => {
     renderWithAdminI18n(<CreditPanelView state={{ kind: "ready", credits: [currencyCredit({ preview: [creditLine()] })] }} canApply notice="El saldo a favor se aplicó." onApply={noop} onRefresh={noop} />);
 
