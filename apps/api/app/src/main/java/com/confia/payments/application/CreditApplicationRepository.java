@@ -19,7 +19,8 @@ public interface CreditApplicationRepository {
     Set<String> SORT_FIELDS = Set.of("appliedAt", "amount");
 
     /**
-     * The confirmed payments of the student, in every currency, each with what its allocations already covered and the charges that
+     * The confirmed payments of the student, in every currency, each with what its allocations already covered, what the refunds approved and not cancelled hold of it
+     * (docs/cortes/payments-credit-refund.md) and the charges that
      * hold one of them. A declared, rejected or reversed payment is not a source. No order is promised: the plan orders them.
      */
     List<CreditSource> creditSources(InstitutionId institution, UUID studentId);

@@ -13,6 +13,7 @@ import com.confia.cashbox.application.OpenSession;
 import com.confia.cashbox.application.RecordMovement;
 import com.confia.cashbox.application.RecordPaymentIn;
 import com.confia.cashbox.application.RecordPaymentOut;
+import com.confia.cashbox.application.RecordRefundOut;
 import com.confia.cashbox.application.SessionDetails;
 import com.confia.cashbox.application.SessionScope;
 import com.confia.cashbox.infrastructure.JooqCashApprovalRepository;
@@ -93,6 +94,13 @@ public class CashboxConfiguration {
     RecordPaymentOut recordPaymentOut(TransactionRunner transactionRunner, CashSessionRepository sessions,
             CashMovementRepository movements, AuditLogWriter auditLogWriter, Clock clock) {
         return new RecordPaymentOut(transactionRunner, sessions, movements, auditLogWriter, clock);
+    }
+
+    /** The cash the delivery of a cash refund hands over, written in the open session of the cashier, in the transaction of the delivery (payments). */
+    @Bean
+    RecordRefundOut recordRefundOut(TransactionRunner transactionRunner, CashSessionRepository sessions,
+            CashMovementRepository movements, AuditLogWriter auditLogWriter, Clock clock) {
+        return new RecordRefundOut(transactionRunner, sessions, movements, auditLogWriter, clock);
     }
 
     @Bean

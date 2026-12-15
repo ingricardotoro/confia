@@ -4,6 +4,7 @@ import com.confia.cashbox.application.api.CashPaymentReversals;
 import com.confia.kernel.InstitutionId;
 import com.confia.payments.application.PaymentReversalRepository.ReversalFile;
 import com.confia.payments.domain.CashSessionNotOpenException;
+import com.confia.payments.domain.CreditRefundedException;
 import com.confia.payments.domain.CreditTransferredException;
 import com.confia.payments.domain.Payment;
 import com.confia.payments.domain.PaymentMethod;
@@ -40,19 +41,22 @@ public final class RequestPaymentReversal {
     private final ScopedPayments scoped;
     private final PaymentReversalRepository reversals;
     private final CreditTransferRepository transfers;
+    private final CreditRefundRepository refunds;
     private final CashPaymentReversals cash;
     private final PaymentReversalViews views;
     private final AuditLogWriter auditLogWriter;
     private final Clock clock;
 
     public RequestPaymentReversal(TransactionRunner transactionRunner, PaymentRepository payments,
-            PaymentReversalRepository reversals, CreditTransferRepository transfers, StudentDirectory students,
-            CashPaymentReversals cash, PaymentScope scope, AuditLogWriter auditLogWriter, Clock clock) {
+            PaymentReversalRepository reversals, CreditTransferRepository transfers, CreditRefundRepository refunds,
+            StudentDirectory students, CashPaymentReversals cash, PaymentScope scope, AuditLogWriter auditLogWriter,
+            Clock clock) {
         this.transactionRunner = Objects.requireNonNull(transactionRunner, "transactionRunner");
         this.payments = Objects.requireNonNull(payments, "payments");
         this.scoped = new ScopedPayments(payments, scope);
         this.reversals = Objects.requireNonNull(reversals, "reversals");
         this.transfers = Objects.requireNonNull(transfers, "transfers");
+        this.refunds = Objects.requireNonNull(refunds, "refunds");
         this.cash = Objects.requireNonNull(cash, "cash");
         this.views = new PaymentReversalViews(students);
         this.auditLogWriter = Objects.requireNonNull(auditLogWriter, "auditLogWriter");
@@ -71,6 +75,7 @@ public final class RequestPaymentReversal {
      * @throws PaymentReversalPendingException when another request for the payment waits for a decision
      * @throws CashSessionNotOpenException when the payment is cash and its session is no longer open
      * @throws CreditTransferredException when an allocation of the payment pays a charge of a sibling through an approved transfer
+     * @throws CreditRefundedException when a refund approved and not cancelled reserves or paid out credit of the payment
      */
     public PaymentReversalView request(AuthenticatedActor actor, String requestId, String idempotencyKey, UUID paymentId,
             String reason) {
@@ -111,6 +116,9 @@ public final class RequestPaymentReversal {
             payment.requireReversible();
             if (transfers.paymentHasTransfers(institution, paymentId)) {
                 throw new CreditTransferredException();
+            }
+            if (refunds.paymentHasRefunds(institution, paymentId)) {
+                throw new CreditRefundedException();
             }
             Instant now = clock.instant();
             Optional<ReversalFile> latest = reversals.findLatestByPayment(institution, paymentId);
