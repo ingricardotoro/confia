@@ -645,6 +645,35 @@ class CreditTransferIT extends PaymentsFixture {
     }
 
     @Test
+    void aReversalApprovedAtTheSameTimeAsATransferNeverLetsBothHappen() throws Exception {
+        for (int r = 0; r < 3; r++) {
+            final int round = r;
+            Pay pay = siblings();
+            UUID payment = firstPayment(pay);
+            UUID reversal = requestReversal().request(pay.accountant(), request(), "rv-" + round, payment,
+                    "Cobro duplicado del mismo recibo de caja").id();
+            CreditTransferView requested = request(pay, "rq-" + round, "300.00");
+            AuthenticatedActor second = actorOf(pay.institution(), "administrator");
+
+            List<Object> outcomes = race(List.of(
+                    () -> decideReversal().approve(pay.administrator(), request(), "rva-" + round, reversal),
+                    () -> approve(second, "ap-" + round, requested.id())));
+
+            // Either order is right: the reversal first leaves no credit to transfer, the transfer first makes the payment
+            // irreversible. Never both: a reversed payment whose credit paid the sibling's charges.
+            assertThat(outcomes).as("round %s: %s", round, outcomes).filteredOn(outcome -> outcome instanceof Throwable)
+                    .singleElement().satisfiesAnyOf(
+                            refused -> assertThat(refused).isInstanceOf(CreditTransferredException.class),
+                            refused -> assertThat(refused).isInstanceOf(TransferExceedsAvailableException.class));
+            String status = getPayment().get(pay.accountant(), request(), payment).status();
+            assertThat(status.equals("reversed") && transfersPosted(pay) > 0).as("round %s: reversed and transferred", round).isFalse();
+            assertThat(covered(pay, chargeOf(pay, 1))).as("round %s", round)
+                    .isEqualTo(transfersPosted(pay) > 0 ? hnl("300.00") : hnl("0.00"));
+            assertThat(ledger().unbalancedTransactions(new InstitutionId(pay.institution()))).isEmpty();
+        }
+    }
+
+    @Test
     void aPaymentWhoseCreditWasNotTransferredStillReversesAsBefore() throws SQLException {
         Pay pay = siblings();
         approve(pay.administrator(), "ap-1", request(pay, "rq-1", "300.00").id());
