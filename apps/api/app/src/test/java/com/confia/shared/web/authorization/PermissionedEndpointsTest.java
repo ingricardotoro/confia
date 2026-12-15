@@ -163,6 +163,21 @@ class PermissionedEndpointsTest {
                 Permission.PAYMENTS_APPROVE));
         expected.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/payments/credit-transfers/{id}/reject",
                 Permission.PAYMENTS_APPROVE));
+        expected.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/payments/credit-refunds",
+                Permission.PAYMENTS_VOID));
+        expected.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/payments/credit-refunds", Permission.PAYMENTS_READ));
+        expected.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/payments/credit-refunds/{id}",
+                Permission.PAYMENTS_READ));
+        expected.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/payments/credit-refunds/{id}/approve",
+                Permission.PAYMENTS_APPROVE));
+        expected.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/payments/credit-refunds/{id}/reject",
+                Permission.PAYMENTS_APPROVE));
+        expected.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/payments/credit-refunds/{id}/cancel",
+                Permission.PAYMENTS_APPROVE));
+        expected.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/payments/credit-refunds/{id}/deliver-cash",
+                Permission.CASHBOX_CREATE));
+        expected.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/payments/credit-refunds/{id}/deliver-transfer",
+                Permission.PAYMENTS_CREATE));
         expected.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/payments/{id}", Permission.PAYMENTS_READ));
         expected.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/payments/{id}/confirm",
                 Permission.PAYMENTS_APPROVE));

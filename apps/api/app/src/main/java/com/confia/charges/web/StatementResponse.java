@@ -43,7 +43,7 @@ public record StatementResponse(
             @Schema(requiredMode = RequiredMode.REQUIRED) UUID transactionId,
             @Schema(requiredMode = RequiredMode.REQUIRED,
                     allowableValues = {"CHARGE", "DISCOUNT", "PAYMENT", "LATE_FEE", "CREDIT_NOTE", "REVERSAL",
-                            "ADJUSTMENT", "WRITE_OFF", "CREDIT_TRANSFER"}) String kind,
+                            "ADJUSTMENT", "WRITE_OFF", "CREDIT_TRANSFER", "REFUND"}) String kind,
             @Schema(requiredMode = RequiredMode.REQUIRED) LocalDate effectiveOn,
             @Schema(requiredMode = RequiredMode.REQUIRED) Instant postedAt,
             @Schema(requiredMode = RequiredMode.REQUIRED) int lineNumber,
