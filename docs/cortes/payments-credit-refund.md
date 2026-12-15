@@ -94,7 +94,8 @@ caja) y la bitácora registra los tres pasos.
   no hay fila que bloquear), de modo que no pueden confirmarse las dos.
 - **Reserva dentro de INV-18.** Cada línea (`payment_id`, monto) pertenece a una aprobación de la misma transacción, a un pago
   confirmado del estudiante de la solicitud y en su moneda, y la aprobación debe sumar al cierre exactamente el monto de la solicitud
-  (disparador diferido). `payments_allocation_before_insert` se reemplaza: las asignaciones de un pago **más** las líneas de reembolsos
+  (disparador diferido; desde V50, 2026-12-15, también por cada línea insertada, para que adelantar la comprobación y agregar después
+  otra línea no deje una aprobación que no cuadra). `payments_allocation_before_insert` se reemplaza: las asignaciones de un pago **más** las líneas de reembolsos
   aprobados y no cancelados nunca superan su monto, y la línea aplica la misma regla (se bloquea la subcuenta del estudiante antes de
   sumar, igual que la asignación). El saldo de un pago en los cortes 1, 2 y 3 es ahora monto menos asignaciones menos líneas vivas
   (`CreditSource.reserved`, leído por `JooqCreditApplicationRepository.creditSources`); sin reembolsos el cálculo no cambia.

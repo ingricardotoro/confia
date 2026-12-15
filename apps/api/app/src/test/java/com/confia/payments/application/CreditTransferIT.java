@@ -1001,6 +1001,25 @@ class CreditTransferIT extends PaymentsFixture {
     }
 
     @Test
+    void theDatabaseChecksTheSumAgainForALineAddedAfterTheCheckWasRunEarly() throws SQLException {
+        Pay pay = siblings();
+        cashPayment(pay, 0, "200.00");
+        CreditTransferView second = request(pay, "rq-2", "100.00");
+        long allocationsBefore = allocations(pay);
+        assertThatThrownBy(() -> {
+            try (Connection c = StaffRoleFixtures.ownerTransaction(pay.institution())) {
+                UUID decision = sqlApproval(c, pay, second.id(), pay.administrator().accountId(), "100");
+                allocateAndLink(c, pay, firstPayment(pay), chargeOf(pay, 1), "100", decision, 1);
+                exec(c, "set constraints payments_credit_transfer_is_whole_trg immediate");
+                allocateAndLink(c, pay, secondPayment(pay), chargeOf(pay, 1), "50", decision, 2);
+                c.commit();
+            }
+        }).isInstanceOf(SQLException.class).hasMessageContaining("a credit transfer is the sum of the allocations linked to it");
+        assertThat(allocations(pay)).isEqualTo(allocationsBefore);
+        assertThat(transfersPosted(pay)).isZero();
+    }
+
+    @Test
     void anotherInstitutionSeesNoTransferRowsAndThePortalHasNoGrants() throws SQLException {
         Pay pay = siblings();
         approve(pay.administrator(), "ap-1", request(pay, "rq-1", "100.00").id());

@@ -1060,6 +1060,25 @@ class CreditRefundIT extends PaymentsFixture {
     }
 
     @Test
+    void theDatabaseChecksTheSumAgainForALineAddedAfterTheCheckWasRunEarly() throws SQLException {
+        Pay pay = credit();
+        UUID first = firstPayment(pay);
+        UUID second = cashPayment(pay, 0, "100.00").id();
+        long decisionsBefore = decisions(pay);
+        assertThatThrownBy(() -> {
+            try (Connection c = StaffRoleFixtures.ownerTransaction(pay.institution())) {
+                UUID request = rawRequest(c, pay, pay.accountant().accountId(), "300.00", "CASH");
+                UUID decision = rawApproval(c, pay, request, pay.administrator().accountId());
+                rawLine(c, pay, decision, first, "300.00", 1);
+                exec(c, "set constraints payments_credit_refund_is_whole_trg immediate");
+                rawLine(c, pay, decision, second, "100.00", 2);
+                c.commit();
+            }
+        }).isInstanceOf(SQLException.class).hasMessageContaining("an approved refund is the sum of the lines that reserve it");
+        assertThat(decisions(pay)).isEqualTo(decisionsBefore);
+    }
+
+    @Test
     void theDatabaseRefusesALineOfAnotherStudentOrAddedToADecisionOfAnEarlierTransaction() throws SQLException {
         Pay pay = credit();
         PaymentDetail otherStudentPayment = cashPayment(pay, 1, "900.00");
