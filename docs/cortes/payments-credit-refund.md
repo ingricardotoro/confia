@@ -48,7 +48,8 @@ el asiento y, si es efectivo, la salida de caja.
 | `GET /credit-refunds` (`studentId`, `status`, `page`, `size`) y `GET /credit-refunds/{id}` | `payments:read` | Estado derivado |
 | `POST /credit-refunds/{id}/approve` y `/reject` (`{reason}`) con `Idempotency-Key` | `payments:approve` | 200 |
 | `POST /credit-refunds/{id}/cancel` con `Idempotency-Key`, `{reason}` | `payments:approve` | 200 cancelado |
-| `POST /credit-refunds/{id}/deliver` con `Idempotency-Key`; transferencia `{bankName, reference}` | efectivo `cashbox:create`, transferencia `payments:create` | 200 con su asiento |
+| `POST /credit-refunds/{id}/deliver-cash` con `Idempotency-Key` | `cashbox:create`, con sesión de caja propia abierta | 200 con su asiento |
+| `POST /credit-refunds/{id}/deliver-transfer` con `Idempotency-Key`, `{bankName, reference}` | `payments:create` | 200 con su asiento |
 
 ## Pantallas
 
@@ -142,8 +143,7 @@ caja) y la bitácora registra los tres pasos.
   `kind` de `StudentStatementLine` gana `REFUND` y el tipo de movimiento de caja `refund_out`. `packages/contracts` se regenera con orval
   (salida ignorada por Git).
 - **Seguridad**: `docs/03-seguridad.md` §5.3 gana una nota fechada que reemplaza la lectura de la fila «Reembolso a un tercero».
-- **Pendiente para el frontend (T2):** etiqueta `es-HN` para el tipo `REFUND` del estado de cuenta, el diálogo «Reembolsar», la lista
-  con aprobar, rechazar, cancelar y entregar (efectivo o transferencia), y las claves de problema nuevas.
+- **Frontend:** construido en T2; ver «Pantallas (T2)».
 - Supuestos pendientes de validar con la contabilidad: el reembolso no genera documento fiscal (no hay facturas hasta F5) y el saldo a
   favor no se reclasifica a un pasivo. Deshacer un reembolso ya entregado queda fuera de este corte.
 
