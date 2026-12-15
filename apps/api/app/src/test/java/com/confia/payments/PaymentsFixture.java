@@ -3,9 +3,11 @@ package com.confia.payments;
 import com.confia.cashbox.application.OpenSession;
 import com.confia.cashbox.application.RecordPaymentIn;
 import com.confia.cashbox.application.RecordPaymentOut;
+import com.confia.cashbox.application.RecordRefundOut;
 import com.confia.cashbox.application.SessionDetails;
 import com.confia.cashbox.application.api.CashPaymentReversals;
 import com.confia.cashbox.application.api.CashPayments;
+import com.confia.cashbox.application.api.CashRefunds;
 import com.confia.cashbox.infrastructure.JooqCashApprovalRepository;
 import com.confia.cashbox.infrastructure.JooqCashCloseRepository;
 import com.confia.cashbox.infrastructure.JooqCashMovementRepository;
@@ -28,7 +30,11 @@ import com.confia.guardians.infrastructure.JooqStudentSiblings;
 import com.confia.identity.application.AccountOwnRecordPolicy;
 import com.confia.identity.infrastructure.JooqStaffRoleAssignmentRepository;
 import com.confia.payments.application.ApplyStudentCredit;
+import com.confia.payments.application.DecideCreditRefund;
 import com.confia.payments.application.DecideCreditTransfer;
+import com.confia.payments.application.DeliverCreditRefund;
+import com.confia.payments.application.RequestCreditRefund;
+import com.confia.payments.application.ViewCreditRefunds;
 import com.confia.payments.application.ConfirmPayment;
 import com.confia.payments.application.DecidePaymentReversal;
 import com.confia.payments.application.GetPayment;
@@ -45,6 +51,7 @@ import com.confia.payments.application.ViewPaymentReversals;
 import com.confia.payments.application.ViewStudentCredit;
 import com.confia.payments.infrastructure.AllocationChargePayments;
 import com.confia.payments.infrastructure.JooqCreditApplicationRepository;
+import com.confia.payments.infrastructure.JooqCreditRefundRepository;
 import com.confia.payments.infrastructure.JooqCreditTransferRepository;
 import com.confia.payments.infrastructure.JooqPaymentAllocationRepository;
 import com.confia.payments.infrastructure.JooqPaymentDecisionRepository;
@@ -166,8 +173,8 @@ public abstract class PaymentsFixture extends ChargesLedgerFixture {
 
     protected RequestPaymentReversal requestReversal(Clock clock) {
         return new RequestPaymentReversal(transactionRunner(), new JooqPaymentRepository(dsl),
-                new JooqPaymentReversalRepository(dsl), new JooqCreditTransferRepository(dsl), new JooqStudentDirectory(dsl),
-                cashPaymentReversals(), paymentScope(), new JooqAuditLogWriter(dsl), clock);
+                new JooqPaymentReversalRepository(dsl), new JooqCreditTransferRepository(dsl), new JooqCreditRefundRepository(dsl),
+                new JooqStudentDirectory(dsl), cashPaymentReversals(), paymentScope(), new JooqAuditLogWriter(dsl), clock);
     }
 
     protected DecidePaymentReversal decideReversal() {
@@ -177,8 +184,8 @@ public abstract class PaymentsFixture extends ChargesLedgerFixture {
     protected DecidePaymentReversal decideReversal(Clock clock) {
         return new DecidePaymentReversal(transactionRunner(), new JooqPaymentRepository(dsl),
                 new JooqPaymentDecisionRepository(dsl), new JooqPaymentReversalRepository(dsl), new JooqCreditTransferRepository(dsl),
-                new JooqStudentDirectory(dsl), cashPaymentReversals(), ledger(), paymentScope(), new JooqAuditLogWriter(dsl),
-                clock);
+                new JooqCreditRefundRepository(dsl), new JooqStudentDirectory(dsl), cashPaymentReversals(), ledger(),
+                paymentScope(), new JooqAuditLogWriter(dsl), clock);
     }
 
     protected ViewPaymentReversals viewReversals() {
@@ -235,6 +242,46 @@ public abstract class PaymentsFixture extends ChargesLedgerFixture {
     protected ViewCreditTransfers viewCreditTransfers() {
         return new ViewCreditTransfers(transactionRunner(), new JooqCreditTransferRepository(dsl), new JooqStudentDirectory(dsl),
                 payable(), NOW);
+    }
+
+    protected CashRefunds cashRefunds() {
+        return new RecordRefundOut(transactionRunner(), new JooqCashSessionRepository(dsl),
+                new JooqCashMovementRepository(dsl), new JooqAuditLogWriter(dsl), NOW);
+    }
+
+    protected RequestCreditRefund requestCreditRefund() {
+        return requestCreditRefund(NOW);
+    }
+
+    protected RequestCreditRefund requestCreditRefund(Clock clock) {
+        return new RequestCreditRefund(transactionRunner(), new JooqStudentDirectory(dsl), new JooqStudentSiblings(dsl),
+                new JooqCreditRefundRepository(dsl), new JooqCreditApplicationRepository(dsl), new JooqAuditLogWriter(dsl),
+                clock);
+    }
+
+    protected DecideCreditRefund decideCreditRefund() {
+        return decideCreditRefund(NOW);
+    }
+
+    protected DecideCreditRefund decideCreditRefund(Clock clock) {
+        return new DecideCreditRefund(transactionRunner(), new JooqStudentDirectory(dsl), new JooqStudentSiblings(dsl),
+                new JooqCreditRefundRepository(dsl), new JooqCreditApplicationRepository(dsl), ledger(),
+                new JooqAuditLogWriter(dsl), clock);
+    }
+
+    protected DeliverCreditRefund deliverCreditRefund() {
+        return new DeliverCreditRefund(transactionRunner(), new JooqStudentDirectory(dsl), new JooqCreditRefundRepository(dsl),
+                new JooqPostingAccountRepository(dsl), new JooqPaymentAllocationRepository(dsl), payable(), ledger(), ledger(),
+                cashRefunds(), new JooqAuditLogWriter(dsl), NOW);
+    }
+
+    protected ViewCreditRefunds viewCreditRefunds() {
+        return viewCreditRefunds(NOW);
+    }
+
+    protected ViewCreditRefunds viewCreditRefunds(Clock clock) {
+        return new ViewCreditRefunds(transactionRunner(), new JooqCreditRefundRepository(dsl), new JooqStudentDirectory(dsl),
+                clock);
     }
 
     protected ManagePostingAccounts managePaymentAccounts() {
