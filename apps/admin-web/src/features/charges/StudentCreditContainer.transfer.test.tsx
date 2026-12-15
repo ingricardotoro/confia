@@ -150,6 +150,22 @@ describe("the request of a transfer", () => {
     expect(sent("get", SIBLINGS)).toHaveLength(0);
   });
 
+  it("says that the siblings could not be read, instead of silently hiding the action, and a retry reads them again", async () => {
+    const user = userEvent.setup();
+    serve();
+    route("get", SIBLINGS, problem("internal-error", 500, { traceId: "7ab31c90e2f4" }), creditSiblings([{}], ANA.id));
+    renderCharges(at(), { permissions: REQUESTER, accountId: ME });
+
+    expect(await screen.findByText("No se pudo saber si el estudiante tiene hermanos con deuda", {}, TIMEOUT)).toBeInTheDocument();
+    expect(screen.getByText(/7ab31c90e2f4/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Transferir a un hermano/ })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Reintentar la lectura de los hermanos" }));
+    expect(await screen.findByRole("button", { name: /Transferir a un hermano el saldo a favor en/ }, TIMEOUT)).toBeInTheDocument();
+    expect(screen.queryByText("No se pudo saber si el estudiante tiene hermanos con deuda")).not.toBeInTheDocument();
+    expect(sent("get", SIBLINGS)).toHaveLength(2);
+  });
+
   it("draws no action when no sibling owes anything, and when the student has no sibling", async () => {
     serve({ siblings: creditSiblings([{ debts: [] }], ANA.id) });
     const first = renderCharges(at(), { permissions: REQUESTER, accountId: ME });

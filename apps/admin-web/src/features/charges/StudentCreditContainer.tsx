@@ -74,6 +74,16 @@ export function StudentCreditContainer({ studentId, historyPage, onHistoryPageCh
     return { kind: "loading" };
   }
 
+  /** A failed read of the siblings is told with its trace id and a retry: without it the interface cannot know whether a transfer is possible. */
+  function siblingsFailureOf(): { readonly description: string; readonly onRetry: () => void } | undefined {
+    if (!mayTransfer || !siblings.isError) return undefined;
+    const failure = loadFailureOf(siblings.error);
+    return {
+      description: [t(failure.key), failure.traceId === undefined ? "" : t("resource.trace", { traceId: failure.traceId })].filter((part) => part !== "").join(" "),
+      onRetry: () => void siblings.refetch(),
+    };
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <CreditPanelView
@@ -82,6 +92,7 @@ export function StudentCreditContainer({ studentId, historyPage, onHistoryPageCh
         onRefresh={() => void credit.refetch()}
         notice={notice}
         canTransfer={(currency) => mayTransfer && owingIn(currency).length > 0}
+        siblingsFailure={siblingsFailureOf()}
         onTransfer={(currency) => {
           setTransferNotice(undefined);
           // As the dialog of the application, it keeps the credit and the siblings the person saw: the reads that follow a request must not change them under them.
