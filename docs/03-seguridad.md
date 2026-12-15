@@ -943,6 +943,21 @@ segregación de funciones no debe listar ningún usuario con ambos permisos del 
 > rol y revisa el rechazo sin `otp` (D12) si introduce rutas de elevación. Los iniciadores sin permiso de esta sección (ajuste manual
 > del libro mayor, baja por incobrable y reembolso a un tercero) quedan pendientes de los cambios que construyan cada operación (Q4).
 
+> **Nota fechada 2026-12-14 (corte `payments-credit-refund`, F4 entregable 8): el reembolso del saldo a favor ya tiene sus permisos.**
+> El texto anterior no se reescribe. La fila «Reembolso a un tercero» de la tabla (iniciador Contabilidad, aprobador Super
+> Administrador, «con documento fiscal correspondiente») y las notas que lo dejan pendiente se leen ahora así, por decisión del
+> propietario del 2026-12-14. El reembolso del saldo a favor de un estudiante a un encargado con vínculo vigente con él se **solicita**
+> con `payments:void` (Contabilidad), lo **aprueba o rechaza** otra persona con `payments:approve` (Administrador o Super
+> Administrador), nunca quien lo solicitó (403 `self-approval-forbidden`, en el caso de uso y por disparador), y vence a las 72 horas.
+> Aprobar reserva el monto de los pagos del estudiante, del más antiguo al más nuevo, sin tocar el libro ni la caja; quien tiene
+> `payments:approve` también lo **cancela** mientras no se haya entregado, y eso libera la reserva. La **entrega** es un paso aparte y
+> es lo que mueve el dinero: un cajero con `cashbox:create` y su propia sesión abierta entrega el efectivo (movimiento `refund_out`
+> que resta del esperado de la sesión) y quien hizo la transferencia con `payments:create` registra banco y referencia, sin guardar
+> número de cuenta. En los dos casos se escribe un asiento `REFUND` que debita la subcuenta por cobrar del estudiante. Hasta la fase F5
+> no hay documento fiscal, de modo que «con documento fiscal correspondiente» queda como supuesto pendiente de validar con la
+> contabilidad. Las acciones quedan en la bitácora como `payments.credit.refund_requested`, `.refund_approved`, `.refund_rejected`,
+> `.refund_cancelled` y `.refunded`, con el hash del motivo y sin el texto.
+
 ### 5.4 Autorización a nivel de objeto
 
 El control de acceso a nivel de función (¿puede este rol llamar a este endpoint?) es necesario

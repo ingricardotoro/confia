@@ -683,7 +683,8 @@
         "REVERSAL": "Reverso",
         "ADJUSTMENT": "Ajuste",
         "WRITE_OFF": "Condonación",
-        "CREDIT_TRANSFER": "Transferencia de saldo a favor"
+        "CREDIT_TRANSFER": "Transferencia de saldo a favor",
+        "REFUND": "Reembolso de saldo a favor"
       },
       "picker": {
         "label": "Estudiante",
@@ -2434,7 +2435,8 @@
       "withdrawal": "Retiro",
       "adjustment": "Ajuste",
       "payment_in": "Cobro en efectivo",
-      "payment_out": "Salida por reverso de pago"
+      "payment_out": "Salida por reverso de pago",
+      "refund_out": "Salida por reembolso de saldo a favor"
     },
     "actions": {
       "deposit": "Registrar depósito",

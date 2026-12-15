@@ -2,21 +2,26 @@ package com.confia.payments.web.wiring;
 
 import com.confia.payments.application.ApplyStudentCredit;
 import com.confia.payments.application.ConfirmPayment;
+import com.confia.payments.application.DecideCreditRefund;
 import com.confia.payments.application.DecideCreditTransfer;
 import com.confia.payments.application.DecidePaymentReversal;
+import com.confia.payments.application.DeliverCreditRefund;
 import com.confia.payments.application.GetPayment;
 import com.confia.payments.application.ListCreditApplications;
 import com.confia.payments.application.ListPayments;
 import com.confia.payments.application.ManagePostingAccounts;
 import com.confia.payments.application.RegisterPayment;
 import com.confia.payments.application.RejectPayment;
+import com.confia.payments.application.RequestCreditRefund;
 import com.confia.payments.application.RequestCreditTransfer;
 import com.confia.payments.application.RequestPaymentReversal;
+import com.confia.payments.application.ViewCreditRefunds;
 import com.confia.payments.application.ViewCreditSiblings;
 import com.confia.payments.application.ViewCreditTransfers;
 import com.confia.payments.application.ViewPaymentReversals;
 import com.confia.payments.application.ViewStudentCredit;
 import com.confia.payments.web.CreditApplicationController;
+import com.confia.payments.web.CreditRefundController;
 import com.confia.payments.web.CreditTransferController;
 import com.confia.payments.web.PaymentController;
 import com.confia.payments.web.PaymentPostingAccountController;
@@ -59,6 +64,12 @@ public class PaymentsWebConfiguration {
     CreditTransferController creditTransferController(ViewCreditSiblings viewSiblings, RequestCreditTransfer requestTransfer,
             DecideCreditTransfer decideTransfer, ViewCreditTransfers viewTransfers) {
         return new CreditTransferController(viewSiblings, requestTransfer, decideTransfer, viewTransfers);
+    }
+
+    @Bean
+    CreditRefundController creditRefundController(RequestCreditRefund requestRefund, DecideCreditRefund decideRefund,
+            DeliverCreditRefund deliverRefund, ViewCreditRefunds viewRefunds) {
+        return new CreditRefundController(requestRefund, decideRefund, deliverRefund, viewRefunds);
     }
 
     @Bean
