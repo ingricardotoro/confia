@@ -104,7 +104,7 @@ test.describe("the signed in page", () => {
     });
 
     expect(requests).toEqual([]);
-    await expect(page.getByRole("heading", { level: 1, name: "Sesión iniciada." })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Inicio", exact: true })).toBeVisible();
     const text = await page.locator("body").innerText();
     expect(text).not.toMatch(/@|[0-9a-f]{8}-[0-9a-f]{4}-/i);
   });

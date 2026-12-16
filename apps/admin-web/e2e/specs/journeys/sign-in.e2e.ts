@@ -28,7 +28,7 @@ test.describe("the sign in screen", () => {
 
     await submitCredentials(page);
 
-    await expect(page.getByRole("heading", { level: 1, name: "Sesión iniciada." })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Inicio", exact: true })).toBeVisible();
     await expect(page).toHaveURL(`${ORIGIN}/`);
     const network = sent.filter((request) => /^https?:/.test(request.url));
     expect(network.some((request) => request.url.endsWith("/api/v1/auth/sessions") && request.method === "POST")).toBe(true);
@@ -58,7 +58,7 @@ test.describe("the sign in screen", () => {
       await expect(page.getByRole("alert")).toHaveCount(0);
     }
 
-    await expect(page.getByRole("heading", { level: 1, name: "Sesión iniciada." })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("heading", { level: 1, name: "Inicio", exact: true })).toBeVisible({ timeout: 20_000 });
   });
 
   test("[SS50, AW54] an unexpected error shows the generic message with the trace id and the control that copies it, and the alert has the focus", async ({

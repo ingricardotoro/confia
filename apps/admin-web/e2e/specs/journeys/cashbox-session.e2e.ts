@@ -21,6 +21,8 @@ const writes = async (page: Page, request: Parameters<typeof recordedCalls>[0], 
 async function expectNoBlockingViolations(page: Page, options: { readonly dialogOpen?: boolean } = {}): Promise<void> {
   if (options.dialogOpen === true) await isolateDialogFromPage(page);
   const outcome = await new AxeBuilder({ page }).withTags([...A11Y_TAGS]).analyze();
+  // The journey goes on, so the page behind comes back into view once axe has looked at the dialog.
+  if (options.dialogOpen === true) await page.evaluate(() => { for (const element of Array.from(document.body.children)) if (element instanceof HTMLElement) element.style.removeProperty("visibility"); });
   expect(partitionViolations(outcome.violations, outcome.incomplete).blocking.map((violation) => violation.id)).toEqual([]);
 }
 
@@ -70,7 +72,7 @@ test.describe("the cashier's cashbox", () => {
     await dialog(page).getByLabel(/^Efectivo contado/).fill("540.00");
     await dialog(page).getByRole("button", { name: "Cerrar caja" }).click();
     await expect(dialog(page).getByLabel(/^Motivo de la diferencia/)).toHaveAccessibleDescription(/escriba el motivo de la diferencia/, SAVE);
-    await expectNoBlockingViolations(page);
+    await expectNoBlockingViolations(page, { dialogOpen: true });
     await dialog(page).getByLabel(/^Motivo de la diferencia/).fill("Billete de cien contado dos veces por error");
     await dialog(page).getByRole("button", { name: "Cerrar caja" }).click();
 

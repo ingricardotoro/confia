@@ -522,3 +522,15 @@ Ningún identificador se llama `Topbar` ni `Sidebar`, como exige `structure.test
 
 1. **Color primario:** C, `#574D8F` (índigo violeta). Escala y tokens en 8.3 y 8.4.
 2. **Mapa de módulos:** aprobados los cinco módulos de la sección 2 tal como están.
+
+## 12. Lo que se construyó (2026-12-15)
+
+Se construyó lo descrito en las secciones 2 a 10, con estas diferencias respecto al diseño:
+
+- **Disclosure propio en lugar de Radix.** `NavigationMenu` de `packages/ui` es un patrón de navegación con botones de divulgación (`aria-expanded`) hecho a mano: `NavigationMenu` de Radix cierra con un retraso fijo de 150 ms y cierra el menú con el clic que sigue al puntero. Abre al pasar el puntero tras 150 ms, con clic, Enter, Espacio o flecha abajo, y Esc cierra.
+- **Landmark anidado.** El landmark «Navegación principal» contiene el enlace «Inicio», el nombre del módulo y un `nav` anidado, nombrado con el módulo, que aloja los menús. Debajo de 1024 px los elementos se pliegan en un «Menú» dentro del mismo landmark.
+- **Título del lanzador.** La página de inicio tiene el encabezado de nivel 1 «Inicio» (ya no «Sesión iniciada.»); los recorridos de extremo a extremo lo esperan así.
+- **Páginas de detalle.** Una ruta bajo una entrada exacta (por ejemplo `/payments/<id>`) conserva el módulo de esa entrada.
+- **Marca.** La barra muestra el texto «CONFIA» en lugar de la imagen del logotipo.
+- **Pruebas de extremo a extremo.** `e2e/support/navigation.ts` entra al módulo desde el lanzador y abre el menú por clic, con nombres exactos; `launcher.e2e.ts` prueba que el menú se abre al pasar el puntero y se cierra con Esc, y que el lanzador solo ofrece los módulos del rol. La matriz de la puerta de axe suma dos estados (`/` «launcher» y `/charges/plans` «module-menu-open»); el mínimo fijado sigue en 22.
+- **Documentación.** Notas fechadas 2026-12-15 en `docs/ui-ux/00`, `04` y `07`; los fijados de `04` en `docs-notes.test.ts` se extendieron con la tercera nota. `docs/ui-ux/06` no describe pasos por la barra lateral y no cambió.
