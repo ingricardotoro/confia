@@ -40,9 +40,10 @@ export function AppLauncher({ title, description, navigationLabel, modules, onNa
         </div>
       ) : (
         <nav aria-label={navigationLabel} className="mx-auto w-full max-w-3xl py-6">
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-3 sm:gap-6">
+          {/* Centered rows of equal-width tiles: a short last row sits in the middle, not on the left. */}
+          <ul className="flex flex-wrap justify-center gap-3 sm:gap-6">
             {modules.map((module) => (
-              <li key={module.id} className="flex justify-center">
+              <li key={module.id} className="flex w-28 justify-center">
                 <IconTile
                   label={module.label}
                   href={module.href}
