@@ -14,7 +14,8 @@ installMswServer();
 const SESSIONS = "/api/v1/auth/sessions";
 const REFRESH = `${SESSIONS}/refresh`;
 const CURRENT = `${SESSIONS}/current`;
-const CONFIRMED = "Su sesión está activa.";
+// What tells the page is the settled one (the launcher of the shell), and not the loading page of the session read.
+const CONFIRMED = "Elija un módulo para empezar.";
 const EXPIRED = "Su sesión se cerró por seguridad. Vuelva a iniciar sesión.";
 
 const only = (method: string, path: string) => requests().filter((sent) => sent.method === method && sent.path === path);

@@ -205,17 +205,14 @@
   },
   "shell": {
     "brand": "CONFIA",
-    "logoAlt": "CONFIA, control financiero académico",
     "skipToContent": "Saltar al contenido",
     "navigationLabel": "Navegación principal",
     "accountLabel": "Su cuenta",
     "tagline": "Control financiero académico",
     "breadcrumbLabel": "Ruta de navegación",
-    "openNavigation": "Abrir menú",
-    "closeNavigation": "Cerrar menú",
-    "collapseSidebar": "Contraer el menú lateral",
-    "expandSidebar": "Expandir el menú lateral",
-    "closeSidebar": "Cerrar el menú lateral"
+    "modulesLabel": "Módulos",
+    "moduleMenu": "Menú",
+    "closeModuleMenu": "Cerrar menú"
   },
   "navigation": {
     "home": "Inicio",
@@ -229,11 +226,6 @@
     "accrual": "Generación de cargos",
     "statement": "Estado de cuenta",
     "ledger": "Plan de cuentas",
-    "groups": {
-      "community": "Comunidad educativa",
-      "finance": "Finanzas",
-      "settings": "Configuración"
-    },
     "studentCharges": "Cargos del estudiante",
     "integrity": "Integridad de cargos",
     "cashbox": "Mi caja",
@@ -247,7 +239,22 @@
     "discounts": "Descuentos",
     "discountAssignments": "Asignaciones de convenio",
     "manualCharges": "Cargos manuales",
-    "adjustments": "Ajustes"
+    "adjustments": "Ajustes",
+    "modules": {
+      "community": "Comunidad educativa",
+      "charges": "Cargos",
+      "cashPayments": "Caja y pagos",
+      "scholarships": "Becas y descuentos",
+      "settings": "Configuración"
+    },
+    "menus": {
+      "chargesQueries": "Consultas",
+      "chargesCorrections": "Correcciones",
+      "cashbox": "Caja",
+      "payments": "Pagos",
+      "scholarships": "Becas",
+      "discounts": "Descuentos"
+    }
   },
   "catalog": {
     "title": "Catálogo",
@@ -3424,6 +3431,14 @@
     "sources": {
       "SCHOLARSHIP": "Beca",
       "DISCOUNT": "Descuento"
+    }
+  },
+  "home": {
+    "title": "Inicio",
+    "description": "Elija un módulo para empezar.",
+    "empty": {
+      "title": "Aún no tiene módulos disponibles",
+      "description": "Su cuenta no tiene permiso para ningún módulo. Pida acceso a la persona que administra los usuarios de su institución."
     }
   }
 }

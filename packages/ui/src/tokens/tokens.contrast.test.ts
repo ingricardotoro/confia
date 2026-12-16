@@ -46,16 +46,6 @@ const sharedPairs: Pair[] = [
     minimum: TEXT,
   })),
   { foreground: "--color-feedback-success-fg", background: "--color-feedback-success-bg", minimum: TEXT },
-  // The navy sidebar (docs/ui-ux/07 section 3.4 and 3.6).
-  { foreground: "--color-sidebar-fg", background: "--color-sidebar-bg", minimum: TEXT },
-  { foreground: "--color-sidebar-fg-muted", background: "--color-sidebar-bg", minimum: TEXT },
-  { foreground: "--color-sidebar-active-fg", background: "--color-sidebar-bg", minimum: TEXT },
-  { foreground: "--color-sidebar-active-fg", background: "--color-sidebar-active-bg", minimum: TEXT },
-  { foreground: "--color-sidebar-fg", background: "--color-sidebar-hover-bg", minimum: TEXT },
-  { foreground: "--color-sidebar-indicator", background: "--color-sidebar-bg", minimum: COMPONENT },
-  { foreground: "--color-sidebar-indicator", background: "--color-sidebar-active-bg", minimum: COMPONENT },
-  { foreground: "--color-sidebar-focus", background: "--color-sidebar-bg", minimum: COMPONENT },
-  { foreground: "--color-sidebar-focus", background: "--color-sidebar-active-bg", minimum: COMPONENT },
   // The module bar and the launcher tile (design note docs/cortes/admin-web-app-launcher.md section 8.4).
   { foreground: "--color-module-bar-fg", background: "--color-module-bar-bg", minimum: TEXT },
   { foreground: "--color-module-bar-fg", background: "--color-module-bar-hover-bg", minimum: TEXT },

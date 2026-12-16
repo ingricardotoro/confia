@@ -23,11 +23,11 @@ export function ScreenLayout({ title, children }: ScreenLayoutProps) {
 
   return (
     <main className="grid min-h-screen lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <aside className="hidden flex-col justify-center gap-1 bg-sidebar-bg px-12 lg:flex">
-        <p className="text-3xl font-semibold tracking-tight text-sidebar-active-fg">
+      <aside className="hidden flex-col justify-center gap-1 bg-module-bar-bg px-12 lg:flex">
+        <p className="text-3xl font-semibold tracking-tight text-module-bar-active-fg">
           {t("shell.brand")}
         </p>
-        <p className="text-base text-sidebar-fg">{t("shell.tagline")}</p>
+        <p className="text-base text-module-bar-fg">{t("shell.tagline")}</p>
       </aside>
       <div className="flex items-center justify-center bg-bg-canvas p-6">
         <div className="flex w-full max-w-100 flex-col gap-6 rounded-lg border border-border-subtle bg-bg-surface p-8 shadow-sm">

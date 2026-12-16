@@ -295,7 +295,7 @@ describe("EnrollmentContainer: the first code", () => {
     await user.type(codeField(), code);
     await user.click(screen.getByRole("button", { name: "Activar" }));
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Sesión iniciada." }, TIMEOUT)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Inicio" }, TIMEOUT)).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/");
     const [sent] = verifications();
     expect(JSON.parse(sent?.body ?? "")).toEqual({ code });
@@ -319,7 +319,7 @@ describe("EnrollmentContainer: the first code", () => {
     await user.click(codeField());
     await user.paste("123 456");
     await user.click(screen.getByRole("button", { name: "Activar" }));
-    await screen.findByRole("heading", { level: 1, name: "Sesión iniciada." }, TIMEOUT);
+    await screen.findByRole("heading", { level: 1, name: "Inicio" }, TIMEOUT);
     expect(verifications().map((sent) => JSON.parse(sent.body) as unknown)).toEqual([{ code: "123456" }]);
   });
 
@@ -374,7 +374,7 @@ describe("EnrollmentContainer: leaving", () => {
     const { user, router } = await toFirstCode();
     await user.type(codeField(), sixDigits());
     await user.click(screen.getByRole("button", { name: "Activar" }));
-    await screen.findByRole("heading", { level: 1, name: "Sesión iniciada." }, TIMEOUT);
+    await screen.findByRole("heading", { level: 1, name: "Inicio" }, TIMEOUT);
 
     await router.navigate({ to: "/iniciar-sesion/inscripcion" });
 
@@ -424,7 +424,7 @@ describe("EnrollmentContainer: an activation that is in flight", () => {
     await new Promise((resolve) => setTimeout(resolve, 300));
 
     expect(router.state.location.pathname).toBe("/iniciar-sesion");
-    expect(screen.queryByRole("heading", { level: 1, name: "Sesión iniciada." })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 1, name: "Inicio" })).not.toBeInTheDocument();
   });
 
   it("while it is in flight, See the QR code again does nothing: the draft stays at the first code", LIMIT, async () => {

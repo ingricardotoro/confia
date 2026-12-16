@@ -31,7 +31,7 @@ describe("what the caches and the document hold", () => {
     route("get", CURRENT, currentSession({ override: identifiers }));
 
     const { queryClient } = renderApp({ path: "/", readCsrf: () => "csrf-value-A" });
-    await screen.findByText("Su sesión está activa.", {}, { timeout: 10_000 });
+    await screen.findByText("Elija un módulo para empezar.", {}, { timeout: 10_000 });
 
     const held = JSON.stringify({
       queries: dehydrate(queryClient, { shouldDehydrateQuery: () => true }),
@@ -56,7 +56,7 @@ describe("the screen clause of the session scenarios", () => {
 
     renderApp({ path: "/", session, readCsrf: () => "csrf-value-A" });
 
-    expect(await screen.findByText("Su sesión está activa.")).toBeInTheDocument();
+    expect(await screen.findByText("Elija un módulo para empezar.")).toBeInTheDocument();
     expect(requests().filter((sent) => sent.path === REFRESH)).toHaveLength(1);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     // Testing Library polls with its own short interval while it waits; a polling refresh would be minutes.
@@ -180,7 +180,7 @@ describe("SS03, SS116: the caches and the console after each access screen", () 
 
     await user.type(screen.getByRole("textbox", { name: /Código de verificación/ }), code);
     await user.click(screen.getByRole("button", { name: "Verificar" }));
-    await screen.findByRole("heading", { level: 1, name: "Sesión iniciada." }, WAIT);
+    await screen.findByRole("heading", { level: 1, name: "Inicio" }, WAIT);
 
     expect(queryClient.getQueryCache().getAll().length, "the signed in page has its query, so the search is not over an empty cache").toBeGreaterThan(0);
     // The code is searched quoted: a bare six digit number could match inside a timestamp of the cache.
@@ -226,7 +226,7 @@ describe("SS03, SS116: the caches and the console after each access screen", () 
     clean("the first code");
     await user.type(screen.getByRole("textbox", { name: /Código de verificación/ }), code);
     await user.click(screen.getByRole("button", { name: "Activar" }));
-    await screen.findByRole("heading", { level: 1, name: "Sesión iniciada." }, WAIT);
+    await screen.findByRole("heading", { level: 1, name: "Inicio" }, WAIT);
     clean("the signed in page");
 
     expect(leaks(held(queryClient), { code: `"${code}"` })).toEqual([]);

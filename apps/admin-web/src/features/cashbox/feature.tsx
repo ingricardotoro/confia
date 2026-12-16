@@ -35,8 +35,8 @@ const below = (path: string): string => path.slice(CASHBOX_PATH.length + 1);
  * `cashbox:approve`. The interface only hides; the server decides every request again.
  */
 export const cashboxFeature: FeatureModule = {
-  navigation: { id: "cashbox", labelKey: "navigation.cashbox", to: CASHBOX_PATHS.mine, group: "finance", exact: true, permission: "cashbox:create" },
-  moreNavigation: [{ id: "cashbox-sessions", labelKey: "navigation.cashSessions", to: CASHBOX_PATHS.sessions, group: "finance", permission: "cashbox:read" }],
+  navigation: { id: "cashbox", labelKey: "navigation.cashbox", to: CASHBOX_PATHS.mine, exact: true, permission: "cashbox:create" },
+  moreNavigation: [{ id: "cashbox-sessions", labelKey: "navigation.cashSessions", to: CASHBOX_PATHS.sessions, permission: "cashbox:read" }],
   routePermissions: [
     { path: CASHBOX_PATH, permission: "cashbox:create" },
     { path: CASHBOX_PATHS.sessions, permission: "cashbox:read" },
