@@ -15,8 +15,13 @@ export interface IconTileProps {
   href: string;
   /** A decorative icon, for example a lucide-react element. The tile hides it from assistive technology. */
   icon: ReactNode;
-  /** `md` is the launcher tile (64 px box); `sm` a compact one (48 px box). */
-  size?: "md" | "sm";
+  /** `lg` is the launcher tile (80 px box); `md` a 64 px box; `sm` a compact one (48 px box). */
+  size?: "lg" | "md" | "sm";
+  /**
+   * The color of the icon box, one per module of the launcher (design note section 11). The
+   * label names the module; the hue only helps to find it again. Omitted, the box takes the primary.
+   */
+  accent?: IconTileAccent | undefined;
   /**
    * Draws the link. The default is a plain anchor; an application passes its router link here
    * (packages/ui never imports a router).
@@ -25,7 +30,24 @@ export interface IconTileProps {
   className?: string;
 }
 
+export type IconTileAccent = "teal" | "amber" | "sapphire" | "rose" | "slate";
+
+const ACCENT_BG: Record<IconTileAccent, string> = {
+  teal: "bg-launcher-accent-teal",
+  amber: "bg-launcher-accent-amber",
+  sapphire: "bg-launcher-accent-sapphire",
+  rose: "bg-launcher-accent-rose",
+  slate: "bg-launcher-accent-slate",
+};
+
+const TILE = {
+  lg: "min-h-32 min-w-30",
+  md: "min-h-28 min-w-26",
+  sm: "min-h-28 min-w-26",
+} as const;
+
 const BOX = {
+  lg: "size-20 rounded-2xl [&_svg]:size-10",
   md: "size-16 rounded-xl [&_svg]:size-8",
   sm: "size-12 rounded-lg [&_svg]:size-6",
 } as const;
@@ -38,15 +60,16 @@ function renderAnchor({ href, className, children, onClick }: IconTileLinkProps)
   );
 }
 
-// A module of the home launcher (docs/cortes/admin-web-app-launcher.md sections 4.1 and 8.5): one
-// colour for every tile, so the label and not the hue identifies the module.
-export function IconTile({ label, href, icon, size = "md", renderLink = renderAnchor, className }: IconTileProps) {
+// A module of the home launcher (docs/cortes/admin-web-app-launcher.md sections 4.1, 8.5 and 11): each
+// module may take its own accent, but the label and not the hue identifies the module.
+export function IconTile({ label, href, icon, size = "md", accent, renderLink = renderAnchor, className }: IconTileProps) {
   return renderLink({
     href,
     className: cn(
-      "group flex min-h-28 min-w-26 flex-col items-center gap-2 rounded-lg border border-transparent p-3 text-center",
+      "group flex flex-col items-center gap-2 rounded-lg border border-transparent p-3 text-center",
       "transition-[background-color,border-color,box-shadow] duration-(--duration-base) ease-standard motion-reduce:transition-none",
       "hover:border-border-subtle hover:bg-bg-surface hover:shadow-md",
+      TILE[size],
       focusRing,
       className,
     ),
@@ -55,7 +78,8 @@ export function IconTile({ label, href, icon, size = "md", renderLink = renderAn
         <span
           aria-hidden="true"
           className={cn(
-            "flex shrink-0 items-center justify-center bg-launcher-icon-bg text-launcher-icon-fg shadow-sm",
+            "flex shrink-0 items-center justify-center text-launcher-icon-fg shadow-sm",
+            accent === undefined ? "bg-launcher-icon-bg" : ACCENT_BG[accent],
             BOX[size],
           )}
         >

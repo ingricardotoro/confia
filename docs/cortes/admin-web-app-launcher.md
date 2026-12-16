@@ -522,6 +522,7 @@ Ningún identificador se llama `Topbar` ni `Sidebar`, como exige `structure.test
 
 1. **Color primario:** C, `#574D8F` (índigo violeta). Escala y tokens en 8.3 y 8.4.
 2. **Mapa de módulos:** aprobados los cinco módulos de la sección 2 tal como están.
+3. **Íconos del inicio centrados, más grandes y con color propio** (pedido del propietario tras probar en local): las filas de mosaicos se centran; la caja del ícono pasa de 64 a 80 px (tamaño `lg` de `IconTile`); cada módulo toma un acento que sustituye el color único de 4.1 y 8.5: Comunidad educativa zafiro `#1D4FB0`, Cargos ámbar `#B45309`, Caja y pagos verde azulado `#0F766E`, Becas y descuentos rosa `#BE185D`, Configuración pizarra `#475569`. Todos superan 4.5:1 bajo el ícono blanco (`tokens.contrast.test.ts`) y valen igual en ambos temas. La etiqueta sigue nombrando el módulo; el color solo ayuda a reconocerlo.
 
 ## 12. Lo que se construyó (2026-12-15)
 

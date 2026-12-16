@@ -1,3 +1,4 @@
+import type { IconTileProps } from "@confia/ui";
 import type { LucideIcon } from "lucide-react";
 import type { AdminKey } from "../../i18n/resources.ts";
 import type { Permission } from "../permissions/permission-codes.ts";
@@ -17,6 +18,8 @@ export interface ModuleDefinition {
   readonly id: string;
   readonly labelKey: AdminKey;
   readonly icon: LucideIcon;
+  /** The color of its launcher tile; the label, never the hue, names the module. Omitted, the tile takes the primary. */
+  readonly accent?: IconTileProps["accent"];
   /** The elements of the module bar, in order. */
   readonly items: readonly ModuleBarSlot[];
 }
@@ -30,6 +33,7 @@ export interface ResolvedModule {
   readonly id: string;
   readonly labelKey: AdminKey;
   readonly icon: LucideIcon;
+  readonly accent?: IconTileProps["accent"];
   /** What the session can use, in order. A group with one visible entry is already a link; a group with none is gone. */
   readonly items: readonly ResolvedBarItem[];
   /** Every entry id the module holds, visible or not: the current page belongs to its module even when its link is hidden. */
@@ -66,7 +70,7 @@ export function visibleModules(
     });
     if (items.length === 0) return [];
     const memberIds = new Set(definition.items.flatMap(entryIdsOf));
-    return [{ id: definition.id, labelKey: definition.labelKey, icon: definition.icon, items, memberIds }];
+    return [{ id: definition.id, labelKey: definition.labelKey, icon: definition.icon, accent: definition.accent, items, memberIds }];
   });
 }
 

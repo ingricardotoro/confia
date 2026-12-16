@@ -21,6 +21,16 @@ describe("the module map", () => {
     expect(MODULES.map((module) => module.id)).toEqual(["community", "charges", "cash-payments", "scholarships", "settings"]);
   });
 
+  it("gives every module its own accent color (owner decision of 2026-12-15)", () => {
+    expect(MODULES.map((module) => [module.id, module.accent])).toEqual([
+      ["community", "sapphire"],
+      ["charges", "amber"],
+      ["cash-payments", "teal"],
+      ["scholarships", "rose"],
+      ["settings", "slate"],
+    ]);
+  });
+
   it("places every registered entry in exactly one module", () => {
     const placed = MODULES.flatMap((module) => module.items.flatMap((slot) => (slot.kind === "link" ? [slot.entryId] : slot.entryIds)));
 

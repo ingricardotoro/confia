@@ -43,6 +43,28 @@ describe("IconTile", () => {
     expect(screen.getByText("compacta").parentElement).toHaveClass("size-12");
   });
 
+  it("offers a large size of 80 px for the launcher, with a wider touch target", () => {
+    renderWithI18n(<IconTile label="Grande" href="/a" icon={<span>grande</span>} size="lg" />);
+
+    expect(screen.getByText("grande").parentElement).toHaveClass("size-20");
+    expect(screen.getByRole("link", { name: "Grande" })).toHaveClass("min-w-30", "min-h-32");
+  });
+
+  it("paints the icon box with the accent token of the module, the label still naming it", () => {
+    renderWithI18n(
+      <>
+        <IconTile label="Caja y pagos" href="/a" icon={<span>caja</span>} accent="teal" />
+        <IconTile label="Configuración" href="/b" icon={<span>ajustes</span>} accent="slate" />
+        <IconTile label="Sin acento" href="/c" icon={<span>base</span>} />
+      </>,
+    );
+
+    expect(screen.getByText("caja").parentElement).toHaveClass("bg-launcher-accent-teal", "text-launcher-icon-fg");
+    expect(screen.getByText("ajustes").parentElement).toHaveClass("bg-launcher-accent-slate");
+    expect(screen.getByText("base").parentElement).toHaveClass("bg-launcher-icon-bg");
+    expect(screen.getByRole("link", { name: "Caja y pagos" })).toBeInTheDocument();
+  });
+
   it("shows the keyboard focus ring and is reached with Tab", async () => {
     const user = userEvent.setup();
     renderWithI18n(<IconTile label="Cargos" href="/charges" icon={<span>icono</span>} />);

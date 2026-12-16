@@ -1,4 +1,4 @@
-import { IconTile } from "@confia/ui";
+import { IconTile, type IconTileProps } from "@confia/ui";
 import type { ReactNode } from "react";
 import { isPlainClick } from "../../../shared/layout/click.ts";
 import { PageContent } from "../../../shared/layout/components/PageContent.tsx";
@@ -11,6 +11,8 @@ export interface LauncherModule {
   readonly href: string;
   /** A decorative icon. */
   readonly icon: ReactNode;
+  /** The color of the tile; the label, never the hue, names the module. */
+  readonly accent?: IconTileProps["accent"];
 }
 
 export interface AppLauncherProps {
@@ -28,7 +30,7 @@ export interface AppLauncherProps {
 
 /**
  * The start page: one tile per module the session can open (docs/cortes/admin-web-app-launcher.md section 4.1). The tiles carry
- * no figures; the label identifies the module, never a color. Presentation only.
+ * no figures; each module has its own accent color, but the label identifies the module, never the color. Presentation only.
  */
 export function AppLauncher({ title, description, navigationLabel, modules, onNavigate, empty }: AppLauncherProps) {
   return (
@@ -43,11 +45,13 @@ export function AppLauncher({ title, description, navigationLabel, modules, onNa
           {/* Centered rows of equal-width tiles: a short last row sits in the middle, not on the left. */}
           <ul className="flex flex-wrap justify-center gap-3 sm:gap-6">
             {modules.map((module) => (
-              <li key={module.id} className="flex w-28 justify-center">
+              <li key={module.id} className="flex w-32 justify-center">
                 <IconTile
                   label={module.label}
                   href={module.href}
                   icon={module.icon}
+                  accent={module.accent}
+                  size="lg"
                   renderLink={({ href, className, children, onClick }) => (
                     <a
                       href={href}

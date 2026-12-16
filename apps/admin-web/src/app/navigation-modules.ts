@@ -12,6 +12,7 @@ export const MODULES: readonly ModuleDefinition[] = [
     id: "community",
     labelKey: "navigation.modules.community",
     icon: GraduationCap,
+    accent: "sapphire",
     items: [
       { kind: "link", entryId: "students" },
       { kind: "link", entryId: "enrollments" },
@@ -23,6 +24,7 @@ export const MODULES: readonly ModuleDefinition[] = [
     id: "charges",
     labelKey: "navigation.modules.charges",
     icon: ReceiptText,
+    accent: "amber",
     items: [
       { kind: "link", entryId: "charges" },
       { kind: "link", entryId: "charges-accrual" },
@@ -44,6 +46,7 @@ export const MODULES: readonly ModuleDefinition[] = [
     id: "cash-payments",
     labelKey: "navigation.modules.cashPayments",
     icon: Wallet,
+    accent: "teal",
     items: [
       { kind: "link", entryId: "payments-register" },
       { kind: "group", id: "cashbox", labelKey: "navigation.menus.cashbox", entryIds: ["cashbox", "cashbox-sessions"] },
@@ -54,6 +57,7 @@ export const MODULES: readonly ModuleDefinition[] = [
     id: "scholarships",
     labelKey: "navigation.modules.scholarships",
     icon: BadgePercent,
+    accent: "rose",
     items: [
       { kind: "group", id: "scholarships", labelKey: "navigation.menus.scholarships", entryIds: ["scholarships", "scholarships-awards"] },
       {
@@ -69,6 +73,7 @@ export const MODULES: readonly ModuleDefinition[] = [
     id: "settings",
     labelKey: "navigation.modules.settings",
     icon: Settings2,
+    accent: "slate",
     items: [
       { kind: "link", entryId: "organization" },
       { kind: "link", entryId: "catalog" },
