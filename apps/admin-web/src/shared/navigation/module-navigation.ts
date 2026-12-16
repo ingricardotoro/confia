@@ -77,11 +77,17 @@ export function moduleLanding(module: ResolvedModule): NavigationEntry {
   return first.kind === "link" ? first.entry : (first.entries[0] as NavigationEntry);
 }
 
-/** The entry of the page being shown: the one whose path matches the longest. None on the start page or an unknown path. */
+/**
+ * The entry of the page being shown: the one whose path matches the longest. A view below an exact entry that no other entry owns (the
+ * detail of a payment below "/payments") belongs to that exact entry, so the module bar keeps its module. None on the start page or an
+ * unknown path.
+ */
 export function currentEntry(entries: readonly NavigationEntry[], pathname: string): NavigationEntry | undefined {
-  return entries
-    .filter((entry) => isCurrentEntry(entry, pathname))
-    .reduce<NavigationEntry | undefined>((best, entry) => (best === undefined || entry.to.length > best.to.length ? entry : best), undefined);
+  const longest = (matches: (entry: NavigationEntry) => boolean) =>
+    entries
+      .filter(matches)
+      .reduce<NavigationEntry | undefined>((best, entry) => (best === undefined || entry.to.length > best.to.length ? entry : best), undefined);
+  return longest((entry) => isCurrentEntry(entry, pathname)) ?? longest((entry) => pathname.startsWith(`${entry.to}/`));
 }
 
 /** The visible module that holds the entry `entryId`, if any. */

@@ -112,7 +112,15 @@ describe("currentEntry and currentModule", () => {
   it("respects an exact entry: a view below it belongs to the entry that owns that path", () => {
     expect(currentEntry(ENTRIES, "/payments")?.id).toBe("payments");
     expect(currentEntry(ENTRIES, "/payments/register")?.id).toBe("register");
-    expect(currentEntry(ENTRIES, "/payments/some-id")).toBeUndefined();
+    expect(currentEntry(ENTRIES, "/cashbox/sessions")?.id).toBe("sessions");
+  });
+
+  it("gives a view below an exact entry that no other entry owns (a detail) to that exact entry, so its module stays", () => {
+    expect(currentEntry(ENTRIES, "/payments/some-id")?.id).toBe("payments");
+    expect(currentEntry(ENTRIES, "/cashbox/some-session-view")?.id).toBe("cashbox");
+    expect(currentModule(visibleModules(MODULES, ENTRIES, canOnly("payments:read")), currentEntry(ENTRIES, "/payments/some-id")?.id)?.id)
+      .toBe("cash");
+    expect(currentEntry(ENTRIES, "/paymentsx")).toBeUndefined();
   });
 
   it("has no current entry on the start page or an unknown path", () => {
