@@ -92,7 +92,9 @@ aprueba; el cargo del hermano queda con L 500.00 pendientes, el origen con L 200
   que ninguna aprobación nombre al cerrar la transacción se rechaza (disparador diferido): el saldo de un estudiante no pasa a otro sin
   una segunda persona. El vínculo de cada asignación creada con su aprobación exige que la asignación y la aprobación sean de la misma
   transacción (como V47), de un pago del origen a un cargo del hermano en la moneda de la solicitud, y la aprobación debe sumar al
-  cierre exactamente sus asignaciones vinculadas.
+  cierre exactamente sus asignaciones vinculadas. Desde V50 (2026-12-15) esa suma se comprueba también por cada línea insertada: el
+  hueco señalado por la verificación (adelantar la comprobación con `SET CONSTRAINTS ... IMMEDIATE` y agregar después otra línea) queda
+  cerrado, igual que en V47 y V49.
 - **Relajación acotada de la asignación.** `payments_allocation_before_insert` se reemplaza: un pago solo se asigna a un cargo de otro
   estudiante si esa misma transacción aprobó una transferencia entre exactamente esos dos estudiantes y en esa moneda, y un disparador
   diferido sobre `payments_payment_allocation` exige que esa asignación quede vinculada a la aprobación al cierre. Sin transferencia
