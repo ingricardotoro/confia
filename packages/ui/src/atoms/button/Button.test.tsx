@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { renderWithI18n } from "../../test/render";
 import { Button, type ButtonProps } from "./Button";
 
-const variants = ["primary", "secondary", "subtle", "destructive", "success", "warning", "destructive-soft", "success-soft", "link"] as const;
+const variants = ["primary", "secondary", "subtle", "destructive", "success", "warning", "destructive-soft", "success-soft", "link", "inverse"] as const;
 
 function classesOf(variant: NonNullable<ButtonProps["variant"]>): string {
   const { unmount } = renderWithI18n(<Button variant={variant}>Guardar</Button>);
@@ -54,6 +54,17 @@ describe("Button", () => {
     for (const variant of variants) {
       expect(classesOf(variant)).not.toMatch(/(?:bg|text|border)-(?:blue|red|slate|gray|white|black)\b|#[0-9a-f]{3,8}|\[#/i);
     }
+  });
+
+  it("inverse reads the module bar tokens and draws its focus ring with the bar focus color, inside the button", () => {
+    const classes = classesOf("inverse");
+
+    expect(classes).toContain("text-(--button-inverse-fg)");
+    expect(classes).toContain("hover:bg-(--button-inverse-bg-hover)");
+    expect(classes).toContain("active:bg-(--button-inverse-bg-active)");
+    expect(classes).toContain("[--color-border-focus:var(--button-inverse-focus)]");
+    expect(classes).toContain("focus-visible:-outline-offset-2");
+    expect(classes).not.toContain("focus-visible:outline-offset-2 ");
   });
 
   it.each([
