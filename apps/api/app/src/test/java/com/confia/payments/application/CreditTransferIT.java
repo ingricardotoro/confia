@@ -90,9 +90,12 @@ class CreditTransferIT extends PaymentsFixture {
                 pay.administrator().accountId());
     }
 
+    // The link closes on today's date in Honduras, the day the database checks against: current_date follows the session
+    // time zone, which is a day ahead of Honduras from 6 p.m. to midnight there when the session runs in UTC.
     private void endLinks(Pay pay, UUID student) throws SQLException {
         try (Connection c = StaffRoleFixtures.ownerTransaction(pay.institution())) {
-            exec(c, "update guardians_guardian_student set valid_to = current_date where institution_id = ? "
+            exec(c, "update guardians_guardian_student set valid_to = (now() at time zone 'America/Tegucigalpa')::date "
+                    + "where institution_id = ? "
                     + "and student_id = ?", pay.institution(), student);
             c.commit();
         }
@@ -997,6 +1000,25 @@ class CreditTransferIT extends PaymentsFixture {
                 c.commit();
             }
         }).isInstanceOf(SQLException.class).hasMessageContaining("a credit transfer is the sum of the allocations linked to it");
+        assertThat(transfersPosted(pay)).isZero();
+    }
+
+    @Test
+    void theDatabaseChecksTheSumAgainForALineAddedAfterTheCheckWasRunEarly() throws SQLException {
+        Pay pay = siblings();
+        cashPayment(pay, 0, "200.00");
+        CreditTransferView second = request(pay, "rq-2", "100.00");
+        long allocationsBefore = allocations(pay);
+        assertThatThrownBy(() -> {
+            try (Connection c = StaffRoleFixtures.ownerTransaction(pay.institution())) {
+                UUID decision = sqlApproval(c, pay, second.id(), pay.administrator().accountId(), "100");
+                allocateAndLink(c, pay, firstPayment(pay), chargeOf(pay, 1), "100", decision, 1);
+                exec(c, "set constraints payments_credit_transfer_is_whole_trg immediate");
+                allocateAndLink(c, pay, secondPayment(pay), chargeOf(pay, 1), "50", decision, 2);
+                c.commit();
+            }
+        }).isInstanceOf(SQLException.class).hasMessageContaining("a credit transfer is the sum of the allocations linked to it");
+        assertThat(allocations(pay)).isEqualTo(allocationsBefore);
         assertThat(transfersPosted(pay)).isZero();
     }
 

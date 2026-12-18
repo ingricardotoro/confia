@@ -78,7 +78,8 @@ aplicación aparece en la bitácora y en el historial.
   asignación de un registro nunca se reclama después) o de otro estudiante o moneda, y una aplicación que al cierre de la
   transacción no sea exactamente la suma de sus asignaciones vinculadas. La tabla de asignaciones no se tocó: los límites de
   INV-17 e INV-18 son los de V35 y V46. El vínculo lleva una `position` para que la repetición de la solicitud liste las líneas
-  en el mismo orden.
+  en el mismo orden. Desde V50 (2026-12-15) la suma se comprueba también por cada línea insertada: adelantar la comprobación con
+  `SET CONSTRAINTS ... IMMEDIATE` y agregar después otra línea ya no deja una aplicación que no cuadra.
 - **Dominio** (`CreditSource`, `CreditApplicationPlan`, `CreditApplication`, `NothingToApplyException`): el saldo de cada pago es
   su monto menos sus asignaciones; los pagos aportan por fecha de recepción, registro e identificador, y cada uno se reparte con
   `AllocationPlan` sobre los cargos abiertos, así que el orden de los cargos es exactamente el del registro de pagos. Un pago
