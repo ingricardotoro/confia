@@ -46,16 +46,26 @@ const sharedPairs: Pair[] = [
     minimum: TEXT,
   })),
   { foreground: "--color-feedback-success-fg", background: "--color-feedback-success-bg", minimum: TEXT },
-  // The navy sidebar (docs/ui-ux/07 section 3.4 and 3.6).
-  { foreground: "--color-sidebar-fg", background: "--color-sidebar-bg", minimum: TEXT },
-  { foreground: "--color-sidebar-fg-muted", background: "--color-sidebar-bg", minimum: TEXT },
-  { foreground: "--color-sidebar-active-fg", background: "--color-sidebar-bg", minimum: TEXT },
-  { foreground: "--color-sidebar-active-fg", background: "--color-sidebar-active-bg", minimum: TEXT },
-  { foreground: "--color-sidebar-fg", background: "--color-sidebar-hover-bg", minimum: TEXT },
-  { foreground: "--color-sidebar-indicator", background: "--color-sidebar-bg", minimum: COMPONENT },
-  { foreground: "--color-sidebar-indicator", background: "--color-sidebar-active-bg", minimum: COMPONENT },
-  { foreground: "--color-sidebar-focus", background: "--color-sidebar-bg", minimum: COMPONENT },
-  { foreground: "--color-sidebar-focus", background: "--color-sidebar-active-bg", minimum: COMPONENT },
+  // The module bar and the launcher tile (design note docs/cortes/admin-web-app-launcher.md section 8.4).
+  { foreground: "--color-module-bar-fg", background: "--color-module-bar-bg", minimum: TEXT },
+  { foreground: "--color-module-bar-fg", background: "--color-module-bar-hover-bg", minimum: TEXT },
+  { foreground: "--color-module-bar-active-fg", background: "--color-module-bar-bg", minimum: TEXT },
+  { foreground: "--color-module-bar-active-fg", background: "--color-module-bar-active-bg", minimum: TEXT },
+  { foreground: "--color-module-bar-active-fg", background: "--color-module-bar-hover-bg", minimum: TEXT },
+  { foreground: "--color-module-bar-indicator", background: "--color-module-bar-bg", minimum: COMPONENT },
+  { foreground: "--color-module-bar-indicator", background: "--color-module-bar-active-bg", minimum: COMPONENT },
+  { foreground: "--color-module-bar-focus", background: "--color-module-bar-bg", minimum: COMPONENT },
+  { foreground: "--color-module-bar-focus", background: "--color-module-bar-hover-bg", minimum: COMPONENT },
+  { foreground: "--color-module-bar-focus", background: "--color-module-bar-active-bg", minimum: COMPONENT },
+  { foreground: "--color-launcher-icon-fg", background: "--color-launcher-icon-bg", minimum: TEXT },
+  // One accent per launcher module (design note section 11, owner decision of 2026-12-15).
+  ...["teal", "amber", "sapphire", "rose", "slate"].map((accent) => ({
+    foreground: "--color-launcher-icon-fg",
+    background: `--color-launcher-accent-${accent}`,
+    minimum: TEXT,
+  })),
+  // The bar tokens the inverse Button and the panel read: the link and focus ring on the surfaces.
+  { foreground: "--color-primary-fg", background: "--color-launcher-icon-bg", minimum: TEXT },
   ...[1, 2, 3, 4, 5, 6].map((index) => ({ foreground: `--color-chart-${String(index)}`, background: SURFACE, minimum: COMPONENT })),
   { foreground: "--color-border-interactive", background: SURFACE, minimum: COMPONENT },
   { foreground: "--color-border-focus", background: SURFACE, minimum: COMPONENT },
@@ -133,6 +143,33 @@ describe("the contrast of the token pairs", () => {
     expect(
       failingPairs([{ foreground: "--color-text-secondary", background: SURFACE, minimum: TEXT }], declarations),
     ).toEqual(["--color-text-secondary on --color-bg-surface: 2.56:1, needs 4.5:1"]);
+  });
+
+  it("publishes the module bar ratios of the design note section 8.4 in both themes", () => {
+    const measure = (theme: Theme, foreground: string, background: string) => {
+      const declarations = themeDeclarations(realTokenSources(), theme);
+      return ratio(resolveToken(foreground, declarations), resolveToken(background, declarations)).toFixed(2);
+    };
+
+    expect(measure("light", "--color-module-bar-fg", "--color-module-bar-bg")).toBe("6.31");
+    expect(measure("light", "--color-module-bar-fg", "--color-module-bar-hover-bg")).toBe("7.01");
+    expect(measure("light", "--color-module-bar-active-fg", "--color-module-bar-active-bg")).toBe("8.15");
+    expect(measure("light", "--color-launcher-icon-fg", "--color-launcher-icon-bg")).toBe("7.33");
+    expect(measure("dark", "--color-module-bar-fg", "--color-module-bar-bg")).toBe("13.05");
+    expect(measure("dark", "--color-module-bar-fg", "--color-module-bar-hover-bg")).toBe("11.07");
+    expect(measure("dark", "--color-module-bar-active-fg", "--color-module-bar-active-bg")).toBe("14.53");
+    expect(measure("dark", "--color-module-bar-indicator", "--color-module-bar-bg")).toBe("7.66");
+    expect(measure("dark-media", "--color-module-bar-focus", "--color-module-bar-bg")).toBe("7.66");
+  });
+
+  it("measures the dark aliases that follow the new primary on the dark surface", () => {
+    const dark = themeDeclarations(realTokenSources(), "dark");
+    const measure = (foreground: string, background: string) =>
+      ratio(resolveToken(foreground, dark), resolveToken(background, dark)).toFixed(2);
+
+    expect(measure("--color-text-link", SURFACE)).toBe("8.37");
+    expect(measure("--color-border-focus", SURFACE)).toBe("5.52");
+    expect(measure("--color-primary-soft-fg", "--color-primary-soft-bg")).toBe("6.84");
   });
 
   it("exempts only the disabled text and the decorative border, each with its citation", () => {

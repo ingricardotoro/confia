@@ -4,22 +4,17 @@ import type { Permission } from "../permissions/permission-codes.ts";
 import type { RoutePermission } from "../permissions/route-permissions.ts";
 
 /**
- * One entry of the side navigation. A feature declares its own and the app registers it, so adding a
+ * One entry of the navigation. A feature declares its own and the app registers it, so adding a
  * screen never means editing the shell. The label is a catalog key and not text: the shell resolves it.
+ * Which module, and which menu of its bar, lists the entry is decided by the module map of the app
+ * (app/navigation-modules.ts), by `id`.
  */
-export type NavigationGroupId = "community" | "finance" | "settings";
-
-/** The order the side navigation lists its groups in. An entry with no group is listed first, without a label. */
-export const NAVIGATION_GROUP_ORDER: readonly NavigationGroupId[] = ["community", "finance", "settings"];
-
 export interface NavigationEntry {
   readonly id: string;
   readonly labelKey: AdminKey;
   /** The path the entry leads to. It is current on this path and on any path below it. */
   readonly to: string;
-  /** The section of the side navigation the entry is listed under. Absent: listed first, with no section label. */
-  readonly group?: NavigationGroupId;
-  /** The permission the entry needs. The side navigation lists the entry only when the session has it. */
+  /** The permission the entry needs. The navigation lists the entry only when the session has it. */
   readonly permission?: Permission;
   /** The entry is current only on its own path, not on the paths below it. For an area whose address is a view of its own and whose other views sit below it. */
   readonly exact?: boolean;

@@ -26,7 +26,7 @@ const below = (path: string): string => path.slice(LEDGER_PATH.length + 1);
  * in the backend, but its screen needs the accounts of the chart, so it lives here and a feature never imports another.
  */
 export const ledgerFeature: FeatureModule = {
-  navigation: { id: "ledger", labelKey: "navigation.ledger", to: LEDGER_PATH, group: "settings", permission: "ledger:read" },
+  navigation: { id: "ledger", labelKey: "navigation.ledger", to: LEDGER_PATH, permission: "ledger:read" },
   // The map of posting accounts is read from the charges, so it asks for their permission and not the chart's.
   routePermissions: [
     { path: LEDGER_PATH, permission: "ledger:read" },

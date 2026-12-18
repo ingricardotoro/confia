@@ -1,29 +1,17 @@
 import { createRootRoute, createRoute, createRouter, Outlet, type RouterHistory } from "@tanstack/react-router";
 import { ACCESS_PATHS, createIdentityRoutes, leaveSecondFactorScreens, requireAuthentication } from "../features/identity/routes.tsx";
 import type { AccessSession } from "../features/identity/session/index.ts";
-import { useAdminText } from "../i18n/use-admin-text.ts";
 import { AuthorizedSendProvider, type AuthorizedSend } from "../shared/api/authorized-send.tsx";
-import { PageContent } from "../shared/layout/components/PageContent.tsx";
-import type { NavigationEntry } from "../shared/navigation/navigation-entry.ts";
 import type { RoutePermission } from "../shared/permissions/route-permissions.ts";
 import { FEATURES } from "./features.ts";
+import { LauncherContainer } from "./home/LauncherContainer.tsx";
+import { MODULES } from "./navigation-modules.ts";
 import { NotFoundContainer } from "./NotFoundContainer.tsx";
 import { AppShellContainer } from "./shell/AppShellContainer.tsx";
 
 export interface AppRouterOptions {
   readonly session: AccessSession;
   readonly history?: RouterHistory;
-}
-
-const HOME_ENTRY: NavigationEntry = { id: "home", labelKey: "navigation.home", to: ACCESS_PATHS.home };
-
-function HomeContainer() {
-  const { t } = useAdminText();
-  return (
-    <PageContent title={t("signedIn.title")}>
-      <p className="text-text-secondary">{t("signedIn.message")}</p>
-    </PageContent>
-  );
 }
 
 // Code based routes, no generated tree (AW16, design.md D5): the root here, the access routes in
@@ -40,7 +28,8 @@ export function createAppRouter({ session, history }: AppRouterOptions) {
 
   // One sender for the tab: it asks the session for a token on every request, so no screen ever holds one.
   const send: AuthorizedSend = (operation) => session.authorized(operation);
-  const entries = [HOME_ENTRY, ...FEATURES.flatMap((feature) => [feature.navigation, ...(feature.moreNavigation ?? [])])];
+  // Home is not an entry: the launcher is the start page, and the bar reaches it with its own link.
+  const entries = FEATURES.flatMap((feature) => [feature.navigation, ...(feature.moreNavigation ?? [])]);
   const guards: readonly RoutePermission[] = FEATURES.flatMap((feature) => feature.routePermissions ?? []);
   const shellRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -50,11 +39,11 @@ export function createAppRouter({ session, history }: AppRouterOptions) {
     },
     component: () => (
       <AuthorizedSendProvider send={send}>
-        <AppShellContainer session={session} signInPath={ACCESS_PATHS.signIn} entries={entries} guards={guards} homePath={ACCESS_PATHS.home} />
+        <AppShellContainer session={session} signInPath={ACCESS_PATHS.signIn} entries={entries} modules={MODULES} guards={guards} homePath={ACCESS_PATHS.home} />
       </AuthorizedSendProvider>
     ),
   });
-  const homeRoute = createRoute({ getParentRoute: () => shellRoute, path: ACCESS_PATHS.home, component: HomeContainer });
+  const homeRoute = createRoute({ getParentRoute: () => shellRoute, path: ACCESS_PATHS.home, component: () => <LauncherContainer modules={MODULES} entries={entries} /> });
 
   return createRouter({
     routeTree: rootRoute.addChildren([

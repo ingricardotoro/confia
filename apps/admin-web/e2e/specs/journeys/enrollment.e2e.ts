@@ -93,7 +93,7 @@ test.describe("the enrollment screen, against the simulated API", { annotation: 
     await page.getByRole("textbox", { name: /Código de verificación/ }).fill(code);
     await page.getByRole("button", { name: "Activar" }).click();
 
-    await expect(page.getByRole("heading", { level: 1, name: "Sesión iniciada." })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Inicio", exact: true })).toBeVisible();
     // Exactly one activation, with the code and nothing else: no key, no recovery code, no identifier.
     expect(activations.map((body) => JSON.parse(body) as unknown)).toEqual([{ code }]);
   });
@@ -212,7 +212,7 @@ test.describe("the enrollment screen, against the simulated API", { annotation: 
     await page.getByRole("button", { name: "Continuar" }).click();
     await page.getByRole("textbox", { name: /Código de verificación/ }).fill(currentCode(account));
     await page.getByRole("button", { name: "Activar" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Sesión iniciada." })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Inicio", exact: true })).toBeVisible();
 
     const everything = sent.join("\n");
     // Labels only: a failure names what leaked and never prints it.

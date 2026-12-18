@@ -23,6 +23,18 @@ export const Destructive: Story = { args: { variant: "destructive", children: "A
 
 export const Link: Story = { args: { variant: "link", children: "Ver detalle" } };
 
+// Only for the module bar (docs/cortes/admin-web-app-launcher.md section 8.4), so it is drawn on it.
+export const Inverse: Story = {
+  args: { variant: "inverse", children: "Cerrar sesión" },
+  decorators: [
+    (Story) => (
+      <div className="flex h-12 items-center bg-module-bar-bg px-3">
+        <Story />
+      </div>
+    ),
+  ],
+};
+
 export const Loading: Story = { args: { loading: true } };
 
 export const Disabled: Story = { args: { disabled: true } };

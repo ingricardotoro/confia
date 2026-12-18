@@ -18,10 +18,12 @@ import {
   FormErrorSummary,
   FormField,
   IconButton,
+  IconTile,
   Input,
   KeyFigure,
   Label,
   MoneyAmount,
+  NavigationMenu,
   PageHeader,
   Pagination,
   RadioGroup,
@@ -81,6 +83,16 @@ const FIXTURES: Record<string, ReactElement> = {
   FormError: <FormError>Ingrese un monto</FormError>,
   FormErrorSummary: <FormErrorSummary errors={[{ controlId: "amount", message: "Ingrese un monto" }]} />,
   FormField: <FormField label="Monto">{(control) => <Input {...control} />}</FormField>,
+  IconTile: <IconTile label="Cargos" href="/charges" icon={<span>i</span>} />,
+  NavigationMenu: (
+    <NavigationMenu
+      label="Módulo"
+      items={[
+        { kind: "link", id: "a", label: "Cobrar", href: "/a" },
+        { kind: "group", id: "g", label: "Caja", links: [{ id: "b", label: "Mi caja", href: "/b" }] },
+      ]}
+    />
+  ),
   IconButton: (
     <IconButton label="Agregar">
       <Plus />

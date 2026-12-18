@@ -51,14 +51,14 @@ describe("SecondFactorContainer: what is sent", () => {
     const first = await open();
     await first.user.type(codeField(), "123 456");
     await first.user.click(submitButton());
-    expect(await screen.findByRole("heading", { level: 1, name: "Sesión iniciada." }, TIMEOUT)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Inicio" }, TIMEOUT)).toBeInTheDocument();
     first.unmount();
 
     const second = await open();
     await second.user.click(codeField());
     await second.user.paste("1\u200B2\u200C3\u200D456");
     await second.user.click(submitButton());
-    await screen.findByRole("heading", { level: 1, name: "Sesión iniciada." }, TIMEOUT);
+    await screen.findByRole("heading", { level: 1, name: "Inicio" }, TIMEOUT);
 
     expect(sentBodies()).toEqual([{ code: "123456" }, { code: "123456" }]);
   });
@@ -85,7 +85,7 @@ describe("SecondFactorContainer: what is sent", () => {
 
     await user.type(recoveryField(), "ab-cd ef12");
     await user.click(submitButton());
-    await screen.findByRole("heading", { level: 1, name: "Sesión iniciada." }, TIMEOUT);
+    await screen.findByRole("heading", { level: 1, name: "Inicio" }, TIMEOUT);
 
     expect(sentBodies()).toEqual([{ recoveryCode: "AB-CDEF12" }]);
   });
@@ -220,7 +220,7 @@ describe("SecondFactorContainer: leaving the screen", () => {
     await user.type(codeField(), "123456");
     await user.click(submitButton());
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Sesión iniciada." }, TIMEOUT)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Inicio" }, TIMEOUT)).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/");
     expect(router.history.length).toBe(length);
     expect(session.hasSecondFactorToken("mfa-verify")).toBe(false);
@@ -279,7 +279,7 @@ describe("SecondFactorContainer: what stays out of the caches", () => {
     await user.click(toRecovery());
     await user.type(recoveryField(), right);
     await user.click(submitButton());
-    await screen.findByRole("heading", { level: 1, name: "Sesión iniciada." }, TIMEOUT);
+    await screen.findByRole("heading", { level: 1, name: "Inicio" }, TIMEOUT);
 
     const caches = JSON.stringify({
       queries: queryClient.getQueryCache().getAll().map((query) => ({ key: query.queryKey, data: query.state.data, error: query.state.error })),

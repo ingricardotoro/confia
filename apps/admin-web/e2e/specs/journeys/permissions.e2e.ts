@@ -1,18 +1,13 @@
 import type { Page } from "@playwright/test";
 import { studentId } from "../../mock-api/students-seed.ts";
 import { applyPreset, test } from "../../support/organization.ts";
+import { revealNavigationLink } from "../../support/navigation.ts";
 import { expect, seedSession } from "../../support/scenario.ts";
 
 // The permissions of the session: the menu, the pages and the actions follow what the current session lists. The simulated API lists
 // the permissions of a role per scenario: the auditor only reads, and another role writes everything except voiding a charge. The panel
 // only hides; the server decides each request, which this simulated API does not model.
 const STUDENT = studentId(1);
-
-/** Opens a group of the side navigation unless it is open already (the group of the current route starts open). */
-async function openGroup(page: Page, name: string): Promise<void> {
-  const group = page.getByRole("navigation", { name: "Navegación principal" }).getByRole("button", { name });
-  if ((await group.getAttribute("aria-expanded")) !== "true") await group.click();
-}
 
 test.describe("a restricted role", () => {
   test("an auditor sees the lists, no write action, no generation of charges, and 'Sin acceso' on the page of generation", async ({ page, scenarioId }) => {
@@ -26,15 +21,14 @@ test.describe("a restricted role", () => {
     await expect(page.getByRole("button", { name: /^Editar / })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /^(Desactivar|Activar) / })).toHaveCount(0);
 
-    const navigation = page.getByRole("navigation", { name: "Navegación principal" });
-    await openGroup(page, "Finanzas");
-    await expect(navigation.getByRole("link", { name: "Catálogo" })).toBeVisible();
-    await expect(navigation.getByRole("link", { name: "Generación de cargos" })).toHaveCount(0);
+    await expect(await revealNavigationLink(page, "Catálogo")).toBeVisible();
+    await expect(await revealNavigationLink(page, "Cobros")).toBeVisible();
+    await expect(await revealNavigationLink(page, "Generación de cargos")).toHaveCount(0);
 
     await page.goto("/charges/accrual");
     await expect(page.getByRole("heading", { level: 1, name: "Sin acceso" })).toBeVisible();
     await page.getByRole("link", { name: "Volver al inicio" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Sesión iniciada." })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Inicio", exact: true })).toBeVisible();
   });
 
   test("a role that cannot void charges does not see 'Anular cargo', and still sees the create actions", async ({ page, scenarioId }) => {
@@ -63,9 +57,7 @@ test.describe("the cashbox by role", () => {
     await applyPreset(page, scenarioId, "role-cashier");
     await seedSession(page);
 
-    const navigation = page.getByRole("navigation", { name: "Navegación principal" });
-    await openGroup(page, "Finanzas");
-    await expect(navigation.getByRole("link", { name: "Mi caja" })).toBeVisible();
+    await expect(await revealNavigationLink(page, "Mi caja")).toBeVisible();
 
     await pendingReport(page);
     await expect(page.getByRole("button", { name: "Aprobar cierre" })).toHaveCount(0);
@@ -75,10 +67,8 @@ test.describe("the cashbox by role", () => {
     await applyPreset(page, scenarioId, "role-administrator");
     await seedSession(page);
 
-    const navigation = page.getByRole("navigation", { name: "Navegación principal" });
-    await openGroup(page, "Finanzas");
-    await expect(navigation.getByRole("link", { name: "Sesiones de caja" })).toBeVisible();
-    await expect(navigation.getByRole("link", { name: "Mi caja" })).toHaveCount(0);
+    await expect(await revealNavigationLink(page, "Sesiones de caja")).toBeVisible();
+    await expect(await revealNavigationLink(page, "Mi caja")).toHaveCount(0);
 
     await page.goto("/cashbox");
     await expect(page.getByRole("heading", { level: 1, name: "Sin acceso" })).toBeVisible();

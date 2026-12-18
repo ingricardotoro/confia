@@ -54,7 +54,7 @@ const SECTIONS = `${ORGANIZATION}/sections`;
 /** Lands on a view of the academic structure with the cookies of a signed in session, as the control of the simulator does. */
 async function openOrganizationView(page: Page, path: string): Promise<void> {
   await seed(page);
-  await page.getByRole("heading", { level: 1, name: "Sesión iniciada." }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Inicio", exact: true }).waitFor();
   await page.goto(path);
 }
 
@@ -71,7 +71,7 @@ const STUDENTS = "/students";
 /** The registry with its rows on the screen: the surname of the first row of the seed proves it. */
 async function openStudentsRoute(page: Page, path: string = STUDENTS): Promise<void> {
   await seed(page);
-  await page.getByRole("heading", { level: 1, name: "Sesión iniciada." }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Inicio", exact: true }).waitFor();
   await page.goto(path);
 }
 
@@ -90,7 +90,7 @@ const ENROLLMENTS_LIST = "/enrollments";
 /** The enrollments list with its rows on the screen: the surname of the first row of the seed proves it. */
 async function openEnrollmentsRoute(page: Page, path: string = ENROLLMENTS_LIST): Promise<void> {
   await seed(page);
-  await page.getByRole("heading", { level: 1, name: "Sesión iniciada." }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Inicio", exact: true }).waitFor();
   await page.goto(path);
 }
 
@@ -99,7 +99,7 @@ const GUARDIANS = "/guardians";
 /** The guardians list with its rows on the screen: the surname of the first row of the seed proves it. */
 async function openGuardiansRoute(page: Page, path: string = GUARDIANS): Promise<void> {
   await seed(page);
-  await page.getByRole("heading", { level: 1, name: "Sesión iniciada." }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Inicio", exact: true }).waitFor();
   await page.goto(path);
 }
 
@@ -123,6 +123,7 @@ const TAX_RATE_INACTIVE = `${TAX_RATES}/00000000-0000-4000-8000-000000006003`;
 const TAX_RATE_BLANK = `${TAX_RATES}/00000000-0000-4000-8000-000000006004`;
 
 const PLANS = "/charges/plans";
+const STATEMENT_HOME = "/charges/statement";
 /** The seeded plans: an active one with two items, a draft with one, a draft with none, and an archived one. */
 const PLAN_ACTIVE = `${PLANS}/00000000-0000-4000-8000-000000009001`;
 const PLAN_BLANK = `${PLANS}/00000000-0000-4000-8000-000000009002`;
@@ -132,7 +133,7 @@ const PLAN_DRAFT = `${PLANS}/00000000-0000-4000-8000-000000009004`;
 /** The payment concepts list with the cookies of a signed in session, as the control of the simulator does. */
 async function openCatalogRoute(page: Page, path: string = CATALOG): Promise<void> {
   await seed(page);
-  await page.getByRole("heading", { level: 1, name: "Sesión iniciada." }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Inicio", exact: true }).waitFor();
   await page.goto(path);
 }
 
@@ -208,7 +209,7 @@ const IMPORT_HEADER = "legacyId,firstName,lastName,birthDate,nationalId,sex";
 /** The imports screen with the cookies of a signed in session, as the control of the simulator does. */
 async function openImportsRoute(page: Page): Promise<void> {
   await seed(page);
-  await page.getByRole("heading", { level: 1, name: "Sesión iniciada." }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Inicio", exact: true }).waitFor();
   await page.goto(IMPORTS);
   await page.getByRole("heading", { level: 2, name: "Importar datos" }).waitFor();
 }
@@ -336,6 +337,31 @@ export const MATRIX: readonly GateCombination[] = [
       await seed(page);
     },
     expected: (page) => page.getByRole("button", { name: "Cerrar sesión" }),
+  },
+  {
+    // The start page is the launcher: one tile per module the session can open (module-launcher cut).
+    route: "/",
+    state: "launcher",
+    arrange: async (page) => {
+      await seed(page);
+    },
+    expected: (page) => page.getByRole("navigation", { name: "Módulos" }).getByRole("link", { name: "Configuración", exact: true }),
+  },
+  {
+    // A module page with a menu of its bar open: the panel of links over the page, in both themes.
+    route: STATEMENT_HOME,
+    state: "module-menu-open",
+    arrange: async (page) => {
+      await openChargesRoute(page, STATEMENT_HOME);
+      await page.getByRole("navigation", { name: "Navegación principal" }).getByRole("button", { name: "Consultas", exact: true }).click();
+      // The panel floats over the top of the page, and axe cannot decide the background of the text under it ("overlapped by another
+      // element"), as with a dialog (isolateDialogFromPage). The page behind is hidden from the visual stack, so the bar and the panel
+      // are analyzed in full; the same route has its own state that analyzes the page.
+      await page.evaluate(() => {
+        for (const main of Array.from(document.querySelectorAll("main"))) main.style.setProperty("visibility", "hidden");
+      });
+    },
+    expected: (page) => page.getByRole("list", { name: "Consultas", exact: true }),
   },
   {
     route: "/",

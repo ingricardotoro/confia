@@ -34,6 +34,10 @@ export const buttonVariants = cva(
           "border border-(--button-danger-soft-border) bg-(--button-danger-soft-bg) text-(--button-danger-soft-fg) hover:brightness-95 active:brightness-90",
         "success-soft":
           "border border-(--button-success-soft-border) bg-(--button-success-soft-bg) text-(--button-success-soft-fg) hover:brightness-95 active:brightness-90",
+        // On the module bar only (docs/cortes/admin-web-app-launcher.md section 8.4). The global focus
+        // ring would give 1.47:1 there, so the variant swaps the ring color and draws it inside.
+        inverse:
+          "bg-transparent text-(--button-inverse-fg) hover:bg-(--button-inverse-bg-hover) active:bg-(--button-inverse-bg-active) [--color-border-focus:var(--button-inverse-focus)] focus-visible:-outline-offset-2",
         link: "bg-transparent text-text-link underline underline-offset-4 hover:brightness-90",
       },
       size: {
