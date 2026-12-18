@@ -8,8 +8,8 @@ import { AppLauncher, type AppLauncherProps } from "./AppLauncher.tsx";
 // States. AW57, AW58: the launcher rendered with props alone. Loading and error are the container's: the permissions come with the
 // session, so the shell reads them before it draws the page. Empty: no module, one explanation and no tiles. Success: the tiles.
 const MODULES: AppLauncherProps["modules"] = [
-  { id: "community", label: "Comunidad educativa", href: "/students", icon: <Wallet /> },
-  { id: "cash", label: "Caja y pagos", href: "/payments/register", icon: <Wallet /> },
+  { id: "community", label: "Comunidad educativa", href: "/students", icon: <Wallet />, accent: "sapphire" },
+  { id: "cash", label: "Caja y pagos", href: "/payments/register", icon: <Wallet />, accent: "teal" },
 ];
 
 function renderLauncher(props: Partial<AppLauncherProps> = {}) {
@@ -37,6 +37,15 @@ describe("AppLauncher", () => {
       ["Comunidad educativa", "/students"],
       ["Caja y pagos", "/payments/register"],
     ]);
+  });
+
+  it("draws each module as a large tile in its own accent color", () => {
+    renderLauncher();
+
+    // The icon box is drawn just before the label, inside the link of the tile.
+    const box = (name: string) => screen.getByText(name).previousElementSibling;
+    expect(box("Comunidad educativa")).toHaveClass("size-20", "bg-launcher-accent-sapphire");
+    expect(box("Caja y pagos")).toHaveClass("size-20", "bg-launcher-accent-teal");
   });
 
   it("navigates in place on a plain click, once", async () => {

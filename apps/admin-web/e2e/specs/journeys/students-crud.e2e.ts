@@ -34,7 +34,7 @@ test.describe("the students registry, registering and editing", () => {
     // Made at run time, so no password is written here.
     await page.locator("#sign-in-password").fill(randomUUID());
     await page.getByRole("button", { name: "Iniciar sesión" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Sesión iniciada." })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Inicio", exact: true })).toBeVisible();
 
     await clickNavigationLink(page, "Estudiantes");
 

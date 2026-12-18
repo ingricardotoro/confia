@@ -17,7 +17,7 @@ const IDENTIFIER = "docente.prueba@example.test";
 const SESSIONS = "/api/v1/auth/sessions";
 const REFRESH = `${SESSIONS}/refresh`;
 const CSRF_COOKIE = "__Host-confia_csrf";
-const SIGNED_IN = { level: 1, name: "Sesión iniciada." } as const;
+const SIGNED_IN = { level: 1, name: "Inicio", exact: true } as const;
 const VERIFICATION = { level: 1, name: "Verificación en dos pasos" } as const;
 const QR_NAME = "Código QR para su aplicación de autenticación";
 

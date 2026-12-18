@@ -76,7 +76,7 @@ test.describe("the sign in with a code, with the keyboard only, against the simu
     await page.keyboard.type(currentCode(account));
     await page.keyboard.press("Enter");
 
-    await expect(page.getByRole("heading", { level: 1, name: "Sesión iniciada." })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Inicio", exact: true })).toBeVisible();
   });
 
   test("[SS114] completes the mandatory enrollment with the keyboard alone, the box and the copy of the key included, and the focus is always visible", async ({
@@ -137,6 +137,6 @@ test.describe("the sign in with a code, with the keyboard only, against the simu
     await expect(page.getByRole("button", { name: "Activar" })).toBeFocused();
     await page.keyboard.press("Enter");
 
-    await expect(page.getByRole("heading", { level: 1, name: "Sesión iniciada." })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Inicio", exact: true })).toBeVisible();
   });
 });

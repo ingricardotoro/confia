@@ -28,6 +28,7 @@ export function LauncherContainer({ modules, entries }: LauncherContainerProps) 
       label: t(module.labelKey),
       href: moduleLanding(module).to,
       icon: <Icon aria-hidden="true" strokeWidth={1.75} />,
+      accent: module.accent,
     };
   });
 

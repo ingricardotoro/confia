@@ -99,6 +99,14 @@
   --color-module-bar-border: var(--palette-primary-700);
   --color-launcher-icon-bg: var(--palette-primary-600);
   --color-launcher-icon-fg: #FFFFFF;
+  /* One accent per launcher module (design note section 11, owner decision of 2026-12-15): the
+     chart hues plus rose and slate, each above 4.5:1 under the white icon, the same in both
+     themes. The label, never the hue, names the module. */
+  --color-launcher-accent-teal: #0F766E;
+  --color-launcher-accent-amber: #B45309;
+  --color-launcher-accent-sapphire: #1D4FB0;
+  --color-launcher-accent-rose: #BE185D;
+  --color-launcher-accent-slate: var(--palette-neutral-600);
 
   /* Primary */
   --color-primary: var(--palette-primary-600);

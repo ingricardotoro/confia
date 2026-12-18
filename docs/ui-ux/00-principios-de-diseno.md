@@ -362,3 +362,8 @@ debe estar viendo exactamente lo mismo. Esa coherencia no es estética, es opera
 | `06-flujos-clave.md` | Los trece recorridos críticos con diagramas |
 | `../01-arquitectura.md` | Fuente de verdad de la arquitectura |
 | `../02-modelo-de-dominio.md` | Lenguaje ubicuo que la interfaz debe respetar |
+
+
+---
+
+**Nota fechada 2026-12-15 (cambio `admin-web-app-launcher`, ver `docs/cortes/admin-web-app-launcher.md`).** La barra lateral persistente del panel administrativo se sustituye por un lanzador de módulos en la página de inicio y, dentro de cada módulo, una barra de módulo horizontal cuyos menús se despliegan al pasar el puntero, con clic o con teclado (Enter, Espacio, flecha abajo; Esc cierra). La fila «Navegación» del panel administrativo pasa de «barra lateral persistente con módulos agrupados» a «lanzador de módulos más barra de módulo»; la barra superior con búsqueda global y migas de pan y la barra inferior del portal de encargados no cambian. El primario pasa a `#574D8F` (índigo violeta).

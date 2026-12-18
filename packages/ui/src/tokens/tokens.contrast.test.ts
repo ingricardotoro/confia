@@ -58,6 +58,12 @@ const sharedPairs: Pair[] = [
   { foreground: "--color-module-bar-focus", background: "--color-module-bar-hover-bg", minimum: COMPONENT },
   { foreground: "--color-module-bar-focus", background: "--color-module-bar-active-bg", minimum: COMPONENT },
   { foreground: "--color-launcher-icon-fg", background: "--color-launcher-icon-bg", minimum: TEXT },
+  // One accent per launcher module (design note section 11, owner decision of 2026-12-15).
+  ...["teal", "amber", "sapphire", "rose", "slate"].map((accent) => ({
+    foreground: "--color-launcher-icon-fg",
+    background: `--color-launcher-accent-${accent}`,
+    minimum: TEXT,
+  })),
   // The bar tokens the inverse Button and the panel read: the link and focus ring on the surfaces.
   { foreground: "--color-primary-fg", background: "--color-launcher-icon-bg", minimum: TEXT },
   ...[1, 2, 3, 4, 5, 6].map((index) => ({ foreground: `--color-chart-${String(index)}`, background: SURFACE, minimum: COMPONENT })),

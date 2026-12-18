@@ -44,7 +44,7 @@ async function reachVerification(page: Page, password: string): Promise<void> {
   await expect(page.getByRole("heading", { level: 1, name: "Verificación en dos pasos" })).toBeVisible();
 }
 
-const authenticated = (page: Page) => page.getByRole("heading", { level: 1, name: "Sesión iniciada." });
+const authenticated = (page: Page) => page.getByRole("heading", { level: 1, name: "Inicio", exact: true });
 
 // The annotation reaches the report: every journey says that it ran against the simulation.
 test.describe("the verification screen, against the simulated API", { annotation: { type: "api", description: "simulated; not the real stack" } }, () => {
