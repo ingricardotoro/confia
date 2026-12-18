@@ -82,12 +82,12 @@ const below = (path: string): string => path.slice(SCHOLARSHIPS_PATH.length + 1)
  * request again and answers a person without the permission with a 403 that each screen tells plainly.
  */
 export const scholarshipsFeature: FeatureModule = {
-  navigation: { id: "scholarships", labelKey: "navigation.scholarships", to: SCHOLARSHIPS_PATHS.list, group: "finance", permission: "scholarships:read" },
+  navigation: { id: "scholarships", labelKey: "navigation.scholarships", to: SCHOLARSHIPS_PATHS.list, permission: "scholarships:read" },
   moreNavigation: [
-    { id: "scholarships-awards", labelKey: "navigation.awards", to: SCHOLARSHIPS_PATHS.awards, group: "finance", permission: "scholarships:read" },
-    { id: "scholarships-discounts", labelKey: "navigation.discounts", to: DISCOUNT_PATHS.discounts, group: "finance", permission: "scholarships:read" },
-    { id: "scholarships-discount-assignments", labelKey: "navigation.discountAssignments", to: DISCOUNT_PATHS.assignments, group: "finance", permission: "scholarships:read" },
-    { id: "scholarships-simulator", labelKey: "navigation.simulator", to: SCHOLARSHIPS_PATHS.simulator, group: "finance", permission: "charges:read" },
+    { id: "scholarships-awards", labelKey: "navigation.awards", to: SCHOLARSHIPS_PATHS.awards, permission: "scholarships:read" },
+    { id: "scholarships-discounts", labelKey: "navigation.discounts", to: DISCOUNT_PATHS.discounts, permission: "scholarships:read" },
+    { id: "scholarships-discount-assignments", labelKey: "navigation.discountAssignments", to: DISCOUNT_PATHS.assignments, permission: "scholarships:read" },
+    { id: "scholarships-simulator", labelKey: "navigation.simulator", to: SCHOLARSHIPS_PATHS.simulator, permission: "charges:read" },
   ],
   routePermissions: [
     { path: SCHOLARSHIPS_PATH, permission: "scholarships:read" },

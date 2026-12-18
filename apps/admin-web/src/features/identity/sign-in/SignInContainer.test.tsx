@@ -144,7 +144,7 @@ describe("SignInContainer: each answer leads to its screen", () => {
 
     await fillAndSubmit(user, "ana@colegio.edu.hn", crypto.randomUUID());
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Sesión iniciada." }, TIMEOUT)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Inicio" }, TIMEOUT)).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/");
     expect(router.history.length).toBe(length);
   });

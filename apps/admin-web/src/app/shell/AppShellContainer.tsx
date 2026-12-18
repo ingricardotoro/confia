@@ -4,6 +4,7 @@ import {
   useNavigate,
   useRouterState,
 } from "@tanstack/react-router";
+import type { NavigationMenuItem } from "@confia/ui";
 import { SignedInPage } from "../../features/identity/signed-in/components/SignedInPage.tsx";
 import { useSignedInSession } from "../../features/identity/signed-in/use-signed-in-session.ts";
 import type { AccessSession } from "../../features/identity/session/index.ts";
@@ -11,21 +12,24 @@ import { useAdminText } from "../../i18n/use-admin-text.ts";
 import { PermissionsProvider, usePermissions } from "../../shared/permissions/permissions.tsx";
 import { requiredPermissionFor, type RoutePermission } from "../../shared/permissions/route-permissions.ts";
 import {
-  isCurrentEntry,
-  NAVIGATION_GROUP_ORDER,
-  type NavigationEntry,
-} from "../../shared/navigation/navigation-entry.ts";
+  currentEntry,
+  currentModule,
+  visibleModules,
+  type ModuleDefinition,
+  type ResolvedBarItem,
+} from "../../shared/navigation/module-navigation.ts";
+import type { NavigationEntry } from "../../shared/navigation/navigation-entry.ts";
 import { AppShell } from "./components/AppShell.tsx";
 import { NoAccess } from "./components/NoAccess.tsx";
-import { useExpandedGroups } from "./use-expanded-groups.ts";
-import { useSidebarCollapsed } from "./use-sidebar-collapsed.ts";
 
 export interface AppShellContainerProps {
   readonly session: AccessSession;
   /** Where the person goes when the session is over, by any road. A prop, so this file does not import the routes. */
   readonly signInPath: string;
   readonly entries: readonly NavigationEntry[];
-  /** The start page, where "Sin acceso" leads back to. */
+  /** The module map: which module and which menu of its bar lists each entry. A prop, so this file does not import the registry. */
+  readonly modules: readonly ModuleDefinition[];
+  /** The start page, the launcher, where the bar's Home and "Sin acceso" lead back to. */
   readonly homePath: string;
   /** The permission each part of the address needs. A part that is not listed is open to every signed in person. */
   readonly guards: readonly RoutePermission[];
@@ -33,6 +37,7 @@ export interface AppShellContainerProps {
 
 interface ShellFrameProps {
   readonly entries: readonly NavigationEntry[];
+  readonly modules: readonly ModuleDefinition[];
   readonly guards: readonly RoutePermission[];
   readonly homePath: string;
   readonly signingOut: boolean;
@@ -44,7 +49,8 @@ interface ShellFrameProps {
 // component that holds the session query, or leaving the shell would rebuild a query the sign out just
 // emptied from the cache.
 function ShellFrame({
-  entries: allEntries,
+  entries,
+  modules: definitions,
   guards,
   homePath,
   signingOut,
@@ -57,45 +63,27 @@ function ShellFrame({
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
-  // The menu lists only what the session can use (a group with no entry left disappears); the server decides each request.
-  const entries = allEntries.filter((entry) => entry.permission === undefined || can(entry.permission));
+  // The bar lists only what the session can use (a menu with no entry left disappears, a module with none is not offered);
+  // the server decides each request. The module of the page is the one that holds the entry with the longest matching path,
+  // so a path below an entry, and a page the person cannot open, still show their module.
+  const modules = visibleModules(definitions, entries, can);
+  const current = currentEntry(entries, pathname);
+  const module = currentModule(modules, current?.id);
   const required = requiredPermissionFor(pathname, guards);
 
-  const toItem = (entry: NavigationEntry) => ({
-    id: entry.id,
-    label: t(entry.labelKey),
-    href: entry.to,
-    current: isCurrentEntry(entry, pathname),
-  });
-  const groups = NAVIGATION_GROUP_ORDER.flatMap((id) => {
-    const inGroup = entries.filter((entry) => entry.group === id);
-    return inGroup.length === 0
-      ? []
-      : [
-          {
-            id,
-            label: t(`navigation.groups.${id}`),
-            items: inGroup.map(toItem),
-          },
-        ];
-  });
-
-  const activeGroupId = groups.find((group) =>
-    group.items.some((item) => item.current),
-  )?.id;
-  const { expandedGroupIds, toggleGroup } = useExpandedGroups(activeGroupId);
-  const { sidebarCollapsed, setSidebarCollapsed } = useSidebarCollapsed();
+  const toLink = (entry: NavigationEntry) => ({ id: entry.id, label: t(entry.labelKey), href: entry.to });
+  const toItem = (item: ResolvedBarItem): NavigationMenuItem =>
+    item.kind === "link"
+      ? { kind: "link", ...toLink(item.entry) }
+      : { kind: "group", id: item.id, label: t(item.labelKey), links: item.entries.map(toLink) };
 
   return (
     <AppShell
-      navigation={entries
-        .filter((entry) => entry.group === undefined)
-        .map(toItem)}
-      navigationGroups={groups}
-      expandedGroupIds={expandedGroupIds}
-      onToggleGroup={toggleGroup}
-      sidebarCollapsed={sidebarCollapsed}
-      onSidebarCollapsedChange={setSidebarCollapsed}
+      homeHref={homePath}
+      homeCurrent={pathname === homePath}
+      contextLabel={module === undefined ? t("shell.brand") : t(module.labelKey)}
+      items={module === undefined ? [] : module.items.map(toItem)}
+      currentId={current?.id}
       onNavigate={(href) => void navigate({ to: href })}
       signingOut={signingOut}
       signOutFailed={signOutFailed}
@@ -119,6 +107,7 @@ export function AppShellContainer({
   session,
   signInPath,
   entries,
+  modules,
   guards,
   homePath,
 }: AppShellContainerProps) {
@@ -140,6 +129,7 @@ export function AppShellContainer({
     <PermissionsProvider permissions={signedIn.permissions} accountId={signedIn.accountId}>
       <ShellFrame
         entries={entries}
+        modules={modules}
         guards={guards}
         homePath={homePath}
         signingOut={signedIn.signingOut}

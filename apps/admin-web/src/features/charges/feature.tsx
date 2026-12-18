@@ -148,14 +148,14 @@ const below = (path: string): string => path.slice(CHARGES_PATH.length + 1);
  * parameters, and the detail below it), where a person with `ledger:approve` who did not make the request approves or rejects it.
  */
 export const chargesFeature: FeatureModule = {
-  navigation: { id: "charges", labelKey: "navigation.charges", to: CHARGES_PATHS.plans, group: "finance", permission: "charges:read" },
+  navigation: { id: "charges", labelKey: "navigation.charges", to: CHARGES_PATHS.plans, permission: "charges:read" },
   moreNavigation: [
-    { id: "charges-accrual", labelKey: "navigation.accrual", to: CHARGES_PATHS.accrual, group: "finance", permission: "charges:create" },
-    { id: "charges-statement", labelKey: "navigation.statement", to: CHARGES_PATHS.statement, group: "finance", permission: "charges:read" },
-    { id: "charges-student-charges", labelKey: "navigation.studentCharges", to: CHARGES_PATHS.studentCharges, group: "finance", permission: "charges:read" },
-    { id: "charges-integrity", labelKey: "navigation.integrity", to: CHARGES_PATHS.integrity, group: "finance", permission: "charges:read" },
-    { id: "charges-manual", labelKey: "navigation.manualCharges", to: CHARGES_PATHS.manualCharges, group: "finance", permission: "charges:read" },
-    { id: "charges-adjustments", labelKey: "navigation.adjustments", to: CHARGES_PATHS.adjustments, group: "finance", permission: "charges:read" },
+    { id: "charges-accrual", labelKey: "navigation.accrual", to: CHARGES_PATHS.accrual, permission: "charges:create" },
+    { id: "charges-statement", labelKey: "navigation.statement", to: CHARGES_PATHS.statement, permission: "charges:read" },
+    { id: "charges-student-charges", labelKey: "navigation.studentCharges", to: CHARGES_PATHS.studentCharges, permission: "charges:read" },
+    { id: "charges-integrity", labelKey: "navigation.integrity", to: CHARGES_PATHS.integrity, permission: "charges:read" },
+    { id: "charges-manual", labelKey: "navigation.manualCharges", to: CHARGES_PATHS.manualCharges, permission: "charges:read" },
+    { id: "charges-adjustments", labelKey: "navigation.adjustments", to: CHARGES_PATHS.adjustments, permission: "charges:read" },
   ],
   // The page that generates charges previews and runs them (charges:create); the list of runs below it only reads.
   routePermissions: [

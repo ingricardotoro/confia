@@ -14,7 +14,9 @@ installMswServer();
 
 const REFRESH = "/api/v1/auth/sessions/refresh";
 const CURRENT = "/api/v1/auth/sessions/current";
+// The loading page of the session read, and the launcher that replaces it.
 const SIGNED_IN = "Sesión iniciada.";
+const HOME = "Inicio";
 const refreshes = () => requests().filter((sent) => sent.path === REFRESH);
 
 afterEach(() => {
@@ -65,7 +67,7 @@ describe("restoring the session on boot", () => {
 
     renderApp({ path: "/", readCsrf: () => "csrf-value-A" });
 
-    expect(await screen.findByRole("heading", { level: 1, name: SIGNED_IN })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: HOME })).toBeInTheDocument();
     expect(refreshes()).toHaveLength(1);
     expect(refreshes()[0]?.headers.get("X-CSRF-Token")).toBe("csrf-value-A");
     expect(refreshes()[0]?.headers.has("Authorization")).toBe(false);
@@ -78,7 +80,7 @@ describe("restoring the session on boot", () => {
 
     const { router } = renderApp({ path: "/iniciar-sesion", readCsrf: () => "csrf-value-A" });
 
-    expect(await screen.findByRole("heading", { level: 1, name: SIGNED_IN })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: HOME })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/");
   });
 
@@ -101,7 +103,7 @@ describe("restoring the session on boot", () => {
 
     renderApp({ path: "/", readCsrf: () => "csrf-value-A" });
 
-    expect(await screen.findByRole("heading", { level: 1, name: SIGNED_IN })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: HOME })).toBeInTheDocument();
     expect(screen.queryByText("Restaurando su sesión.")).not.toBeInTheDocument();
   });
 });
@@ -135,7 +137,7 @@ describe("the boot screen", () => {
     expect(document.forms).toHaveLength(0);
 
     release();
-    expect(await screen.findByRole("heading", { level: 1, name: SIGNED_IN })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: HOME })).toBeInTheDocument();
   });
 
   it("SS35: a refresh that fails by network shows the error state with a named retry control", async () => {
@@ -166,10 +168,9 @@ describe("the boot screen", () => {
 
     fireEvent.click(screen.getByRole("button"));
 
-    // The loading page of the session read has the same heading as the shell's home page, and the shell replaces
-    // it, so the confirmation text (only in the ready state) is what tells the page is the settled one.
-    expect(await screen.findByText("Su sesión está activa.")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1, name: SIGNED_IN })).toBeInTheDocument();
+    // The loading page of the session read has its own heading, which the launcher of the shell replaces.
+    expect(await screen.findByRole("heading", { level: 1, name: HOME })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 1, name: SIGNED_IN })).not.toBeInTheDocument();
     await waitFor(() => {
       expect(refreshes()).toHaveLength(2);
     });

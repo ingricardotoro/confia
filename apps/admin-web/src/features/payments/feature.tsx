@@ -50,10 +50,10 @@ const below = (path: string): string => path.slice(PAYMENTS_PATH.length + 1);
  * `payments:approve` who did not make the request approves it (typing the word) or rejects it; the detail of a confirmed payment offers the request to `payments:void`.
  */
 export const paymentsFeature: FeatureModule = {
-  navigation: { id: "payments", labelKey: "navigation.payments", to: PAYMENTS_PATHS.list, group: "finance", exact: true, permission: "payments:read" },
+  navigation: { id: "payments", labelKey: "navigation.payments", to: PAYMENTS_PATHS.list, exact: true, permission: "payments:read" },
   moreNavigation: [
-    { id: "payments-register", labelKey: "navigation.paymentsRegister", to: PAYMENTS_PATHS.register, group: "finance", permission: "payments:create" },
-    { id: "payments-reversals", labelKey: "navigation.paymentsReversals", to: PAYMENTS_PATHS.reversals, group: "finance", permission: "payments:read" },
+    { id: "payments-register", labelKey: "navigation.paymentsRegister", to: PAYMENTS_PATHS.register, permission: "payments:create" },
+    { id: "payments-reversals", labelKey: "navigation.paymentsReversals", to: PAYMENTS_PATHS.reversals, permission: "payments:read" },
   ],
   routePermissions: [
     { path: PAYMENTS_PATH, permission: "payments:read" },

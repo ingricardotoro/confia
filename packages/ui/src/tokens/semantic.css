@@ -36,7 +36,7 @@
   --tracking-tight: -0.01em;
   --tracking-normal: 0em;
   --tracking-wide: 0.02em;
-  /* Uppercase micro labels: sidebar sections, key-figure captions (docs/ui-ux/07 section 4) */
+  /* Uppercase micro labels: section labels, key-figure captions (docs/ui-ux/07 section 4) */
   --tracking-caps: 0.06em;
 
   /* Spacing (4 px base, one multiplier) and breakpoints */
@@ -86,17 +86,6 @@
      strips and never tertiary text (4.34:1); bg-hover is the row hover and keeps tertiary at 4.55:1. */
   --color-bg-subtle: var(--palette-neutral-100);
   --color-bg-hover: var(--palette-neutral-50);
-
-  /* Application shell, admin panel only (docs/ui-ux/07 section 3.4). A navy sidebar in both themes. */
-  --color-sidebar-bg: var(--palette-primary-950);
-  --color-sidebar-fg: #C9D4E8;
-  --color-sidebar-fg-muted: #8FA0BF;
-  --color-sidebar-hover-bg: #13244A;
-  --color-sidebar-active-bg: #1B2E57;
-  --color-sidebar-active-fg: #FFFFFF;
-  --color-sidebar-indicator: var(--palette-primary-400);
-  --color-sidebar-focus: var(--palette-primary-300);
-  --color-sidebar-border: #1B2A47;
 
   /* Module bar and launcher, admin panel only (design note docs/cortes/admin-web-app-launcher.md
      section 8.4). Solid values so the contrast tests can compute them. */

@@ -18,7 +18,8 @@ const CREDENTIALS = { identifier: "ana@colegio.edu.hn", password: "not-a-real-pa
 const SIGN_IN = "Iniciar sesión";
 const SECOND_FACTOR = "Verificación en dos pasos";
 const ENROLLMENT = "Configure su verificación en dos pasos";
-const SIGNED_IN = "Sesión iniciada.";
+// The launcher, the start page of the signed in shell.
+const SIGNED_IN = "Inicio";
 const NOT_FOUND = "Esta página no existe.";
 
 async function withToken(grant: "verify" | "enroll") {
