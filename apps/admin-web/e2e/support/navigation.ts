@@ -1,4 +1,4 @@
-import type { Locator, Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /**
  * The shell is a launcher at "/" and, inside each module, a bar whose menus open on hover (docs/cortes/admin-web-app-launcher.md).
@@ -75,7 +75,14 @@ export async function revealNavigationLink(page: Page, name: string): Promise<Lo
   return link;
 }
 
-/** Clicks an entry of the main navigation, going to its module and opening its menu first when that is needed. */
+/**
+ * Clicks an entry of the main navigation, going to its module and opening its menu first when that is needed. The pointer is then
+ * moved off the bar and every menu is left closed: a pointer resting on a trigger opens its menu after a delay, and a panel opening
+ * over the page would land in the middle of whatever the journey checks next, such as an accessibility scan.
+ */
 export async function clickNavigationLink(page: Page, name: string): Promise<void> {
   await (await revealNavigationLink(page, name)).click();
+  const height = page.viewportSize()?.height ?? 720;
+  await page.mouse.move(0, height - 1);
+  await expect(mainNavigation(page).getByRole("button", { expanded: true })).toHaveCount(0);
 }
