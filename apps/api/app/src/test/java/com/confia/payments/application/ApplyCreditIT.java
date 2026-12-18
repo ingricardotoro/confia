@@ -476,6 +476,37 @@ class ApplyCreditIT extends PaymentsFixture {
     }
 
     @Test
+    void theDatabaseChecksTheSumAgainForALineAddedAfterTheCheckWasRunEarly() throws SQLException {
+        Pay pay = seedPayments(1, "800.00", "10");
+        List<UUID> payments = List.of(cashPayment(pay, "3000.00").id(), cashPayment(pay, "100.00").id());
+        accrue(pay.env(), "mar", MARCH);
+        List<UUID> charges = chargeIds(pay);
+        UUID march = charges.get(charges.size() - 1);
+        UUID application = UUID.randomUUID();
+
+        assertThatThrownBy(() -> {
+            try (Connection c = StaffRoleFixtures.ownerTransaction(pay.institution())) {
+                exec(c, "select set_config('app.actor_id', ?, true)", pay.cashier().accountId().toString());
+                exec(c, "insert into payments_credit_application (institution_id, id, student_id, currency, amount, applied_by, "
+                        + "request_key, request_hash) values (?, ?, ?, 'HNL', 100, ?, 'raw-4', ?)", pay.institution(),
+                        application, pay.student(0), pay.cashier().accountId(), "c".repeat(64));
+                for (int position = 1; position <= 2; position++) {
+                    UUID allocation = UUID.randomUUID();
+                    exec(c, "insert into payments_payment_allocation (institution_id, id, payment_id, charge_id, amount, currency) "
+                            + "values (?, ?, ?, ?, ?, 'HNL')", pay.institution(), allocation, payments.get(position - 1), march,
+                            new java.math.BigDecimal(position == 1 ? "100" : "50"));
+                    exec(c, "insert into payments_credit_application_line (institution_id, application_id, allocation_id, "
+                            + "position) values (?, ?, ?, ?)", pay.institution(), application, allocation, position);
+                    if (position == 1) exec(c, "set constraints payments_credit_application_is_whole_trg immediate");
+                }
+                c.commit();
+            }
+        }).as("a line added after the check ran early is checked again at commit").isInstanceOf(SQLException.class)
+                .hasMessageContaining("a credit application is the sum of the allocations linked to it");
+        assertThat(applications(pay)).isZero();
+    }
+
+    @Test
     void theDatabaseRefusesALineAddedToAnApplicationOfAnEarlierTransaction() throws SQLException {
         Pay pay = seedPayments(1, "800.00", "10");
         PaymentDetail payment = cashPayment(pay, "3000.00");
