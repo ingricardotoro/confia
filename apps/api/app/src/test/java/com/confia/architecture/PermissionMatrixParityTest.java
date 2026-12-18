@@ -209,6 +209,8 @@ class PermissionMatrixParityTest {
         for (String letter : cell.split(" ")) {
             if (letter.equals("S")) {
                 permissions.add(module + ":request-void");
+            } else if (letter.equals("G")) {
+                permissions.add(module + ":configure");
             } else {
                 String verb = VERB_OF_LETTER.get(letter.charAt(0));
                 assertThat(verb).as("the letter \"%s\" of the cell \"%s\" of module %s", letter, cell, module)

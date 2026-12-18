@@ -7,13 +7,15 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * The closed catalog of permissions: 90 entries named {@code module:verb} (docs/03-seguridad.md
+ * The closed catalog of permissions: 91 entries named {@code module:verb} (docs/03-seguridad.md
  * section 5.1; rbac-permission-matrix-and-audit-integration design.md, decision D2).
  *
  * <p>Eighty-nine entries pair one of the eighteen modules with one of the six verbs ({@code create},
  * {@code read}, {@code update}, {@code void}, {@code approve} and {@code export}); the ninetieth,
  * {@link #INVOICING_REQUEST_VOID}, is the cashier's request to void an invoice, which is not the
- * authority to void it ({@link #INVOICING_VOID}). The catalog holds exactly the permissions that some
+ * authority to void it ({@link #INVOICING_VOID}), and the ninety-first, {@link #INVOICING_CONFIGURE},
+ * registers the fiscal configuration of invoicing (the CAI ranges), which docs/03 section 5.3 says
+ * Accounting initiates. The catalog holds exactly the permissions that some
  * role grants, so a combination no role has (such as {@code ledger:update}) is not an entry at all.
  *
  * <p>It lives in {@code kernel} and not in the module that owns the roles because both the {@code
@@ -58,7 +60,7 @@ public enum Permission {
 
     INVOICING_CREATE("invoicing:create"), INVOICING_READ("invoicing:read"), INVOICING_VOID("invoicing:void"),
     INVOICING_APPROVE("invoicing:approve"), INVOICING_EXPORT("invoicing:export"),
-    INVOICING_REQUEST_VOID("invoicing:request-void"),
+    INVOICING_REQUEST_VOID("invoicing:request-void"), INVOICING_CONFIGURE("invoicing:configure"),
 
     COLLECTIONS_CREATE("collections:create"), COLLECTIONS_READ("collections:read"),
     COLLECTIONS_UPDATE("collections:update"), COLLECTIONS_VOID("collections:void"),

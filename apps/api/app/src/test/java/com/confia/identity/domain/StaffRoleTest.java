@@ -106,15 +106,15 @@ class StaffRoleTest {
 
     @Test
     void everyRoleGrantsTheCountOfPermissionsOfItsColumn() {
-        assertThat(sizes()).containsExactly(89, 63, 18, 31, 35, 23);
+        assertThat(sizes()).containsExactly(90, 63, 18, 32, 35, 23);
     }
 
     @Test
-    void theSuperAdminHasTheEightyNineModuleAndVerbPermissionsAndNotTheRequest() {
+    void theSuperAdminHasEveryPermissionButTheRequestToVoid() {
         Set<Permission> expected = EnumSet.allOf(Permission.class);
         expected.remove(Permission.INVOICING_REQUEST_VOID);
 
-        assertThat(StaffRole.SUPER_ADMIN.permissions()).hasSize(89).isEqualTo(expected);
+        assertThat(StaffRole.SUPER_ADMIN.permissions()).hasSize(90).isEqualTo(expected);
     }
 
     @Test
@@ -126,6 +126,16 @@ class StaffRoleTest {
         assertThat(rolesGranting(Permission.INVOICING_VOID))
                 .containsExactlyInAnyOrder(StaffRole.SUPER_ADMIN, StaffRole.ACCOUNTING);
         assertThat(rolesGranting(Permission.INVOICING_REQUEST_VOID)).containsExactly(StaffRole.CASHIER);
+    }
+
+    @Test
+    void onlyAccountingAndTheSuperAdminConfigureTheFiscalSide() {
+        assertThat(rolesGranting(Permission.INVOICING_CONFIGURE))
+                .containsExactlyInAnyOrder(StaffRole.SUPER_ADMIN, StaffRole.ACCOUNTING);
+        assertThat(StaffRole.CASHIER.permissions()).doesNotContain(Permission.INVOICING_CONFIGURE);
+        assertThat(StaffRole.ADMINISTRATOR.permissions()).doesNotContain(Permission.INVOICING_CONFIGURE);
+        assertThat(StaffRole.AUDITOR.permissions()).doesNotContain(Permission.INVOICING_CONFIGURE);
+        assertThat(StaffRole.ACADEMIC_COORDINATOR.permissions()).doesNotContain(Permission.INVOICING_CONFIGURE);
     }
 
     @Test
@@ -205,7 +215,7 @@ class StaffRoleTest {
     void theAccountingRoleVoidsInvoicesAndManagesReconciliation() {
         assertThat(permissionsOf(StaffRole.ACCOUNTING, "invoicing")).containsExactlyInAnyOrder(
                 Permission.INVOICING_CREATE, Permission.INVOICING_READ, Permission.INVOICING_VOID,
-                Permission.INVOICING_APPROVE, Permission.INVOICING_EXPORT);
+                Permission.INVOICING_APPROVE, Permission.INVOICING_EXPORT, Permission.INVOICING_CONFIGURE);
         assertThat(permissionsOf(StaffRole.ACCOUNTING, "reconciliation")).hasSize(5);
         assertThat(permissionsOf(StaffRole.ACCOUNTING, "documents")).isEmpty();
     }
