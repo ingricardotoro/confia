@@ -102,6 +102,11 @@ function LinkSlot({ render, ...props }: NavigationMenuLinkProps & { render: (pro
 
 const isTouch = (event: PointerEvent): boolean => event.pointerType === "touch";
 
+/** The links of a panel, in document order, read from the DOM by the id of the panel. */
+function linksIn(panelElementId: string): HTMLElement[] {
+  return Array.from(document.getElementById(panelElementId)?.querySelectorAll<HTMLElement>("a[href]") ?? []);
+}
+
 /**
  * Horizontal navigation whose groups open a panel of links (WAI-ARIA disclosure navigation, not an
  * application menu: no menu or menuitem roles). Triggers never navigate, so a tap has one meaning.
@@ -132,8 +137,7 @@ export function NavigationMenu({
 
   const triggerId = (id: string) => `${baseId}-trigger-${id}`;
   const panelId = (id: string) => `${baseId}-panel-${id}`;
-  const panelLinks = (id: string): HTMLElement[] =>
-    Array.from(document.getElementById(panelId(id))?.querySelectorAll<HTMLElement>("a[href]") ?? []);
+  const panelLinks = (id: string): HTMLElement[] => linksIn(panelId(id));
 
   const clearTimers = useCallback(() => {
     window.clearTimeout(openTimer.current);
@@ -183,10 +187,8 @@ export function NavigationMenu({
   useEffect(() => {
     if (openId === null || !focusFirstOnOpen.current) return;
     focusFirstOnOpen.current = false;
-    panelLinks(openId)[0]?.focus();
-    // panelLinks only reads the DOM through ids derived from baseId and openId.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openId]);
+    linksIn(`${baseId}-panel-${openId}`)[0]?.focus();
+  }, [openId, baseId]);
 
   function handlePointerEnter(event: PointerEvent, id: string) {
     if (isTouch(event)) return;
