@@ -18,6 +18,7 @@ import {
   FormErrorSummary,
   FormField,
   IconButton,
+  IconTile,
   Input,
   KeyFigure,
   Label,
@@ -81,6 +82,7 @@ const FIXTURES: Record<string, ReactElement> = {
   FormError: <FormError>Ingrese un monto</FormError>,
   FormErrorSummary: <FormErrorSummary errors={[{ controlId: "amount", message: "Ingrese un monto" }]} />,
   FormField: <FormField label="Monto">{(control) => <Input {...control} />}</FormField>,
+  IconTile: <IconTile label="Cargos" href="/charges" icon={<span>i</span>} />,
   IconButton: (
     <IconButton label="Agregar">
       <Plus />

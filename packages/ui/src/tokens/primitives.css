@@ -17,16 +17,17 @@
   --palette-neutral-900: #0F172A;
   --palette-neutral-950: #020617;
 
-  /* Institutional primary: sapphire navy (docs/ui-ux/07 section 3.1) */
-  --palette-primary-50: #EEF3FB;
-  --palette-primary-100: #DCE6F6;
-  --palette-primary-200: #B9CCEC;
-  --palette-primary-300: #9DB5E6;
-  --palette-primary-400: #7096DE;
-  --palette-primary-500: #3D6BC9;
-  --palette-primary-600: #1D4FB0;
-  --palette-primary-700: #183F8E;
-  --palette-primary-800: #13306C;
-  --palette-primary-900: #0F2552;
-  --palette-primary-950: #0B1834;
+  /* Institutional primary: indigo violet #574D8F, owner choice C of 2026-12-15 (design note
+     docs/cortes/admin-web-app-launcher.md section 8.3). It replaced the sapphire navy. */
+  --palette-primary-50: #F5F4F8;
+  --palette-primary-100: #EBEAF2;
+  --palette-primary-200: #D3D1E2;
+  --palette-primary-300: #AEAAC9;
+  --palette-primary-400: #8D86B3;
+  --palette-primary-500: #6F669F;
+  --palette-primary-600: #574D8F;
+  --palette-primary-700: #494178;
+  --palette-primary-800: #3B3461;
+  --palette-primary-900: #2D284A;
+  --palette-primary-950: #1E1A31;
 }

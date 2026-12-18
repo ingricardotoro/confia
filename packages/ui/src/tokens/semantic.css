@@ -98,6 +98,19 @@
   --color-sidebar-focus: var(--palette-primary-300);
   --color-sidebar-border: #1B2A47;
 
+  /* Module bar and launcher, admin panel only (design note docs/cortes/admin-web-app-launcher.md
+     section 8.4). Solid values so the contrast tests can compute them. */
+  --color-module-bar-bg: var(--palette-primary-600);
+  --color-module-bar-fg: #EEEDF4;
+  --color-module-bar-hover-bg: #504784;
+  --color-module-bar-active-bg: #504784;
+  --color-module-bar-active-fg: #FFFFFF;
+  --color-module-bar-indicator: #FFFFFF;
+  --color-module-bar-focus: #FFFFFF;
+  --color-module-bar-border: var(--palette-primary-700);
+  --color-launcher-icon-bg: var(--palette-primary-600);
+  --color-launcher-icon-fg: #FFFFFF;
+
   /* Primary */
   --color-primary: var(--palette-primary-600);
   --color-primary-hover: var(--palette-primary-700);
@@ -121,7 +134,7 @@
   --color-chart-1: var(--palette-primary-600);
   --color-chart-2: #0F766E;
   --color-chart-3: #B45309;
-  --color-chart-4: #6D28D9;
+  --color-chart-4: #1D4FB0;
   --color-chart-5: #0369A1;
   --color-chart-6: var(--palette-neutral-600);
 
@@ -211,10 +224,13 @@
 
   /* Palette anchors for the dark theme. themes.css may not name a primitive, so the dark values
      that follow the brand are reached through these aliases and change with it. */
-  --dark-text-link: var(--palette-primary-400);
+  --dark-text-link: var(--palette-primary-300);
   --dark-border-interactive: var(--palette-neutral-400);
   --dark-border-focus: var(--palette-primary-400);
-  --dark-primary-soft-bg: var(--palette-primary-900);
+  --dark-primary-soft-bg: #26223A;
   --dark-primary-soft-fg: var(--palette-primary-300);
   --dark-chart-1: var(--palette-primary-400);
+  --dark-chart-4: #7096DE;
+  --dark-module-bar-indicator: var(--palette-primary-300);
+  --dark-module-bar-focus: var(--palette-primary-300);
 }

@@ -16,6 +16,7 @@ export { Breadcrumb, type BreadcrumbItem, type BreadcrumbProps } from "./molecul
 export { PageHeader, type PageHeaderProps } from "./molecules/page-header";
 export { Card, type CardProps } from "./molecules/card";
 export { KeyFigure, type KeyFigureProps } from "./molecules/key-figure";
+export { IconTile, type IconTileLinkProps, type IconTileProps } from "./molecules/icon-tile";
 export { Pagination, type PaginationProps } from "./molecules/pagination";
 export { Dialog, type DialogProps } from "./molecules/dialog";
 export { DestructiveConfirmDialog, type DestructiveConfirmDialogProps } from "./molecules/destructive-confirm-dialog";
