@@ -544,8 +544,9 @@ class CreditRefundIT extends PaymentsFixture {
                 UUID.randomUUID(), "CASH", "10.00", WHY)).as("a guardian that does not exist")
                 .isInstanceOf(NotAGuardianOfStudentException.class);
         CreditRefundView requested = ask(pay, "rq-1", "CASH", "10.00");
-        ownerExec(pay, "update guardians_guardian_student set valid_to = current_date where institution_id = ? and guardian_id = ?",
-                pay.institution(), guardian);
+        // Today's date in Honduras, the day the database checks against, whatever the time zone of the session.
+        ownerExec(pay, "update guardians_guardian_student set valid_to = (now() at time zone 'America/Tegucigalpa')::date "
+                + "where institution_id = ? and guardian_id = ?", pay.institution(), guardian);
 
         assertThatThrownBy(() -> approve(pay.administrator(), "ap-1", requested.id()))
                 .isInstanceOf(NotAGuardianOfStudentException.class);

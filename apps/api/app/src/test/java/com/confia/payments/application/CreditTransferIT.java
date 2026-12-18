@@ -90,9 +90,12 @@ class CreditTransferIT extends PaymentsFixture {
                 pay.administrator().accountId());
     }
 
+    // The link closes on today's date in Honduras, the day the database checks against: current_date follows the session
+    // time zone, which is a day ahead of Honduras from 6 p.m. to midnight there when the session runs in UTC.
     private void endLinks(Pay pay, UUID student) throws SQLException {
         try (Connection c = StaffRoleFixtures.ownerTransaction(pay.institution())) {
-            exec(c, "update guardians_guardian_student set valid_to = current_date where institution_id = ? "
+            exec(c, "update guardians_guardian_student set valid_to = (now() at time zone 'America/Tegucigalpa')::date "
+                    + "where institution_id = ? "
                     + "and student_id = ?", pay.institution(), student);
             c.commit();
         }
