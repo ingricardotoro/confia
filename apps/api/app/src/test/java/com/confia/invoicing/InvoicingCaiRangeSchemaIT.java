@@ -58,7 +58,10 @@ class InvoicingCaiRangeSchemaIT extends CommittingPostgresIntegrationTest {
         }
     }
 
-    /** A pending range (or an active one when {@code status} says so) with the given combination and numbers. */
+    /**
+     * A range with the given combination and numbers. Every range is born pending (the insert guard says so); an active one
+     * is then activated by the approver, the way the application does it.
+     */
     private static UUID range(Connection c, UUID institution, String establishment, String point, String type, long from,
             long to, String status) throws SQLException {
         UUID id = UUID.randomUUID();
@@ -66,11 +69,15 @@ class InvoicingCaiRangeSchemaIT extends CommittingPostgresIntegrationTest {
         update(c, """
                 insert into invoicing_cai_range (institution_id, id, cai, document_type, establishment_code,
                     emission_point_code, range_from, range_to, current_number, authorized_on, issuance_deadline, status,
-                    registered_by, activated_by, activated_at)
-                values (?, ?, 'ABC-123', ?, ?, ?, ?, ?, ? - 1, date '2026-11-30', date '2027-11-30', ?, ?,
-                        cast(? as uuid), case when ? then clock_timestamp() end)
-                """, institution, id, type, establishment, point, from, to, from, status, REGISTRANT,
-                active ? APPROVER.toString() : null, active);
+                    registered_by)
+                values (?, ?, 'ABC-123', ?, ?, ?, ?, ?, ? - 1, date '2026-11-30', date '2027-11-30', ?, ?)
+                """, institution, id, type, establishment, point, from, to, from, active ? "pending" : status, REGISTRANT);
+        if (active) {
+            update(c, """
+                    update invoicing_cai_range set status = 'active', activated_by = ?, activated_at = clock_timestamp()
+                     where institution_id = ? and id = ?
+                    """, APPROVER, institution, id);
+        }
         return id;
     }
 
@@ -132,7 +139,8 @@ class InvoicingCaiRangeSchemaIT extends CommittingPostgresIntegrationTest {
                     () -> range(owner, institution, "001", "001", "ticket", 1, 2, "pending"));
             assertRefused(owner, "23514", "invoicing_cai_range_codes_chk",
                     () -> range(owner, institution, "0 1", "001", "invoice", 1, 2, "pending"));
-            assertRefused(owner, "23514", "invoicing_cai_range_status_chk",
+            // An unknown status never reaches the CHECK on an insert: the guard refuses every status but pending first.
+            assertRefused(owner, "23514", "born pending",
                     () -> range(owner, institution, "001", "001", "invoice", 1, 2, "approved"));
             owner.rollback();
         }
@@ -286,6 +294,52 @@ class InvoicingCaiRangeSchemaIT extends CommittingPostgresIntegrationTest {
         }
     }
 
+    @Test
+    void aRangeIsBornPendingUnusedAndAtVersionZeroEvenForTheSchemaOwner() throws SQLException {
+        UUID institution = UUID.randomUUID();
+        String insert = """
+                insert into invoicing_cai_range (institution_id, id, cai, document_type, establishment_code,
+                    emission_point_code, range_from, range_to, current_number, authorized_on, issuance_deadline, status,
+                    registered_by, activated_by, activated_at, version)
+                values (?, gen_random_uuid(), 'ABC', 'invoice', '001', '001', 10, 20, ?, date '2026-11-30',
+                    date '2027-11-30', ?, ?, cast(? as uuid), case when ? then clock_timestamp() end, ?)
+                """;
+        try (Connection owner = StaffRoleFixtures.ownerTransaction(institution)) {
+            assertRefused(owner, "23514", "born pending",
+                    () -> update(owner, insert, institution, 9L, "active", REGISTRANT, APPROVER.toString(), true, 0L));
+            assertRefused(owner, "23514", "born pending",
+                    () -> update(owner, insert, institution, 20L, "exhausted", REGISTRANT, APPROVER.toString(), true, 0L));
+            assertRefused(owner, "23514", "born unused",
+                    () -> update(owner, insert, institution, 15L, "pending", REGISTRANT, null, false, 0L));
+            assertRefused(owner, "23514", "born at version zero",
+                    () -> update(owner, insert, institution, 9L, "pending", REGISTRANT, null, false, 7L));
+            update(owner, insert, institution, 9L, "pending", REGISTRANT, null, false, 0L);
+            assertThat(count(owner, "select count(*) from invoicing_cai_range")).isEqualTo(1);
+            owner.rollback();
+        }
+    }
+
+    @Test
+    void theVersionAndTheLastChangeOfARangeNeverGoBack() throws SQLException {
+        UUID institution = UUID.randomUUID();
+        try (Connection owner = StaffRoleFixtures.ownerTransaction(institution)) {
+            UUID id = range(owner, institution, 1, 100);
+            update(owner, """
+                    update invoicing_cai_range set version = 2, updated_at = updated_at + interval '1 minute' where id = ?
+                    """, id);
+
+            assertRefused(owner, "23001", "never go back",
+                    () -> update(owner, "update invoicing_cai_range set version = 1 where id = ?", id));
+            assertRefused(owner, "23001", "never go back", () -> update(owner,
+                    "update invoicing_cai_range set updated_at = updated_at - interval '1 second' where id = ?", id));
+            update(owner, "update invoicing_cai_range set version = 2 where id = ?", id);
+            update(owner, """
+                    update invoicing_cai_range set version = 3, updated_at = updated_at + interval '1 second' where id = ?
+                    """, id);
+            owner.rollback();
+        }
+    }
+
     // --- Privileges and row-level security ---
 
     @Test
@@ -314,11 +368,22 @@ class InvoicingCaiRangeSchemaIT extends CommittingPostgresIntegrationTest {
             assertThat(delete.getSQLState()).as("DELETE").isEqualTo("42501");
             assertThat(truncate.getSQLState()).as("TRUNCATE").isEqualTo("42501");
 
+            SQLException bornActive = rejected(admin, () -> update(admin, """
+                    insert into invoicing_cai_range (institution_id, id, cai, document_type, establishment_code,
+                        emission_point_code, range_from, range_to, current_number, authorized_on, issuance_deadline,
+                        status, registered_by, activated_by, activated_at)
+                    values (?, gen_random_uuid(), 'ABC', 'invoice', '001', '001', 300, 400, 299, date '2026-11-30',
+                        date '2027-11-30', 'active', ?, ?, clock_timestamp())
+                    """, institution, REGISTRANT, APPROVER));
+            assertThat(bornActive.getSQLState()).as("INSERT of an active range").isEqualTo("23514");
             range(admin, institution, 101, 200);
             update(admin, """
                     update invoicing_cai_range set status = 'active', activated_by = ?, activated_at = clock_timestamp(),
                         version = 1, updated_at = clock_timestamp() where id = ?
                     """, APPROVER, id);
+            SQLException versionBack = rejected(admin,
+                    () -> update(admin, "update invoicing_cai_range set version = 0 where id = ?", id));
+            assertThat(versionBack.getSQLState()).as("version back").isEqualTo("23001");
             assertThat(count(admin, "select count(*) from invoicing_cai_range where status = 'active'")).isEqualTo(1);
             admin.rollback();
         }

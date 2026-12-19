@@ -9,9 +9,11 @@
 --
 -- What the SAR authorized is immutable (INV-26 and INV-27 rest on it): a trigger refuses to change the CAI, the document
 -- type, the codes, the bounds, the dates, the person who registered the range and the institution, and refuses every
--- DELETE, even to the owner of the schema. The one thing a row accepts is its life cycle: pending -> active | suspended,
--- active -> suspended | exhausted | expired, and a current_number that never goes back. The application role holds UPDATE
--- on the life-cycle columns only, and not even on current_number: the issuance cut grants it.
+-- DELETE, even to the owner of the schema. A row is born pending, unused (current_number = range_from - 1) and at version
+-- zero, so not even an INSERT skips the dual control. The one thing a row accepts afterwards is its life cycle: pending ->
+-- active | suspended, active -> suspended | exhausted | expired, and a current_number, a version and an updated_at that
+-- never go back. The application role holds UPDATE on the life-cycle columns only, and not even on current_number: the
+-- issuance cut grants it.
 --
 -- Dual control (docs/03-seguridad.md, section 5.3): the person who activates a range is never the one who registered it,
 -- and the database says so with a CHECK, not only the application.
@@ -95,6 +97,19 @@ BEGIN
     IF TG_OP IN ('DELETE', 'TRUNCATE') THEN
         RAISE EXCEPTION 'a CAI range is never deleted' USING ERRCODE = 'restrict_violation';
     END IF;
+    IF TG_OP = 'INSERT' THEN
+        -- Activation is a separate step by another person; an INSERT never lands a range past it.
+        IF NEW.status <> 'pending' THEN
+            RAISE EXCEPTION 'a CAI range is born pending' USING ERRCODE = 'check_violation';
+        END IF;
+        IF NEW.current_number <> NEW.range_from - 1 THEN
+            RAISE EXCEPTION 'a CAI range is born unused' USING ERRCODE = 'check_violation';
+        END IF;
+        IF NEW.version <> 0 THEN
+            RAISE EXCEPTION 'a CAI range is born at version zero' USING ERRCODE = 'check_violation';
+        END IF;
+        RETURN NEW;
+    END IF;
     IF (NEW.institution_id, NEW.id, NEW.cai, NEW.document_type, NEW.establishment_code, NEW.emission_point_code,
         NEW.range_from, NEW.range_to, NEW.authorized_on, NEW.issuance_deadline, NEW.registered_by, NEW.created_at)
             IS DISTINCT FROM
@@ -104,6 +119,9 @@ BEGIN
     END IF;
     IF NEW.current_number < OLD.current_number THEN
         RAISE EXCEPTION 'the current number of a CAI range never goes back' USING ERRCODE = 'restrict_violation';
+    END IF;
+    IF NEW.version < OLD.version OR NEW.updated_at < OLD.updated_at THEN
+        RAISE EXCEPTION 'the version and the last change of a CAI range never go back' USING ERRCODE = 'restrict_violation';
     END IF;
     IF NEW.status <> OLD.status AND NOT (
             (OLD.status = 'pending' AND NEW.status IN ('active', 'suspended'))
@@ -117,7 +135,7 @@ $$;
 REVOKE ALL ON FUNCTION invoicing_cai_range_guard() FROM PUBLIC;
 
 CREATE TRIGGER invoicing_cai_range_guard_trg
-    BEFORE UPDATE OR DELETE ON invoicing_cai_range
+    BEFORE INSERT OR UPDATE OR DELETE ON invoicing_cai_range
     FOR EACH ROW EXECUTE FUNCTION invoicing_cai_range_guard();
 
 -- TRUNCATE skips the row triggers, so a statement trigger refuses it as well, also to the schema owner.

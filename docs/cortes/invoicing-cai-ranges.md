@@ -90,10 +90,14 @@ Entrada «Rangos CAI» en el módulo Configuración:
   `btree_gist` ya estaba instalada).
 - Inmutabilidad: un disparador rechaza todo `DELETE` y todo `TRUNCATE`, y cualquier cambio del CAI, el tipo, los códigos, los límites, las
   fechas, quién registró, la institución y la creación, también al dueño del esquema (`REVOKE ALL ... FROM PUBLIC` sobre la
-  función). Solo admite el ciclo de vida: `pending → active | suspended`, `active → suspended | exhausted | expired`, y un
-  `current_number` que nunca retrocede. El rol de la aplicación tiene `SELECT, INSERT` y `UPDATE (status, activated_by,
+  función). Una fila nace `pending`, sin consumo (`current_number = range_from - 1`) y en la versión cero, así que ni un
+  `INSERT` directo se salta el control dual. Después solo admite el ciclo de vida: `pending → active | suspended`,
+  `active → suspended | exhausted | expired`, y un `current_number`, una `version` y un `updated_at` que nunca retroceden.
+  El rol de la aplicación tiene `SELECT, INSERT` y `UPDATE (status, activated_by,
   activated_at, suspended_by, suspended_at, suspension_reason, version, updated_at)`: **no** puede escribir `current_number`
   (lo concede el corte de emisión). `confia_readonly` solo lee; `confia_portal_app` no tiene permiso alguno.
+- Cuerpo del registro: `rangeFrom` y `rangeTo` solo se aceptan como enteros JSON; una fracción (`1.9`, `1.0`), un
+  exponente, un texto (`"21"`) o un booleano responden `400 validation-failed` en lugar de convertirse en silencio.
 - Dominio (`invoicing.domain`, sin framework): `CaiRange` (registrar, activar, suspender, estado mostrado y consumo),
   `FiscalDocumentType`, `CaiRangeStatus`, `AlertLevel`, `AlertThresholds` (valor que se inyecta; los 70/85/95 y 60/30/15
   provisionales viven solo en `AlertThresholds.provisional()`), `Consumption` y `FiscalCalendar` (el día de
