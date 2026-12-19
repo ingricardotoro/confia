@@ -51,7 +51,9 @@ public final class PermissionedEndpoints {
      * and the detail {@code payments:read}, the confirmation and the rejection of a transfer {@code payments:approve}, and the map of
      * the cash and bank accounts {@code ledger:read} to read and {@code ledger:create} to set, and the five routes of the manual charges
      * of F3 cut 4a: the request needs {@code charges:create}, the list and the detail {@code charges:read}, and the approval and the
-     * rejection {@code charges:approve}.
+     * rejection {@code charges:approve}, and the five routes of the CAI ranges of {@code invoicing}: the list and the
+     * detail need {@code invoicing:read}, the registration {@code invoicing:configure} and the activation and the
+     * suspension {@code invoicing:approve}.
      * A route of a later
      * change is added here, in the same commit as its controller.
      */
@@ -314,6 +316,18 @@ public final class PermissionedEndpoints {
                 Permission.STUDENTS_READ));
         endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/imports/reconciliations",
                 Permission.STUDENTS_READ));
+        // The CAI ranges of invoicing (docs/cortes/invoicing-cai-ranges.md): the registration is configuration work, the
+        // activation and the suspension are the approval of a second person (docs/03-seguridad.md, section 5.3).
+        endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/invoicing/cai-ranges",
+                Permission.INVOICING_READ));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/invoicing/cai-ranges",
+                Permission.INVOICING_CONFIGURE));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/invoicing/cai-ranges/{id}",
+                Permission.INVOICING_READ));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/invoicing/cai-ranges/{id}/activation",
+                Permission.INVOICING_APPROVE));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/invoicing/cai-ranges/{id}/suspension",
+                Permission.INVOICING_APPROVE));
         return new PermissionedEndpoints(endpoints);
     }
 

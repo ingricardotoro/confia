@@ -182,7 +182,13 @@ record ProcessBeanPolicy(String process, String entryPackage, Set<String> allowe
                     // (docs/cortes/ledger-chart-of-accounts.md) its controller and the named-interface package of the
                     // configuration that registers it. Administrative only, each exact.
                     "com.confia.ledger.infrastructure", "com.confia.ledger.infrastructure.wiring",
-                    "com.confia.ledger.application", "com.confia.ledger.web", "com.confia.ledger.web.wiring"),
+                    "com.confia.ledger.application", "com.confia.ledger.web", "com.confia.ledger.web.wiring",
+                    // The invoicing module (docs/cortes/invoicing-cai-ranges.md): the jOOQ adapter of the CAI ranges, the
+                    // named-interface package of its configuration, its use case, its controller and the named-interface
+                    // package of the configuration that registers it. Administrative only, each exact.
+                    "com.confia.invoicing.infrastructure", "com.confia.invoicing.infrastructure.wiring",
+                    "com.confia.invoicing.application", "com.confia.invoicing.web",
+                    "com.confia.invoicing.web.wiring"),
             Map.of("com.confia.bootstrap.portal", OTHER_ENTRY_POINT,
                     "com.confia.bootstrap.worker", OTHER_ENTRY_POINT,
                     SCHEDULER_PACKAGE, SCHEDULER_REASON));
@@ -303,6 +309,7 @@ record ProcessBeanPolicy(String process, String entryPackage, Set<String> allowe
                     "com.confia.payments.web", ADMIN_MODULE,
                     "com.confia.scholarships.web", ADMIN_MODULE,
                     "com.confia.ledger.web", ADMIN_MODULE,
+                    "com.confia.invoicing", ADMIN_MODULE,
                     "com.confia.shared.observability.health",
                     "the worker serves no route; its health is a heartbeat file (WE100)"));
 

@@ -18,6 +18,8 @@ import com.confia.identity.infrastructure.wiring.IdentityConfiguration;
 import com.confia.identity.web.wiring.IdentityWebConfiguration;
 import com.confia.imports.infrastructure.wiring.ImportsConfiguration;
 import com.confia.imports.web.wiring.ImportsWebConfiguration;
+import com.confia.invoicing.infrastructure.wiring.InvoicingConfiguration;
+import com.confia.invoicing.web.wiring.InvoicingWebConfiguration;
 import com.confia.organization.infrastructure.wiring.AcademicStructureConfiguration;
 import com.confia.organization.infrastructure.wiring.OrganizationConfiguration;
 import com.confia.organization.web.wiring.OrganizationWebConfiguration;
@@ -109,7 +111,8 @@ import org.springframework.context.annotation.Import;
         CatalogConfiguration.class, CatalogWebConfiguration.class, ChargesConfiguration.class,
         ChargesWebConfiguration.class, CashboxConfiguration.class, CashboxWebConfiguration.class, PaymentsConfiguration.class,
         PaymentsWebConfiguration.class, ScholarshipsConfiguration.class, ScholarshipsWebConfiguration.class,
-        LedgerConfiguration.class, LedgerWebConfiguration.class,
+        LedgerConfiguration.class, LedgerWebConfiguration.class, InvoicingConfiguration.class,
+        InvoicingWebConfiguration.class,
         WebEdgeConfiguration.class, AdminSecurityConfiguration.class,
         ObservabilityMetricsConfiguration.class, RateLimiterConfiguration.class,
         ThrottlingConfiguration.class, RequiredDelayConfiguration.class, IdempotencyEdgeConfiguration.class,
