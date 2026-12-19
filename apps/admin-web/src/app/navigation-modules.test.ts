@@ -82,7 +82,7 @@ describe("the module map over permissions", () => {
       "charges-corrections[charges-manual,charges-adjustments]",
     ]);
     expect(barOf("community", can)).toEqual(["students", "enrollments", "guardians", "imports"]);
-    expect(barOf("settings", can)).toEqual(["organization", "catalog", "ledger"]);
+    expect(barOf("settings", can)).toEqual(["organization", "catalog", "ledger", "invoicing-cai-ranges"]);
   });
 
   it("shows the module of the scholarships with its simulator, which only needs charges:read", () => {
@@ -90,6 +90,16 @@ describe("the module map over permissions", () => {
 
     expect(visibleModules(MODULES, ENTRIES, can).map((module) => module.id)).toEqual(["charges", "scholarships"]);
     expect(barOf("scholarships", can)).toEqual(["scholarships-simulator"]);
+  });
+
+  it("lists Rangos CAI under the settings module to a session that holds invoicing:read, and to nobody else", () => {
+    const reader = canOnly("invoicing:read");
+
+    expect(visibleModules(MODULES, ENTRIES, reader).map((module) => module.id)).toEqual(["settings"]);
+    expect(barOf("settings", reader)).toEqual(["invoicing-cai-ranges"]);
+    // Registering or approving ranges does not show the entry without reading them: the entry follows the read permission.
+    expect(barOf("settings", canOnly("invoicing:configure", "invoicing:approve"))).toEqual([]);
+    expect(barOf("settings", canOnly("catalog:read"))).toEqual(["catalog"]);
   });
 
   it("shows no module to a session with no permission", () => {
@@ -103,6 +113,7 @@ describe("the module map over permissions", () => {
     expect(at("/cashbox/sessions/abc")).toBe("cash-payments");
     expect(at("/imports")).toBe("community");
     expect(at("/ledger/accounts")).toBe("settings");
+    expect(at("/invoicing/cai-ranges/abc")).toBe("settings");
     expect(at("/")).toBeUndefined();
     expect(at("/unknown")).toBeUndefined();
   });
