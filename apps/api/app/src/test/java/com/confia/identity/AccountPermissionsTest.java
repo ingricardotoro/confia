@@ -49,7 +49,7 @@ class AccountPermissionsTest {
     @Test
     void aStoredRoleResolvesToExactlyThePermissionsOfItsColumn() {
         assignments.stored = Optional.of("accounting");
-        assertThat(permissions.resolve(actor())).as("accounting").hasSize(31)
+        assertThat(permissions.resolve(actor())).as("accounting").hasSize(32)
                 .isEqualTo(StaffRole.ACCOUNTING.permissions())
                 .doesNotContain(Permission.PAYMENTS_CREATE, Permission.AUDIT_READ);
 
@@ -76,7 +76,7 @@ class AccountPermissionsTest {
         }
         assignments.stored = Optional.of("super_admin");
         assertThat(permissions.resolve(actor())).as("non-vacuous: the exact code does grant")
-                .hasSize(89);
+                .hasSize(90);
     }
 
     @Test
