@@ -290,6 +290,16 @@ class PermissionedEndpointsTest {
                 Permission.STUDENTS_READ));
         expected.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/imports/reconciliations",
                 Permission.STUDENTS_READ));
+        expected.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/invoicing/cai-ranges",
+                Permission.INVOICING_READ));
+        expected.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/invoicing/cai-ranges",
+                Permission.INVOICING_CONFIGURE));
+        expected.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/invoicing/cai-ranges/{id}",
+                Permission.INVOICING_READ));
+        expected.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/invoicing/cai-ranges/{id}/activation",
+                Permission.INVOICING_APPROVE));
+        expected.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/invoicing/cai-ranges/{id}/suspension",
+                Permission.INVOICING_APPROVE));
 
         assertThat(PermissionedEndpoints.forAdmin().endpoints()).containsExactlyElementsOf(expected);
     }
