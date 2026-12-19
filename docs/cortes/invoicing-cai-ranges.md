@@ -88,7 +88,7 @@ Entrada «Rangos CAI» en el módulo Configuración:
   (índice único parcial `invoicing_cai_range_one_active_uq`) y ningún solape de números entre rangos de la misma combinación
   y cualquier estado (`EXCLUDE USING gist` sobre `int8range(range_from, range_to, '[]')`, `invoicing_cai_range_overlap_excl`;
   `btree_gist` ya estaba instalada).
-- Inmutabilidad: un disparador rechaza todo `DELETE` y cualquier cambio del CAI, el tipo, los códigos, los límites, las
+- Inmutabilidad: un disparador rechaza todo `DELETE` y todo `TRUNCATE`, y cualquier cambio del CAI, el tipo, los códigos, los límites, las
   fechas, quién registró, la institución y la creación, también al dueño del esquema (`REVOKE ALL ... FROM PUBLIC` sobre la
   función). Solo admite el ciclo de vida: `pending → active | suspended`, `active → suspended | exhausted | expired`, y un
   `current_number` que nunca retrocede. El rol de la aplicación tiene `SELECT, INSERT` y `UPDATE (status, activated_by,
@@ -141,4 +141,4 @@ Entrada «Rangos CAI» en el módulo Configuración:
 - **Ordenación** de la lista: `issuanceDeadline` (por defecto, el vencimiento más próximo primero), `authorizedOn`,
   `createdAt`. Paginación con tamaño máximo 200 aplicado en el servidor.
 - **Cambios de contrato:** cinco rutas nuevas y los esquemas `RegisterCaiRangeRequest`, `SuspendCaiRangeRequest`,
-  `CaiRangeResponse` (con `ConsumptionResponse`) y `CaiRangePageResponse`.
+  `CaiRangeResponse` (con `CaiRangeConsumptionResponse`) y `CaiRangePageResponse`.

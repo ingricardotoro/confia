@@ -241,6 +241,9 @@ class InvoicingCaiRangeSchemaIT extends CommittingPostgresIntegrationTest {
             }
             SQLException delete = rejected(owner, () -> owner.createStatement().execute("delete from invoicing_cai_range"));
             assertThat(delete.getSQLState()).isEqualTo("23001");
+            SQLException truncate = rejected(owner,
+                    () -> owner.createStatement().execute("truncate invoicing_cai_range"));
+            assertThat(truncate.getSQLState()).as("TRUNCATE by the schema owner").isEqualTo("23001");
             assertThat(count(owner, "select count(*) from invoicing_cai_range")).isEqualTo(1);
 
             update(owner, "update invoicing_cai_range set current_number = 10 where id = ?", id);

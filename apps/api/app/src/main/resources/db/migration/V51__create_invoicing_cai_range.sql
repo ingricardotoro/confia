@@ -92,7 +92,7 @@ CREATE FUNCTION invoicing_cai_range_guard() RETURNS trigger
     LANGUAGE plpgsql
 AS $$
 BEGIN
-    IF TG_OP = 'DELETE' THEN
+    IF TG_OP IN ('DELETE', 'TRUNCATE') THEN
         RAISE EXCEPTION 'a CAI range is never deleted' USING ERRCODE = 'restrict_violation';
     END IF;
     IF (NEW.institution_id, NEW.id, NEW.cai, NEW.document_type, NEW.establishment_code, NEW.emission_point_code,
@@ -119,6 +119,11 @@ REVOKE ALL ON FUNCTION invoicing_cai_range_guard() FROM PUBLIC;
 CREATE TRIGGER invoicing_cai_range_guard_trg
     BEFORE UPDATE OR DELETE ON invoicing_cai_range
     FOR EACH ROW EXECUTE FUNCTION invoicing_cai_range_guard();
+
+-- TRUNCATE skips the row triggers, so a statement trigger refuses it as well, also to the schema owner.
+CREATE TRIGGER invoicing_cai_range_truncate_trg
+    BEFORE TRUNCATE ON invoicing_cai_range
+    FOR EACH STATEMENT EXECUTE FUNCTION invoicing_cai_range_guard();
 
 ALTER TABLE invoicing_cai_range ENABLE ROW LEVEL SECURITY;
 ALTER TABLE invoicing_cai_range FORCE  ROW LEVEL SECURITY;
