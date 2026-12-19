@@ -436,6 +436,17 @@ class CaiRangeEndpointsIT extends CommittingPostgresIntegrationTest {
                         + "\"rangeFrom\":1,\"rangeTo\":9,\"authorizedOn\":\"" + from + "\",\"issuanceDeadline\":\"" + to + "\"}",
                 head + "\"rangeFrom\":\"uno\",\"rangeTo\":9,\"authorizedOn\":\"" + from + "\",\"issuanceDeadline\":\"" + to
                         + "\"}",
+                // A whole number travels as a JSON integer: no fraction, no text and no boolean is coerced into one.
+                head + "\"rangeFrom\":1.9,\"rangeTo\":9,\"authorizedOn\":\"" + from + "\",\"issuanceDeadline\":\"" + to
+                        + "\"}",
+                head + "\"rangeFrom\":1.0,\"rangeTo\":9,\"authorizedOn\":\"" + from + "\",\"issuanceDeadline\":\"" + to
+                        + "\"}",
+                head + "\"rangeFrom\":1,\"rangeTo\":\"21\",\"authorizedOn\":\"" + from + "\",\"issuanceDeadline\":\""
+                        + to + "\"}",
+                head + "\"rangeFrom\":true,\"rangeTo\":9,\"authorizedOn\":\"" + from + "\",\"issuanceDeadline\":\"" + to
+                        + "\"}",
+                head + "\"rangeFrom\":1,\"rangeTo\":1e3,\"authorizedOn\":\"" + from + "\",\"issuanceDeadline\":\"" + to
+                        + "\"}",
                 head + "\"rangeFrom\":1,\"rangeTo\":9,\"authorizedOn\":\"" + from + "\",\"issuanceDeadline\":\"" + to
                         + "\",\"status\":\"active\"}",
                 "{}", "[]", "no es json");

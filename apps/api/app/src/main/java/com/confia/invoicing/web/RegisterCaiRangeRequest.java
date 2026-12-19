@@ -34,10 +34,12 @@ public record RegisterCaiRangeRequest(
         @JsonDeserialize(using = StrictTextDeserializer.class) String emissionPointCode,
         @Schema(requiredMode = RequiredMode.REQUIRED, minimum = "1", maximum = "9007199254740991",
                 description = "First authorized number")
-        @NotNull @Min(1) @Max(9_007_199_254_740_991L) Long rangeFrom,
+        @NotNull @Min(1) @Max(9_007_199_254_740_991L)
+        @JsonDeserialize(using = StrictWholeNumberDeserializer.class) Long rangeFrom,
         @Schema(requiredMode = RequiredMode.REQUIRED, minimum = "1", maximum = "9007199254740991",
                 description = "Last authorized number, not before rangeFrom")
-        @NotNull @Min(1) @Max(9_007_199_254_740_991L) Long rangeTo,
+        @NotNull @Min(1) @Max(9_007_199_254_740_991L)
+        @JsonDeserialize(using = StrictWholeNumberDeserializer.class) Long rangeTo,
         @Schema(requiredMode = RequiredMode.REQUIRED, format = "date",
                 description = "Day the SAR authorized the range, from 2000-01-01 to 2100-12-31")
         @NotNull LocalDate authorizedOn,
