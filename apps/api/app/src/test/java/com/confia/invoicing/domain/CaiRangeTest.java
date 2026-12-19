@@ -192,6 +192,21 @@ class CaiRangeTest {
     }
 
     @Test
+    void aClockThatStepsBackNeverMovesTheLastChangeBackSoTheChangeIsNotRefused() {
+        Instant earlier = T0.minusSeconds(60);
+
+        CaiRange active = range().activate(APPROVER, TODAY, earlier);
+        CaiRange suspended = active.suspend(REGISTRANT, "Autorización revocada", earlier.minusSeconds(60));
+
+        assertThat(active.updatedAt()).as("never before the registration").isEqualTo(T0);
+        assertThat(active.activatedAt()).as("the activation keeps its own instant").isEqualTo(earlier);
+        assertThat(active.version()).isEqualTo(1);
+        assertThat(suspended.updatedAt()).isEqualTo(T0);
+        assertThat(suspended.suspendedAt()).isEqualTo(earlier.minusSeconds(60));
+        assertThat(suspended.version()).isEqualTo(2);
+    }
+
+    @Test
     void aSuspensionNeedsANonBlankBoundedReasonWithoutControlCharacters() {
         CaiRange pending = range();
 

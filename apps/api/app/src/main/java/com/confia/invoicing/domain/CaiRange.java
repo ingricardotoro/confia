@@ -110,7 +110,7 @@ public record CaiRange(UUID id, String cai, FiscalDocumentType documentType, Str
         }
         return new CaiRange(id, cai, documentType, establishmentCode, emissionPointCode, rangeFrom, rangeTo,
                 currentNumber, authorizedOn, issuanceDeadline, CaiRangeStatus.ACTIVE, registeredBy, actor, now, null,
-                null, null, version + 1, createdAt, now);
+                null, null, version + 1, createdAt, lastChangeAt(now));
     }
 
     /**
@@ -130,7 +130,16 @@ public record CaiRange(UUID id, String cai, FiscalDocumentType documentType, Str
                 && !CONTROL_OR_FORMAT.matcher(stripped).find());
         return new CaiRange(id, cai, documentType, establishmentCode, emissionPointCode, rangeFrom, rangeTo,
                 currentNumber, authorizedOn, issuanceDeadline, CaiRangeStatus.SUSPENDED, registeredBy, activatedBy,
-                activatedAt, actor, now, stripped, version + 1, createdAt, now);
+                activatedAt, actor, now, stripped, version + 1, createdAt, lastChangeAt(now));
+    }
+
+    /**
+     * The instant of the last change never goes back (the table refuses it): if the clock stepped back, the change keeps
+     * the previous instant instead of being refused. The activation and the suspension keep their own instant.
+     */
+    private Instant lastChangeAt(Instant now) {
+        Objects.requireNonNull(now, "now");
+        return now.isAfter(updatedAt) ? now : updatedAt;
     }
 
     /**
