@@ -260,6 +260,8 @@ class OpenApiContractSnapshotTest {
                 "/api/v1/scholarships/discount-assignments/{id}", "/api/v1/scholarships/discount-assignments/{id}/approve",
                 "/api/v1/scholarships/discount-assignments/{id}/reject", "/api/v1/scholarships/discount-assignments/{id}/revoke",
                 "/api/v1/ledger/accounts", "/api/v1/ledger/accounts/{id}",
+                "/api/v1/invoicing/cai-ranges", "/api/v1/invoicing/cai-ranges/{id}",
+                "/api/v1/invoicing/cai-ranges/{id}/activation", "/api/v1/invoicing/cai-ranges/{id}/suspension",
                 "/api/v1/students", "/api/v1/students/{id}",
                 "/api/v1/enrollments", "/api/v1/enrollments/{id}", "/api/v1/enrollments/{id}/transfer",
                 "/api/v1/enrollments/{id}/exit", "/api/v1/enrollments/{id}/booklet-number", "/api/v1/students/{studentId}/enrollments", "/api/v1/guardians",
@@ -447,7 +449,7 @@ class OpenApiContractSnapshotTest {
             }
         }
 
-        assertThat(operations).isEqualTo(159);
+        assertThat(operations).isEqualTo(164);
         List<String> expected = new ArrayList<>(List.of("get " + ROLES_PATH,
                 "get /api/v1/catalog/payment-concepts", "post /api/v1/catalog/payment-concepts",
                 "put /api/v1/catalog/payment-concepts/{id}", "get /api/v1/catalog/price-lists",
@@ -490,7 +492,10 @@ class OpenApiContractSnapshotTest {
                 "get /api/v1/scholarships/discount-assignments/{id}", "post /api/v1/scholarships/discount-assignments/{id}/approve",
                 "post /api/v1/scholarships/discount-assignments/{id}/reject", "post /api/v1/scholarships/discount-assignments/{id}/revoke",
                 "get /api/v1/ledger/accounts", "post /api/v1/ledger/accounts",
-                "put /api/v1/ledger/accounts/{id}"));
+                "put /api/v1/ledger/accounts/{id}",
+                "get /api/v1/invoicing/cai-ranges", "post /api/v1/invoicing/cai-ranges",
+                "get /api/v1/invoicing/cai-ranges/{id}", "post /api/v1/invoicing/cai-ranges/{id}/activation",
+                "post /api/v1/invoicing/cai-ranges/{id}/suspension"));
         for (String resource : List.of("academic-years", "modalities", "grades", "sections")) {
             String collection = "/api/v1/organization/" + resource;
             expected.addAll(List.of("get " + collection, "post " + collection,

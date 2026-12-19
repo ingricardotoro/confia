@@ -76,3 +76,69 @@ Entrada «Rangos CAI» en el módulo Configuración:
 - Otra persona lo activa y quien lo registró no puede.
 - El listado muestra el consumo y los días restantes calculados con el día de Honduras.
 - La base rechaza la edición y el borrado.
+
+## Construido (backend)
+
+- Migración `V51__create_invoicing_cai_range.sql`: tabla `invoicing_cai_range` con clave primaria `(institution_id, id)`,
+  estado y tipo de documento como `CHECK` sobre texto (sin enumeraciones de Postgres), `CHECK` de límites
+  (`range_from > 0`, `range_to >= range_from`, `range_to <= 9007199254740991`), `current_number` entre `range_from - 1` y
+  `range_to`, fecha límite posterior a la autorización y ventana 2000-01-01…2100-12-31. RLS habilitada y forzada.
+- Doble control en la base: `CHECK (activated_by IS NULL OR activated_by <> registered_by)`, además de la regla del dominio.
+- Dos reglas que la base garantiza para que dos solicitudes concurrentes no ganen a la vez: un rango activo por combinación
+  (índice único parcial `invoicing_cai_range_one_active_uq`) y ningún solape de números entre rangos de la misma combinación
+  y cualquier estado (`EXCLUDE USING gist` sobre `int8range(range_from, range_to, '[]')`, `invoicing_cai_range_overlap_excl`;
+  `btree_gist` ya estaba instalada).
+- Inmutabilidad: un disparador rechaza todo `DELETE` y cualquier cambio del CAI, el tipo, los códigos, los límites, las
+  fechas, quién registró, la institución y la creación, también al dueño del esquema (`REVOKE ALL ... FROM PUBLIC` sobre la
+  función). Solo admite el ciclo de vida: `pending → active | suspended`, `active → suspended | exhausted | expired`, y un
+  `current_number` que nunca retrocede. El rol de la aplicación tiene `SELECT, INSERT` y `UPDATE (status, activated_by,
+  activated_at, suspended_by, suspended_at, suspension_reason, version, updated_at)`: **no** puede escribir `current_number`
+  (lo concede el corte de emisión). `confia_readonly` solo lee; `confia_portal_app` no tiene permiso alguno.
+- Dominio (`invoicing.domain`, sin framework): `CaiRange` (registrar, activar, suspender, estado mostrado y consumo),
+  `FiscalDocumentType`, `CaiRangeStatus`, `AlertLevel`, `AlertThresholds` (valor que se inyecta; los 70/85/95 y 60/30/15
+  provisionales viven solo en `AlertThresholds.provisional()`), `Consumption` y `FiscalCalendar` (el día de
+  `America/Tegucigalpa`).
+- Aplicación: `ManageCaiRanges` (registrar, activar, suspender, listar, detalle) con `CaiRangeRepository` como puerto.
+  Toda escritura corre en el componente transaccional compartido y audita en la misma transacción
+  (`invoicing.cai-range.registered|activated|suspended`, con estado antes y después; la activación nombra al activador como
+  aprobador y al registrante en el estado posterior; la suspensión lleva el motivo en `reason`). Activar y suspender toman
+  `SELECT ... FOR UPDATE` sobre el rango.
+- Infraestructura: `JooqCaiRangeRepository` (solo inserta y mueve el ciclo de vida; sin borrado ni escritura de lo autorizado)
+  e `InvoicingWrites`, que traduce por `SQLState` y nombre de restricción la violación del índice único parcial y de la
+  exclusión a `cai-range-active-exists` y `cai-range-overlap`. Cableado explícito en `InvoicingConfiguration` e
+  `InvoicingWebConfiguration`, registrados solo en `AdminApplication`.
+- Web: `CaiRangeController` con las cinco rutas de `/api/v1/invoicing/cai-ranges`; permisos en `PermissionedEndpoints`
+  (`invoicing:read`, `invoicing:configure`, `invoicing:approve`) y `x-required-permission` en cada operación.
+
+### Decisiones y supuestos
+
+- **Estado mostrado.** Un rango `pending` o `active` cuya fecha límite quedó atrás en Honduras se muestra `expired` aunque en
+  la base siga `pending` o `active`; el filtro `status` de la lista usa el estado mostrado. El estado `expired` almacenado y
+  `exhausted` los escribe el corte de emisión. El día de la fecha límite todavía es válido (`hoy > límite` vence).
+- **Niveles.** Se comparan con enteros exactos (`consumidos × 100` contra `umbral × total`), nunca con el porcentaje
+  redondeado de la pantalla, así 69,996 % no sube a «informativo». El porcentaje se entrega como texto con dos decimales,
+  `HALF_UP`. Solo un rango `pending` o `active` y no vencido genera nivel; uno suspendido, agotado o vencido ya está bloqueado
+  y devuelve `none`. `daysRemaining` es 0 el día límite y nunca negativo.
+- **Umbrales provisionales** (`docs/04` §5, PENDIENTE DE VALIDACIÓN): 70/85/95 % y 60/30/15 días, nivel por cada eje y nivel
+  general como el mayor. Fijos para todas las instituciones en este corte; la configuración por institución es del corte
+  siguiente.
+- **Límite superior de la numeración.** `range_to <= 9007199254740991` (el mayor entero que un navegador lee sin perder un
+  dígito), porque el contrato viaja los límites como números JSON. No es una regla fiscal.
+- **Formatos provisionales** (PENDIENTE DE VALIDACIÓN, riesgo R02): CAI de letras, dígitos y guion, 1 a 50; códigos de
+  establecimiento y de punto de emisión de letras y dígitos, 1 a 10; tipos `invoice`, `credit_note`, `debit_note`, `receipt`.
+- **Solape.** Todo estado bloquea el solape (incluido un rango suspendido), supuesto de la nota pendiente de validar con el
+  contador. Un rango de un solo número es válido.
+- **Códigos de error.** `cai-range-overlap`, `cai-range-active-exists`, `cai-range-expired` e `invalid-cai-range-state`
+  (409). El intento de activar el propio registro reutiliza `self-approval-forbidden` (403), el código que ya usan las demás
+  aprobaciones del sistema, en lugar de crear uno `cai-range-self-activation`; la clase de dominio sí es propia
+  (`CaiRangeSelfActivationException`). El orden de las comprobaciones al activar es estado, doble control, vencimiento.
+- **Sin `Idempotency-Key`**, igual que el catálogo: registrar, activar o suspender un rango no mueve dinero y repetirlo lo
+  rechaza el estado o el solape.
+- **Motivo de la suspensión.** Obligatorio, sin espacios en los bordes, hasta 500 caracteres y sin caracteres de control;
+  queda en la fila y en la columna `reason` de la bitácora. La descripción de la API pide no escribir datos personales.
+- **`registeredBy` en la respuesta**, para que la pantalla oculte «Activar» al registrante; el servidor lo rechaza de todos
+  modos.
+- **Ordenación** de la lista: `issuanceDeadline` (por defecto, el vencimiento más próximo primero), `authorizedOn`,
+  `createdAt`. Paginación con tamaño máximo 200 aplicado en el servidor.
+- **Cambios de contrato:** cinco rutas nuevas y los esquemas `RegisterCaiRangeRequest`, `SuspendCaiRangeRequest`,
+  `CaiRangeResponse` (con `ConsumptionResponse`) y `CaiRangePageResponse`.
