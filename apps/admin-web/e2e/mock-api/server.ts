@@ -21,6 +21,7 @@ import { PAYMENTS_BASE } from "./payments-model.ts";
 import { ASSIGNMENTS_BASE, DISCOUNTS_BASE } from "./discounts-model.ts";
 import { AWARDS_BASE, SCHOLARSHIPS_BASE } from "./scholarships-model.ts";
 import { CATALOG_BASE } from "./catalog-model.ts";
+import { INVOICING_BASE } from "./invoicing-model.ts";
 import { CHARGES_BASE } from "./charges-model.ts";
 import { LEDGER_BASE, POSTING_ACCOUNTS_PATH } from "./ledger-model.ts";
 import { ORGANIZATION_BASE } from "./organization-model.ts";
@@ -99,6 +100,8 @@ const SUCCESS_SCHEMAS: Readonly<Record<Operation, Schema | undefined>> = {
   payments: undefined,
   // The same for the scholarships and their awards (scholarships-model.ts).
   scholarships: undefined,
+  // The same for the CAI ranges (invoicing-model.ts).
+  invoicing: undefined,
 };
 
 /** The fields of a response that break the contract; empty when it meets it. The `instance` of an error is not checked (I306). */
@@ -243,6 +246,15 @@ export function createMockServer(options: MockServerOptions = {}): MockServer {
       const body = method === "POST" || method === "PUT" ? await readBody(req) : undefined;
       const answer = scenario.catalog.handle({ method, path, query: url.searchParams, body });
       if (answer !== undefined) { deliver(res, scenario, "catalog", answer); return; }
+    }
+    if (path.startsWith(`${INVOICING_BASE}/`)) {
+      // Every operation of the invoicing is a bearer route: no access token, no answer.
+      const session = scenario.model.currentSession(bearerOf(req));
+      if (session.status !== 200) { deliver(res, scenario, "invoicing", session); return; }
+      const url = new URL(req.url ?? "/", "http://localhost");
+      const body = method === "POST" ? await readBody(req) : undefined;
+      const answer = scenario.invoicing.handle({ method, path, query: url.searchParams, body });
+      if (answer !== undefined) { deliver(res, scenario, "invoicing", answer); return; }
     }
     // The chart of accounts, and the map of posting accounts (a route below the charges that the ledger model owns, so it goes first).
     if (path === POSTING_ACCOUNTS_PATH || path === `${LEDGER_BASE}/accounts` || path.startsWith(`${LEDGER_BASE}/accounts/`)) {
