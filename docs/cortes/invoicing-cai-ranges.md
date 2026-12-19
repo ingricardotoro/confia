@@ -189,4 +189,38 @@ Entrada «Rangos CAI» en el módulo Configuración:
 - **Detalle.** Se muestran las cuentas que registraron, activaron y suspendieron por su identificador (no hay consulta de nombres); no se muestran `version`
   ni `updatedAt`.
 - **Verificación de accesibilidad.** Las pruebas de componente comprueban nombres, estados y texto de los niveles; la pasada de axe sobre las rutas
-  renderizadas es del recorrido de extremo a extremo (T4).
+  renderizadas es de la puerta de accesibilidad y de los recorridos de extremo a extremo (siguiente sección).
+
+## Construido (e2e)
+
+Todo corre en Chromium sobre la compilación de producción y la **API simulada** de `apps/admin-web/e2e/mock-api`: simula las formas publicadas y solo
+las reglas que un recorrido necesita. Las reglas reales (el día de Honduras, la exclusión y el índice único de la base de datos, la inmutabilidad) se
+prueban en el backend, no aquí.
+
+- **API simulada** (`invoicing-model.ts`, `invoicing-seed.ts`, con pruebas en `invoicing-model.test.ts`). Las cinco operaciones de
+  `/api/v1/invoicing/cai-ranges`, con respuestas comprobadas contra el contrato generado (`CaiRangeResponse`, `CaiRangeConsumptionResponse`,
+  `CaiRangePageResponse`). Repite lo que el servidor decide: nace `pending` y a nombre de la sesión; el solape de números del mismo establecimiento,
+  punto de emisión y tipo de documento, con cualquier estado, es `cai-range-overlap`; activar se decide en el orden del servidor (estado, doble control,
+  fecha límite, único activo) con `invalid-cai-range-state`, `self-approval-forbidden` (403), `cai-range-expired` y `cai-range-active-exists`; suspender
+  exige un motivo de hasta 500 caracteres sin caracteres de control y no tiene regreso; listar pagina, ordena (por defecto la fecha límite más próxima) y
+  filtra por estado en el «servidor». El porcentaje, los días restantes y los tres niveles son **valores fijos de la semilla**: el simulador no hace
+  cálculo de calendario y el navegador nunca los calcula; solo los totales salen de los números del rango.
+- **Preajustes del simulador:** `invoicing-empty`, `invoicing-forbidden` (toda escritura responde 403) e `invoicing-server-error` (las tres primeras
+  lecturas fallan). El rol `role-auditor` ya existente sirve para quien solo lee.
+- **Semilla** (datos ficticios): seis rangos: pendiente de otra cuenta; activo al 70 % (102 días, alerta informativa); activo al 95 % con 12 días (alerta
+  crítica); suspendido con motivo; vencido; y un pendiente que choca con el activo (misma combinación, números distintos).
+- **Recorrido `invoicing-cai-ranges-dual-control.e2e.ts`** (criterio de aceptación): el listado muestra consumo, días restantes, estado y nivel y se
+  ordena por la fecha límite más próxima; Contabilidad registra un rango y aparece `Pendiente`; quien lo registró no ve «Activar» (sí «Suspender»); un rango
+  que registró otra cuenta se activa desde su detalle, y el listado y el detalle lo muestran `Activo` con su consumo y sus días; la suspensión pide
+  primero el motivo, lo guarda, y deja el rango sin acciones. Con axe en el listado, el formulario, el diálogo de activación y el detalle.
+- **Recorrido `invoicing-cai-ranges-states.e2e.ts`:** el solape se dice bajo el primer número y el formulario conserva lo escrito; luego se guarda con
+  números libres; un rango de un solo número es válido y el mismo rango en otro tipo de documento no solapa; último número antes del primero y fecha
+  límite no posterior a la autorización se rechazan antes de enviar; el formulario vacío no envía nada; un segundo rango activo se rechaza en el diálogo;
+  vencido y suspendido no ofrecen decisiones; el detalle al 95 % escribe el nivel crítico; 403 en registrar y activar; quien solo lee no ve «Registrar rango»,
+  «Activar» ni «Suspender»; estados vacío, de error con reintento, sin coincidencias con el filtro (que viaja en la dirección y en la petición) y de un
+  rango inexistente.
+- **Puerta de accesibilidad (ADR-0028).** `a11y-matrix.ts` suma 16 combinaciones (el listado listo, con el formulario vacío, con el resumen de errores y con
+  el solape, sin coincidencias, vacío y con error de carga; el detalle de un rango pendiente con las dos decisiones, el error del motivo y el rechazo del
+  segundo activo, y los detalles al 95 %, suspendido, vencido y con error de carga), cada una en los dos temas.
+- **Fuera del e2e:** el rechazo del propio registrante (403 `self-approval-forbidden`) no se puede provocar desde la pantalla, que oculta «Activar»; lo
+  prueban el simulador, las pruebas de componente y el backend. El estado de carga no tiene recorrido propio, igual que las tasas de impuesto.

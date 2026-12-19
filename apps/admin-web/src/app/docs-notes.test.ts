@@ -60,7 +60,7 @@ const PATTERNS_AFTER_FIRST_NOTE = { length: 66959, sha256: "454fe93143bf3a10ed63
 // The third note (2026-12-15, admin-web-app-launcher) sits after the second: the text before it is pinned like the others.
 const PATTERNS_AFTER_SECOND_NOTE = { length: 68126, sha256: "5795d74bb12e1d79bea282f0a260fb1e3633682bc39061b0c5620c45b42df33e" } as const;
 const FLOWS = { path: "ui-ux/06-flujos-clave.md", length: 16930, sha256: "8395f2c42e2819fc502c6fc88934a07de644bdf2f439c91c6fe7ad88636670d3" } as const;
-const ROADMAP = { path: "09-roadmap-y-fases.md", length: 67818, sha256: "41b0200cffd3eac2eee2371bb1a732da684f43f151911a3ce5ea38b4d93dce50" } as const;
+const ROADMAP = { path: "09-roadmap-y-fases.md", length: 69017, sha256: "eae6937d343bfe631d2cc2afca0df4bc2b6b4abbd4b99866cac089fd60d87b9d" } as const;
 const CRITERION = "La verificación de accesibilidad no reporta violaciones críticas en las pantallas existentes.";
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex");
