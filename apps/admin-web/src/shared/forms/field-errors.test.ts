@@ -152,3 +152,13 @@ describe("the reasons of a scholarship award", () => {
     expect(fieldErrorKey("outside-academic-year")).toBe("scholarships.errors.outsideAcademicYear");
   });
 });
+
+describe("the reasons of a CAI range", () => {
+  it.each([
+    ["cai-range-overlap", "invoicing.errors.overlap"],
+    ["range-order", "invoicing.errors.rangeOrder"],
+    ["deadline-order", "invoicing.errors.deadlineOrder"],
+  ] as const)("gives %s its own text", (reason, key) => {
+    expect(fieldErrorKey(reason)).toBe(key);
+  });
+});

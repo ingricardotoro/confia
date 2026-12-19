@@ -1,5 +1,10 @@
 import { randomBytes } from "node:crypto";
 import {
+  CaiRangeConsumptionResponse,
+  CaiRangePageResponse,
+  CaiRangeResponse,
+  type CaiRangeConsumptionResponseOutput,
+  type CaiRangeResponseOutput,
   AdjustmentPageResponse,
   AdjustmentRequestResponse,
   PaymentReversalPageResponse,
@@ -825,6 +830,66 @@ export function taxRateDetailRecord(row: unknown): ContractResponse {
 /** The 201 of a new validity. */
 export function taxRatePeriodRecord(row: unknown): ContractResponse {
   return { status: 201, body: checked("tax rate period", TaxRatePeriodResponse, row), contentType: JSON_TYPE };
+}
+
+// The invoicing cut of the CAI ranges. The consumption is what the server computes (percent as text, days, levels): the tests give
+// it as a given and the screens only show it. The CAI and the codes are fictitious.
+export function caiRangeConsumption(override: Partial<CaiRangeConsumptionResponseOutput> = {}): CaiRangeConsumptionResponseOutput {
+  return checked("CaiRangeConsumptionResponse", CaiRangeConsumptionResponse, {
+    total: 1000,
+    consumed: 0,
+    remaining: 1000,
+    percentConsumed: "0.00",
+    daysRemaining: 200,
+    consumptionLevel: "none",
+    deadlineLevel: "none",
+    alertLevel: "none",
+    ...override,
+  });
+}
+
+/** The account that registers the ranges of the tests, and the other one that activates them. */
+export const CAI_REGISTRANT = "00000000-0000-4000-8000-0000000000a1";
+export const CAI_APPROVER = "00000000-0000-4000-8000-0000000000a2";
+
+export function caiRange(override: Partial<CaiRangeResponseOutput> = {}): CaiRangeResponseOutput {
+  return checked("CaiRangeResponse", CaiRangeResponse, {
+    id: crypto.randomUUID(),
+    cai: "A1B2C3-D4E5F6",
+    documentType: "invoice",
+    establishmentCode: "001",
+    emissionPointCode: "001",
+    rangeFrom: 1,
+    rangeTo: 1000,
+    currentNumber: 0,
+    authorizedOn: "2026-11-01",
+    issuanceDeadline: "2027-07-01",
+    status: "pending",
+    registeredBy: CAI_REGISTRANT,
+    consumption: caiRangeConsumption(),
+    createdAt: STAMP,
+    updatedAt: STAMP,
+    version: 0,
+    ...override,
+  });
+}
+
+export function caiRangePage(
+  items: readonly unknown[],
+  paging: { readonly page?: number; readonly size?: number; readonly total?: number } = {},
+): ContractResponse {
+  const body = checked("CAI ranges page", CaiRangePageResponse, {
+    items,
+    page: paging.page ?? 0,
+    size: paging.size ?? 25,
+    total: paging.total ?? items.length,
+  });
+  return { status: 200, body, contentType: JSON_TYPE };
+}
+
+/** The range a read (200), a registration (201), an activation (200) or a suspension (200) answers with. */
+export function caiRangeRecord(row: unknown, status: 200 | 201 = 200): ContractResponse {
+  return { status, body: checked("CAI range record", CaiRangeResponse, row), contentType: JSON_TYPE };
 }
 
 // The charges cut of the plans. A plan holds no price and no amount: it names who it covers, how often, and which concepts.

@@ -119,6 +119,12 @@ export function fieldErrorKey(reason: string): AdminKey {
       return "payments.errors.cashReceivedToday";
     case "duplicate-transfer-reference":
       return "payments.errors.duplicateReference";
+    case "cai-range-overlap":
+      return "invoicing.errors.overlap";
+    case "range-order":
+      return "invoicing.errors.rangeOrder";
+    case "deadline-order":
+      return "invoicing.errors.deadlineOrder";
     case "not-allowed":
       return "field.notAllowed";
     default:
