@@ -11,9 +11,9 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 /**
- * The closed catalog of permissions (scenarios AZ04, AZ05 and AZ06; design.md, decision D2): 91
+ * The closed catalog of permissions (scenarios AZ04, AZ05 and AZ06; design.md, decision D2): 92
  * entries, 89 of them a module and one of the six verbs of {@code docs/03} section 5.1, one the
- * request to void an invoice and one the fiscal configuration of invoicing. The catalog is code and holds no role; which role grants what is
+ * request to void an invoice, one the fiscal configuration of invoicing and one its approval. The catalog is code and holds no role; which role grants what is
  * {@code StaffRole}'s matrix.
  */
 class PermissionTest {
@@ -27,10 +27,10 @@ class PermissionTest {
     private static final Set<String> VERBS = Set.of("create", "read", "update", "void", "approve", "export");
 
     @Test
-    void hasExactlyNinetyOneDistinctCodes() {
+    void hasExactlyNinetyTwoDistinctCodes() {
         List<String> codes = Arrays.stream(Permission.values()).map(Permission::code).toList();
 
-        assertThat(codes).hasSize(91).doesNotHaveDuplicates();
+        assertThat(codes).hasSize(92).doesNotHaveDuplicates();
     }
 
     @Test
@@ -60,13 +60,17 @@ class PermissionTest {
     }
 
     @Test
-    void theOnlyCodesOutsideTheSixVerbsAreTheRequestToVoidAndTheFiscalConfiguration() {
+    void theOnlyCodesOutsideTheSixVerbsAreTheRequestToVoidAndTheFiscalConfigurationAndItsApproval() {
         List<Permission> others = Arrays.stream(Permission.values())
                 .filter(permission -> !VERBS.contains(permission.verb()))
                 .toList();
 
         assertThat(others).containsExactlyInAnyOrder(Permission.INVOICING_REQUEST_VOID,
-                Permission.INVOICING_CONFIGURE);
+                Permission.INVOICING_CONFIGURE, Permission.INVOICING_APPROVE_CONFIGURATION);
+        assertThat(Permission.INVOICING_APPROVE_CONFIGURATION.code()).isEqualTo("invoicing:approve-configuration");
+        assertThat(Permission.INVOICING_APPROVE_CONFIGURATION.module()).isEqualTo("invoicing");
+        assertThat(Permission.INVOICING_APPROVE_CONFIGURATION.verb()).isEqualTo("approve-configuration");
+        assertThat(Permission.INVOICING_APPROVE_CONFIGURATION).isNotEqualTo(Permission.INVOICING_APPROVE);
         assertThat(Permission.INVOICING_CONFIGURE.code()).isEqualTo("invoicing:configure");
         assertThat(Permission.INVOICING_CONFIGURE.module()).isEqualTo("invoicing");
         assertThat(Permission.INVOICING_CONFIGURE.verb()).isEqualTo("configure");

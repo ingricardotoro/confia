@@ -106,7 +106,7 @@ class StaffRoleTest {
 
     @Test
     void everyRoleGrantsTheCountOfPermissionsOfItsColumn() {
-        assertThat(sizes()).containsExactly(90, 63, 18, 32, 35, 23);
+        assertThat(sizes()).containsExactly(91, 63, 18, 32, 35, 23);
     }
 
     @Test
@@ -114,7 +114,7 @@ class StaffRoleTest {
         Set<Permission> expected = EnumSet.allOf(Permission.class);
         expected.remove(Permission.INVOICING_REQUEST_VOID);
 
-        assertThat(StaffRole.SUPER_ADMIN.permissions()).hasSize(90).isEqualTo(expected);
+        assertThat(StaffRole.SUPER_ADMIN.permissions()).hasSize(91).isEqualTo(expected);
     }
 
     @Test
@@ -136,6 +136,14 @@ class StaffRoleTest {
         assertThat(StaffRole.ADMINISTRATOR.permissions()).doesNotContain(Permission.INVOICING_CONFIGURE);
         assertThat(StaffRole.AUDITOR.permissions()).doesNotContain(Permission.INVOICING_CONFIGURE);
         assertThat(StaffRole.ACADEMIC_COORDINATOR.permissions()).doesNotContain(Permission.INVOICING_CONFIGURE);
+    }
+
+    @Test
+    void onlyTheSuperAdminApprovesTheFiscalConfiguration() {
+        assertThat(rolesGranting(Permission.INVOICING_APPROVE_CONFIGURATION)).containsExactly(StaffRole.SUPER_ADMIN);
+        assertThat(rolesGranting(Permission.INVOICING_APPROVE))
+                .as("approving invoices is not approving the fiscal configuration")
+                .containsExactlyInAnyOrder(StaffRole.SUPER_ADMIN, StaffRole.ADMINISTRATOR, StaffRole.ACCOUNTING);
     }
 
     @Test

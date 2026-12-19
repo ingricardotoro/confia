@@ -799,7 +799,8 @@ Trimestralmente se genera el reporte "quién puede hacer qué" y se revisa con e
 > («solo su caja», «académico», `L*`, `A*`) tampoco son parte de la matriz: las aplica cada caso de uso (§5.4).
 >
 > **Matriz efectiva de permisos de los seis roles** (la que lee `PermissionMatrixParityTest`). Letras como en la leyenda, más **S**
-> para `invoicing:request-void` y **G** para `invoicing:configure` (añadida el 2026-12-18); «—» es sin acceso:
+> para `invoicing:request-void`, **G** para `invoicing:configure` (añadida el 2026-12-18) y **H** para
+> `invoicing:approve-configuration` (añadida el 2026-12-19); «—» es sin acceso:
 >
 > | Módulo | Super Admin | Administrador | Cajero | Contabilidad | Auditor | Coord. Académico |
 > |---|---|---|---|---|---|---|
@@ -813,7 +814,7 @@ Trimestralmente se genera el reporte "quién puede hacer qué" y se revisa con e
 > | `ledger` | C L N P X | L N X | L | L X | L X | — |
 > | `payments` | C L N P X | L N P X | C L | L N X | L X | — |
 > | `cashbox` | C L N P X | L P X | C L | L X | L X | — |
-> | `invoicing` | C L N P X G | L P X | C L S | C L N P X G | L X | — |
+> | `invoicing` | C L N P X G H | L P X | C L S | C L N P X G | L X | — |
 > | `collections` | C L A N P X | C L A P X | L | L X | L X | L |
 > | `reconciliation` | C L A P X | L P X | — | C L A P X | L X | — |
 > | `documents` | C L A N P X | C L A P X | L | — | L X | C L A P X |
@@ -866,6 +867,14 @@ Trimestralmente se genera el reporte "quién puede hacer qué" y se revisa con e
 > **El Administrador, el Cajero, el Auditor y el Coordinador Académico no lo reciben.** El Super Administrador lo recibe por construcción, como
 > todos los permisos del catálogo salvo `invoicing:request-void`. `PermissionMatrixParityTest` lee la tabla corregida de la nota del 2026-11-04
 > (con la letra **G** añadida a su lectura), de modo que el código (`StaffRole`) y el documento siguen iguales celda por celda.
+
+> **Nota fechada 2026-12-19 (corte `invoicing-cai-ranges`, F5): solo el Super Administrador aprueba la configuración fiscal.** La fila
+> «Cambio de configuración fiscal (CAI, tasas)» de §5.3 nombra al Super Administrador como aprobador, pero la activación de un rango CAI
+> exigía `invoicing:approve`, que también tienen el Administrador y Contabilidad. Se añade `invoicing:approve-configuration` (letra **H**),
+> que solo recibe el Super Administrador (por construcción, como todos los permisos del catálogo salvo `invoicing:request-void`), y el
+> catálogo pasa de 91 a 92 permisos. Activar un rango CAI exige ahora `invoicing:approve-configuration` y un actor distinto del que lo
+> registró; suspenderlo sigue exigiendo `invoicing:approve`, porque la suspensión es un control de seguridad. Decisión del propietario,
+> 2026-12-19: «al superadminsitrador». `PermissionMatrixParityTest` lee la letra **H**, de modo que `StaffRole` y la tabla siguen iguales.
 
 ### 5.3 Segregación de funciones
 
