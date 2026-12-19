@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.confia.support.CommittingPostgresIntegrationTest;
 import com.confia.support.SharedPostgresContainer;
 import com.confia.support.StaffRoleFixtures;
+import java.io.IOException;
+import java.io.StringReader;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -13,6 +15,7 @@ import java.sql.Savepoint;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.postgresql.PGConnection;
 
 /**
  * The table of the CAI ranges (V51) against a real PostgreSQL (docs/cortes/invoicing-cai-ranges.md): the checks, the
@@ -83,6 +86,13 @@ class InvoicingCaiRangeSchemaIT extends CommittingPostgresIntegrationTest {
 
     private static UUID range(Connection c, UUID institution, long from, long to) throws SQLException {
         return range(c, institution, "001", "001", "invoice", from, to, "pending");
+    }
+
+    private static String text(Connection c, String sql) throws SQLException {
+        try (ResultSet rows = c.createStatement().executeQuery(sql)) {
+            rows.next();
+            return rows.getString(1);
+        }
     }
 
     private static void assertRefused(Connection c, String sqlState, String constraint, SqlAction statement)
@@ -385,6 +395,119 @@ class InvoicingCaiRangeSchemaIT extends CommittingPostgresIntegrationTest {
                     () -> update(admin, "update invoicing_cai_range set version = 0 where id = ?", id));
             assertThat(versionBack.getSQLState()).as("version back").isEqualTo("23001");
             assertThat(count(admin, "select count(*) from invoicing_cai_range where status = 'active'")).isEqualTo(1);
+            admin.rollback();
+        }
+    }
+
+    @Test
+    void theApplicationRoleNeverInsertsARangePastPendingUnusedOrVersionZeroByAnyStatement() throws SQLException {
+        UUID institution = UUID.randomUUID();
+        String insert = """
+                insert into invoicing_cai_range (institution_id, id, cai, document_type, establishment_code,
+                    emission_point_code, range_from, range_to, current_number, authorized_on, issuance_deadline, status,
+                    registered_by, activated_by, activated_at, suspended_by, suspended_at, suspension_reason, version)
+                values (?, gen_random_uuid(), 'ABC', 'invoice', '001', '001', 10, 20, ?, date '2026-11-30',
+                    date '2027-11-30', ?, ?, cast(? as uuid), case when ? then clock_timestamp() end, cast(? as uuid),
+                    case when ? then clock_timestamp() end, ?, ?)
+                """;
+        String approver = APPROVER.toString();
+        // status, current number, activated by, activated, suspended by, suspended, reason, version, expected message
+        Object[][] cases = {
+                {"active", 9L, approver, true, null, false, null, 0L, "born pending"},
+                {"suspended", 9L, null, false, approver, true, "Robada", 0L, "born pending"},
+                {"suspended", 9L, approver, true, approver, true, "Robada", 0L, "born pending"},
+                {"exhausted", 20L, approver, true, null, false, null, 0L, "born pending"},
+                {"expired", 12L, approver, true, null, false, null, 0L, "born pending"},
+                {"pending", 10L, null, false, null, false, null, 0L, "born unused"},
+                {"pending", 20L, null, false, null, false, null, 0L, "born unused"},
+                {"pending", 9L, null, false, null, false, null, 1L, "born at version zero"},
+        };
+        try (Connection admin = SharedPostgresContainer.connectionAs("confia_admin_app")) {
+            admin.setAutoCommit(false);
+            StaffRoleFixtures.fixInstitution(admin, institution);
+            for (Object[] k : cases) {
+                SQLException e = rejected(admin, () -> update(admin, insert, institution, k[1], k[0], REGISTRANT, k[2],
+                        k[3], k[4], k[5], k[6], k[7]));
+                assertThat(e.getSQLState()).as("%s current=%s version=%s", k[0], k[1], k[7]).isEqualTo("23514");
+                assertThat(e.getMessage()).contains((String) k[8]);
+            }
+            // A multi-row INSERT with one active row and an INSERT ... SELECT of an active row are refused whole.
+            assertRefused(admin, "23514", "born pending", () -> update(admin, """
+                    insert into invoicing_cai_range (institution_id, id, cai, document_type, establishment_code,
+                        emission_point_code, range_from, range_to, current_number, authorized_on, issuance_deadline, status,
+                        registered_by, activated_by, activated_at)
+                    values (?, gen_random_uuid(), 'ABC', 'invoice', '010', '001', 1, 5, 0, date '2026-11-30',
+                            date '2027-11-30', 'pending', ?, null, null),
+                           (?, gen_random_uuid(), 'ABC', 'invoice', '011', '001', 1, 5, 0, date '2026-11-30',
+                            date '2027-11-30', 'active', ?, ?, clock_timestamp())
+                    """, institution, REGISTRANT, institution, REGISTRANT, APPROVER));
+            assertRefused(admin, "23514", "born pending", () -> update(admin, """
+                    insert into invoicing_cai_range (institution_id, id, cai, document_type, establishment_code,
+                        emission_point_code, range_from, range_to, current_number, authorized_on, issuance_deadline, status,
+                        registered_by, activated_by, activated_at)
+                    select ?, gen_random_uuid(), 'ABC', 'invoice', '012', '001', 1, 5, 0, date '2026-11-30',
+                           date '2027-11-30', 'active', ?, ?, clock_timestamp()
+                    """, institution, REGISTRANT, APPROVER));
+            // COPY FROM is refused as well: row-level security turns it away before any row trigger.
+            Savepoint beforeCopy = admin.setSavepoint();
+            SQLException copy = null;
+            try {
+                admin.unwrap(PGConnection.class).getCopyAPI().copyIn("""
+                        copy invoicing_cai_range (institution_id, id, cai, document_type, establishment_code,
+                            emission_point_code, range_from, range_to, current_number, authorized_on, issuance_deadline,
+                            status, registered_by, activated_by, activated_at) from stdin with (format csv)
+                        """, new StringReader(institution + "," + UUID.randomUUID()
+                        + ",ABC,invoice,013,001,1,5,0,2026-11-30,2027-11-30,active," + REGISTRANT + "," + APPROVER
+                        + ",2026-12-01T00:00:00Z\n"));
+            } catch (SQLException e) {
+                admin.rollback(beforeCopy);
+                copy = e;
+            } catch (IOException e) {
+                throw new AssertionError(e);
+            }
+            assertThat(copy != null).as("COPY FROM of an active range is refused").isTrue();
+            assertThat(copy.getSQLState()).isIn("0A000", "23514");
+            assertThat(count(admin, "select count(*) from invoicing_cai_range")).as("nothing landed").isZero();
+
+            update(admin, insert, institution, 9L, "pending", REGISTRANT, null, false, null, false, null, 0L);
+            assertThat(count(admin, "select count(*) from invoicing_cai_range")).isEqualTo(1);
+            admin.rollback();
+        }
+    }
+
+    @Test
+    void theApplicationRoleNeverMovesTheVersionNorTheLastChangeBackAndARefusalLeavesTheRowAsItWas()
+            throws SQLException {
+        UUID institution = UUID.randomUUID();
+        UUID id;
+        try (Connection owner = StaffRoleFixtures.ownerTransaction(institution)) {
+            id = range(owner, institution, 1, 100);
+            owner.commit();
+        }
+        try (Connection admin = SharedPostgresContainer.connectionAs("confia_admin_app")) {
+            admin.setAutoCommit(false);
+            StaffRoleFixtures.fixInstitution(admin, institution);
+            update(admin, """
+                    update invoicing_cai_range set version = 3, updated_at = updated_at + interval '1 minute' where id = ?
+                    """, id);
+            String row = "select status || '|' || version || '|' || updated_at || '|' || coalesce(activated_by::text, '')"
+                    + " from invoicing_cai_range";
+            String before = text(admin, row);
+            for (String change : List.of("version = 2", "version = 0",
+                    "updated_at = updated_at - interval '1 microsecond'", "updated_at = '-infinity'",
+                    "updated_at = timestamptz '2000-01-01'", "version = 2, updated_at = updated_at + interval '1 day'",
+                    "version = 4, updated_at = updated_at - interval '1 second'",
+                    "status = 'active', activated_by = '" + APPROVER + "', activated_at = clock_timestamp(), version = 1")) {
+                assertRefused(admin, "23001", "never go back",
+                        () -> update(admin, "update invoicing_cai_range set " + change + " where id = ?", id));
+                assertThat(text(admin, row)).as("the row after " + change).isEqualTo(before);
+            }
+            update(admin, "update invoicing_cai_range set version = version, updated_at = updated_at where id = ?", id);
+            update(admin, """
+                    update invoicing_cai_range set status = 'active', activated_by = ?, activated_at = clock_timestamp(),
+                        version = 4, updated_at = updated_at + interval '1 second' where id = ?
+                    """, APPROVER, id);
+            assertThat(text(admin, row)).startsWith("active|4|");
             admin.rollback();
         }
     }

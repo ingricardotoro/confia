@@ -458,6 +458,48 @@ class CaiRangeEndpointsIT extends CommittingPostgresIntegrationTest {
         assertThat(entriesOf(accountant.institution())).isEmpty();
     }
 
+    @Test
+    void aBoundTravelsOnlyAsAJsonIntegerInsideLongAndAValidBodyInAnyLayoutStillRegisters() throws SQLException {
+        Member accountant = member(StaffRole.ACCOUNTING.code());
+        List<String[]> bad = List.of(
+                new String[] {"1.9", "9"}, new String[] {"1.0", "9"}, new String[] {"\"21\"", "30"},
+                new String[] {"\"1\"", "9"}, new String[] {"true", "9"}, new String[] {"false", "9"},
+                new String[] {"1e3", "2000"}, new String[] {"1E0", "9"}, new String[] {"1.5e1", "20"},
+                new String[] {"[1]", "9"}, new String[] {"{\"v\":1}", "9"}, new String[] {"\" 1\"", "9"},
+                new String[] {"\"\"", "9"}, new String[] {"null", "9"}, new String[] {"9223372036854775808", "9"},
+                new String[] {"-9223372036854775809", "9"}, new String[] {"99999999999999999999999", "9"},
+                new String[] {"1", "9.0"}, new String[] {"1", "\"21\""}, new String[] {"1", "true"},
+                new String[] {"1", "1e3"}, new String[] {"1", "18446744073709551616"}, new String[] {"1", "null"},
+                new String[] {"1", "[9]"}, new String[] {"-0", "9"}, new String[] {"1", "-0.0"});
+        for (String[] bounds : bad) {
+            HttpResponse<String> response = post(RANGES, accountant, boundsBody(bounds[0], bounds[1]));
+            assertProblem(response, 400, "validation-failed");
+            assertThat(response.body()).as("from=%s to=%s", bounds[0], bounds[1])
+                    .doesNotContain("Exception", "tools.jackson", "java.");
+        }
+        assertThat(rangeCountOf(accountant.institution())).isZero();
+        assertThat(entriesOf(accountant.institution())).isEmpty();
+
+        JsonNode widest = created(post(RANGES, accountant, boundsBody("1", "9007199254740991")));
+        assertThat(widest.get("rangeTo").asLong()).isEqualTo(9_007_199_254_740_991L);
+        Member other = member(StaffRole.ACCOUNTING.code());
+        String spaced = "{ \"cai\" : \"ABC\" , \"documentType\":\"invoice\",\"establishmentCode\":\"001\","
+                + "\"emissionPointCode\":\"001\", \"rangeTo\" : 21 , \"rangeFrom\" :\n 5 ,\"authorizedOn\":\""
+                + today().minusDays(1) + "\",\"issuanceDeadline\":\"" + today().plusDays(30) + "\"}";
+        JsonNode laidOut = created(post(RANGES, other, spaced));
+        assertThat(laidOut.get("rangeFrom").asLong()).isEqualTo(5);
+        assertThat(laidOut.get("rangeTo").asLong()).isEqualTo(21);
+        assertThat(rowOf(laidOut.get("id").asString())).containsEntry("current_number", "4")
+                .containsEntry("status", "pending").containsEntry("version", "0");
+        assertThat(entriesOf(other.institution())).hasSize(1);
+    }
+
+    private static String boundsBody(String from, String to) {
+        return "{\"cai\":\"ABC\",\"documentType\":\"invoice\",\"establishmentCode\":\"001\",\"emissionPointCode\":\"001\","
+                + "\"rangeFrom\":" + from + ",\"rangeTo\":" + to + ",\"authorizedOn\":\"" + today().minusDays(1)
+                + "\",\"issuanceDeadline\":\"" + today().plusDays(30) + "\"}";
+    }
+
     // --- Suspension ---
 
     @Test
