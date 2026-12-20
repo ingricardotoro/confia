@@ -230,6 +230,68 @@ class CaiRangeEndpointsIT extends CommittingPostgresIntegrationTest {
         assertThat(entriesOf(accountant.institution())).hasSize(entries);
     }
 
+    @Test
+    void everyRoleButTheSuperAdministratorIsRefusedTheActivationAndOnlyTheRefusalIsRecorded() throws SQLException {
+        Member accountant = member(StaffRole.ACCOUNTING.code());
+        UUID institution = accountant.institution();
+        String id = created(post(RANGES, accountant, range("001", "001", "invoice", 1, 100))).get("id").asString();
+        List<Member> others = new ArrayList<>();
+        for (StaffRole role : List.of(StaffRole.ADMINISTRATOR, StaffRole.ACCOUNTING, StaffRole.CASHIER, StaffRole.AUDITOR,
+                StaffRole.ACADEMIC_COORDINATOR)) {
+            others.add(sameInstitution(institution, role.code()));
+        }
+        Member superAdmin = sameInstitution(institution, StaffRole.SUPER_ADMIN.code());
+        Map<String, String> before = rowOf(id);
+        int actions = actionsOf(institution).size();
+
+        for (Member other : others) {
+            assertProblem(post(RANGES + "/" + id + "/activation", other, null), 403, "forbidden");
+        }
+        assertProblem(post(RANGES + "/" + id + "/activation", accountant, null), 403, "forbidden");
+
+        assertThat(rowOf(id)).isEqualTo(before);
+        List<String> added = actionsOf(institution).subList(actions, actionsOf(institution).size());
+        assertThat(added).as(added.toString()).hasSize(6).allMatch(action -> action.equals("authorization.access.denied"));
+        assertThat(post(RANGES + "/" + id + "/activation", superAdmin, null).statusCode()).isEqualTo(200);
+        assertThat(rowOf(id)).containsEntry("status", "active").containsEntry("activated_by", superAdmin.account().toString());
+        assertThat(entriesOf(institution)).extracting(entry -> entry[0]).containsExactly("invoicing.cai-range.registered",
+                "invoicing.cai-range.activated");
+    }
+
+    @Test
+    void theAdministratorAndAccountingStillSuspendAndTheCashierTheAuditorAndTheCoordinatorDoNot() throws SQLException {
+        Member accountant = member(StaffRole.ACCOUNTING.code());
+        UUID institution = accountant.institution();
+        Member administrator = sameInstitution(institution, StaffRole.ADMINISTRATOR.code());
+        Member colleague = sameInstitution(institution, StaffRole.ACCOUNTING.code());
+        Member superAdmin = sameInstitution(institution, StaffRole.SUPER_ADMIN.code());
+        List<Member> readers = List.of(sameInstitution(institution, StaffRole.CASHIER.code()),
+                sameInstitution(institution, StaffRole.AUDITOR.code()),
+                sameInstitution(institution, StaffRole.ACADEMIC_COORDINATOR.code()));
+        String pending = created(post(RANGES, accountant, range("010", "001", "invoice", 1, 10))).get("id").asString();
+        String active = created(post(RANGES, accountant, range("011", "001", "invoice", 1, 10))).get("id").asString();
+        String own = created(post(RANGES, accountant, range("012", "001", "invoice", 1, 10))).get("id").asString();
+        assertThat(post(RANGES + "/" + active + "/activation", superAdmin, null).statusCode()).isEqualTo(200);
+        int actions = actionsOf(institution).size();
+
+        for (Member reader : readers) {
+            assertProblem(post(RANGES + "/" + pending + "/suspension", reader, REASON), 403, "forbidden");
+            assertProblem(post(RANGES + "/" + active + "/suspension", reader, REASON), 403, "forbidden");
+        }
+        List<String> added = actionsOf(institution).subList(actions, actionsOf(institution).size());
+        assertThat(added).as(added.toString()).hasSize(6).allMatch(action -> action.equals("authorization.access.denied"));
+        assertThat(rowOf(pending)).containsEntry("status", "pending");
+        assertThat(rowOf(active)).containsEntry("status", "active");
+
+        assertThat(post(RANGES + "/" + pending + "/suspension", administrator, REASON).statusCode()).isEqualTo(200);
+        assertThat(post(RANGES + "/" + active + "/suspension", colleague, REASON).statusCode()).isEqualTo(200);
+        assertThat(post(RANGES + "/" + own + "/suspension", accountant, REASON).statusCode())
+                .as("the registrant may suspend their own range: suspending is a safety control").isEqualTo(200);
+        for (String id : List.of(pending, active, own)) {
+            assertThat(rowOf(id)).containsEntry("status", "suspended").containsEntry("suspension_reason", "Motivo");
+        }
+    }
+
     // --- Overlap and the single active range ---
 
     @Test
@@ -776,6 +838,22 @@ class CaiRangeEndpointsIT extends CommittingPostgresIntegrationTest {
     }
 
     /** action, entity type, entity id, before, after, reason, actor, approver of every entry of invoicing, oldest first. */
+    /** Every action the audit log holds for the institution, refusals included, in order. */
+    private static List<String> actionsOf(UUID institution) throws SQLException {
+        List<String> rows = new ArrayList<>();
+        try (Connection connection = SharedPostgresContainer.connectionAs("postgres");
+                PreparedStatement statement = connection.prepareStatement(
+                        "select action from shared_audit_log where institution_id = ? order by id")) {
+            statement.setObject(1, institution);
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    rows.add(result.getString(1));
+                }
+            }
+        }
+        return rows;
+    }
+
     private static List<String[]> entriesOf(UUID institution) throws SQLException {
         List<String[]> rows = new ArrayList<>();
         try (Connection connection = SharedPostgresContainer.connectionAs("postgres");
