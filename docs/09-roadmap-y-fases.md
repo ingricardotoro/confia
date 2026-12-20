@@ -594,8 +594,8 @@ demostrar su inocencia ante un faltante. Es el riesgo R10.
 
 **Avance (2026-12-19).** Entregable 1, parcial, y entregable 7, parcial, construidos en el corte `invoicing-cai-ranges`
 (PR pendiente): los rangos CAI que autoriza el SAR se registran con el permiso nuevo `invoicing:configure` (Contabilidad y Super
-Administrador) y quedan pendientes; solo los activa otra persona con `invoicing:approve`, con doble control en el dominio y en la
-base de datos. A lo sumo hay un rango activo por establecimiento, punto de emisión y tipo de documento, los números de dos rangos de
+Administrador) y quedan pendientes; solo los activa un Super Administrador distinto de quien los registró, con el permiso nuevo
+`invoicing:approve-configuration` y doble control en el dominio y en la base de datos. A lo sumo hay un rango activo por establecimiento, punto de emisión y tipo de documento, los números de dos rangos de
 la misma combinación no se solapan (supuesto pendiente de validar con el contador), y lo autorizado por el SAR no se edita ni se
 borra. Un rango se suspende con motivo y no se reactiva. El panel de rangos muestra el consumo porcentual, los días restantes con el
 día de Honduras y el nivel de alerta, con umbrales provisionales fijos para todas las instituciones. Quedan para cortes siguientes
