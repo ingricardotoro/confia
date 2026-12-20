@@ -157,8 +157,8 @@ Entrada «Rangos CAI» en el módulo Configuración:
   `caiRangeKeys`, búsqueda de la URL (`page`, `pageSize`, `sort`, `status`) y operaciones en `shared/api/invoicing-operations.ts`.
 - Rutas: `/invoicing` redirige a `/invoicing/cai-ranges` (listado) y `/invoicing/cai-ranges/$caiRangeId` (detalle). La entrada «Rangos CAI» va en el
   módulo Configuración, después del plan de cuentas, y exige `invoicing:read`; el permiso de ruta cubre todo `/invoicing`.
-- Permisos de la interfaz: se añadieron `invoicing:read`, `invoicing:configure` e `invoicing:approve` a `permission-codes.ts` (los tres están publicados
-  como `x-required-permission` en el OpenAPI de administración).
+- Permisos de la interfaz: se añadieron `invoicing:read`, `invoicing:configure`, `invoicing:approve` e `invoicing:approve-configuration` a
+  `permission-codes.ts` (los cuatro están publicados como `x-required-permission` en el OpenAPI de administración).
 - **Listado.** Paginación, filtro de estado y orden en el servidor (`issuanceDeadline` por defecto, `authorizedOn`, `createdAt`), todo en la URL. Columnas:
   CAI, tipo de documento, códigos de establecimiento y de punto de emisión, rango, estado, barra de consumo con el texto del porcentaje que envía el
   servidor, fecha de autorización, fecha límite, días restantes, nivel de alerta (texto y punto, nunca solo color) y fecha de registro. Estados de carga
@@ -167,8 +167,8 @@ Entrada «Rangos CAI» en el módulo Configuración:
   teclean como texto y se convierten a entero solo si se leen exactos en el navegador (hasta 9007199254740991); no se hace aritmética con ellos. Las dos
   reglas entre campos (último número no menor que el primero; fecha límite posterior a la autorización) se comprueban antes de enviar, comparando, sin
   restar. `cai-range-overlap` se muestra bajo el primer número; los errores de campo de un 400 van bajo su campo.
-- **Detalle.** Todos los campos y el consumo (porcentaje, días y los tres niveles) tal como los envía el servidor. «Activar» solo con `invoicing:approve`,
-  rango `pending` y cuenta distinta de `registeredBy`; «Suspender» con `invoicing:approve` y rango `pending` o `active`. Activar pide confirmación en un
+- **Detalle.** Todos los campos y el consumo (porcentaje, días y los tres niveles) tal como los envía el servidor. «Activar» solo con
+  `invoicing:approve-configuration` (el Super Administrador), rango `pending` y cuenta distinta de `registeredBy`; «Suspender» con `invoicing:approve` y rango `pending` o `active`. Activar pide confirmación en un
   diálogo; suspender pide un motivo obligatorio de hasta 500 caracteres, sin espacios en los bordes ni saltos de línea. Tras cada éxito se invalidan y
   releen el detalle y los listados antes de cerrar el diálogo.
 - **Problemas.** Se registraron `cai-range-overlap`, `cai-range-active-exists`, `cai-range-expired` e `invalid-cai-range-state` en `problem.ts` y
