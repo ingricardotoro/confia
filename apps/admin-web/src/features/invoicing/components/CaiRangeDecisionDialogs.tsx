@@ -1,5 +1,5 @@
 import { useAdminText } from "../../../i18n/use-admin-text.ts";
-import type { CaiRange } from "../../../shared/api/invoicing-operations.ts";
+import type { CaiRange } from "../invoicing-types.ts";
 import { formatIsoDate } from "../../../shared/format/format-date.ts";
 import { TextAreaField } from "../../../shared/resource-screen/components/fields.tsx";
 import { ResourceFormDialog, type ResourceFormView } from "../../../shared/resource-screen/components/ResourceFormDialog.tsx";

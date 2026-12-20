@@ -1,6 +1,6 @@
 import { Badge } from "@confia/ui";
 import { useAdminText } from "../../../i18n/use-admin-text.ts";
-import type { CaiAlertLevel, CaiRangeStatus } from "../../../shared/api/invoicing-operations.ts";
+import type { CaiAlertLevel, CaiRangeStatus } from "../invoicing-types.ts";
 
 const WARNING = "border-(--alert-warning-border) bg-(--alert-warning-bg) text-(--alert-warning-fg)";
 const DESTRUCTIVE = "border-(--alert-destructive-border) bg-(--alert-destructive-bg) text-(--alert-destructive-fg)";

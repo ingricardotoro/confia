@@ -129,6 +129,29 @@ class CaiRangeTest {
     // --- Activating ---
 
     @Test
+    void aRowReadBackFromTheDatabaseMeetsTheSameChecksAsANewRange() {
+        assertThat(rehydrated(FiscalDocumentType.INVOICE, 0, AUTHORIZED, DEADLINE, 0).currentNumber()).isZero();
+        assertThatThrownBy(() -> rehydrated(null, 0, AUTHORIZED, DEADLINE, 0))
+                .isInstanceOf(InvalidCaiRangeValueException.class);
+        assertThatThrownBy(() -> rehydrated(FiscalDocumentType.INVOICE, -1, AUTHORIZED, DEADLINE, 0))
+                .as("before the number one before the first").isInstanceOf(InvalidCaiRangeValueException.class);
+        assertThatThrownBy(() -> rehydrated(FiscalDocumentType.INVOICE, 1001, AUTHORIZED, DEADLINE, 0))
+                .as("past the last number").isInstanceOf(InvalidCaiRangeValueException.class);
+        assertThatThrownBy(() -> rehydrated(FiscalDocumentType.INVOICE, 0, null, DEADLINE, 0))
+                .isInstanceOf(InvalidCaiRangeValueException.class);
+        assertThatThrownBy(() -> rehydrated(FiscalDocumentType.INVOICE, 0, AUTHORIZED, null, 0))
+                .isInstanceOf(InvalidCaiRangeValueException.class);
+        assertThatThrownBy(() -> rehydrated(FiscalDocumentType.INVOICE, 0, AUTHORIZED, DEADLINE, -1))
+                .isInstanceOf(InvalidCaiRangeValueException.class);
+    }
+
+    private static CaiRange rehydrated(FiscalDocumentType type, long currentNumber, LocalDate authorizedOn,
+            LocalDate deadline, long version) {
+        return CaiRange.rehydrate(UUID.randomUUID(), "A1B2C3-D4E5F6", type, "001", "002", 1, 1000, currentNumber,
+                authorizedOn, deadline, CaiRangeStatus.PENDING, REGISTRANT, null, null, null, null, null, version, T0, T0);
+    }
+
+    @Test
     void anotherPersonActivatesAPendingRangeAndTheVersionAdvances() {
         CaiRange pending = range();
 

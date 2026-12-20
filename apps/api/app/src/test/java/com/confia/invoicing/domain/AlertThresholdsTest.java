@@ -27,6 +27,10 @@ class AlertThresholdsTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new AlertThresholds(70, 85, 101, 60, 30, 15))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new AlertThresholds(70, 95, 95, 60, 30, 15))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new AlertThresholds(70, 85, 95, 60, 30, 30))
+                .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new AlertThresholds(70, 85, 95, 30, 30, 15))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new AlertThresholds(70, 85, 95, 60, 30, -1))

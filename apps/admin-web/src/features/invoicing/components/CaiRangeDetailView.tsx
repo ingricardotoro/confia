@@ -1,7 +1,7 @@
 import { Alert, Breadcrumb, Button, Card, ErrorState, PageHeader, Skeleton } from "@confia/ui";
 import type { ReactNode } from "react";
 import { useAdminText } from "../../../i18n/use-admin-text.ts";
-import type { CaiRange } from "../../../shared/api/invoicing-operations.ts";
+import type { CaiRange } from "../invoicing-types.ts";
 import { formatInstant, formatIsoDate } from "../../../shared/format/format-date.ts";
 import { BackLink } from "../../../shared/layout/components/BackLink.tsx";
 import type { ResourceNotice } from "../../../shared/resource-screen/components/ResourceScreen.tsx";

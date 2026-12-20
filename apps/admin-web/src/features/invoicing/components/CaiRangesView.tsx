@@ -1,6 +1,6 @@
 import type { TableColumn } from "@confia/ui";
 import { useAdminText } from "../../../i18n/use-admin-text.ts";
-import type { CaiRange } from "../../../shared/api/invoicing-operations.ts";
+import type { CaiRange } from "../invoicing-types.ts";
 import { formatInstant, formatIsoDate } from "../../../shared/format/format-date.ts";
 import { OptionField, type Option } from "../../../shared/resource-screen/components/fields.tsx";
 import {
