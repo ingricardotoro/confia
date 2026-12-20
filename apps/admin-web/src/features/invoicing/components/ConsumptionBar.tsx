@@ -1,5 +1,5 @@
 import { useAdminText } from "../../../i18n/use-admin-text.ts";
-import type { CaiAlertLevel, CaiRange } from "../../../shared/api/invoicing-operations.ts";
+import type { CaiAlertLevel, CaiRange } from "../invoicing-types.ts";
 import { formatCount } from "../format-count.ts";
 
 /** The colour of the fill follows the alert level the server computed; the level is also written in its own column, so colour is never the only carrier. */
