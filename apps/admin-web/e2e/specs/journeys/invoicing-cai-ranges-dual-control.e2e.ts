@@ -24,6 +24,8 @@ import { expect, recordedCalls } from "../../support/scenario.ts";
 // journeys need; the real rules, with the Honduras day and the database that refuses a second active range, are the backend's.
 const NEW_CAI = "Z9Y8X7-W6V5U4";
 
+// The pages are checked with no dialog open: axe cannot tell the contrast of a text that sits over the overlay of a dialog, and the gate checks the
+// dialogs of these screens with the page behind them hidden (support/a11y-matrix.ts).
 async function expectNoBlockingViolations(page: Page): Promise<void> {
   const outcome = await new AxeBuilder({ page }).withTags([...A11Y_TAGS]).analyze();
   expect(partitionViolations(outcome.violations, outcome.incomplete).blocking.map((violation) => violation.id)).toEqual([]);
@@ -71,7 +73,6 @@ test.describe("the CAI ranges with dual control", () => {
       authorizedOn: "2026-12-01",
       issuanceDeadline: "2027-06-01",
     });
-    await expectNoBlockingViolations(page);
     await registerSubmit(page).click();
 
     await expect(dialog(page)).toBeHidden(SAVE_TIMEOUT);
@@ -108,7 +109,6 @@ test.describe("the CAI ranges with dual control", () => {
 
     await expect(dialog(page).getByRole("heading", { name: "Activar el rango CAI" })).toBeVisible();
     await expect(dialog(page).getByText("Quien registró el rango no puede activarlo.")).toBeVisible();
-    await expectNoBlockingViolations(page);
     await dialog(page).getByRole("button", { name: "Activar rango" }).click();
 
     await expect(dialog(page)).toBeHidden(SAVE_TIMEOUT);

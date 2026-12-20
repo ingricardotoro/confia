@@ -2391,7 +2391,8 @@ export const MATRIX: readonly GateCombination[] = [
       await fillCaiRange(page, true);
       await page.getByRole("dialog").getByRole("button", { name: "Registrar", exact: true }).click();
     },
-    expected: (page) => page.getByRole("dialog").getByText(/Estos números se traslapan con los de otro rango/),
+    // The text shows twice, in the error summary and under the field: either one proves the state.
+    expected: (page) => page.getByRole("dialog").getByText(/Estos números se traslapan con los de otro rango/).first(),
   },
   {
     route: CAI_RANGES,
@@ -2449,7 +2450,8 @@ export const MATRIX: readonly GateCombination[] = [
       await page.getByRole("button", { name: /^Suspender el rango/ }).click();
       await page.getByRole("dialog").getByRole("button", { name: "Suspender rango" }).click();
     },
-    expected: (page) => page.getByRole("dialog").getByText(/Este dato es obligatorio\./),
+    // The text shows twice, in the error summary and under the field: either one proves the state.
+    expected: (page) => page.getByRole("dialog").getByText(/Este dato es obligatorio\./).first(),
   },
   {
     route: CAI_CONFLICTING,
