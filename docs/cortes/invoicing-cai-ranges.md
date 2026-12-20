@@ -25,7 +25,8 @@ En este corte el establecimiento y el punto de emisión son códigos del rango (
   `current_number` = `range_from - 1` al registrarse, estado `pending | active | exhausted | expired | suspended`.
 - Lo autorizado por el SAR es inmutable: la base rechaza cambiar CAI, tipo, códigos, límites y fechas, y rechaza todo borrado.
 - **Doble control (`docs/03` §5.3).** Registrar exige `invoicing:configure` (Contabilidad y Super Administrador) y deja el rango
-  `pending`. Activarlo exige `invoicing:approve` y una persona distinta de quien lo registró.
+  `pending`. Activarlo exige `invoicing:approve-configuration`, que solo tiene el Super Administrador (el aprobador de la
+  configuración fiscal en §5.3; decisión del propietario del 2026-12-19), y una persona distinta de quien lo registró.
 - A lo sumo un rango `active` por institución, establecimiento, punto de emisión y tipo de documento.
 - Dos rangos de la misma combinación no se solapan (supuesto, pendiente de validar con el contador).
 - Suspender (`pending` o `active` → `suspended`) exige `invoicing:approve` y un motivo. No hay reactivación en este corte.
@@ -36,14 +37,14 @@ En este corte el establecimiento y el punto de emisión son códigos del rango (
   
   Se calculan al leer el rango.
 
-## API (`invoicing:configure`, `invoicing:approve`, `invoicing:read`)
+## API (`invoicing:configure`, `invoicing:approve-configuration`, `invoicing:approve`, `invoicing:read`)
 
 | Método y ruta | Permiso |
 |---|---|
 | `GET /api/v1/invoicing/cai-ranges` (paginado, filtro por estado) | `invoicing:read` |
 | `GET /api/v1/invoicing/cai-ranges/{id}` | `invoicing:read` |
 | `POST /api/v1/invoicing/cai-ranges` | `invoicing:configure` |
-| `POST /api/v1/invoicing/cai-ranges/{id}/activation` | `invoicing:approve` |
+| `POST /api/v1/invoicing/cai-ranges/{id}/activation` | `invoicing:approve-configuration` |
 | `POST /api/v1/invoicing/cai-ranges/{id}/suspension` | `invoicing:approve` |
 
 Cada escritura se audita (`invoicing.cai-range.registered|activated|suspended`). Otra institución recibe 404.
@@ -73,7 +74,7 @@ Entrada «Rangos CAI» en el módulo Configuración:
 ## Criterio de aceptación
 
 - Contabilidad registra un rango.
-- Otra persona lo activa y quien lo registró no puede.
+- Otro Super Administrador lo activa; quien lo registró no puede, y el Administrador y Contabilidad tampoco (403).
 - El listado muestra el consumo y los días restantes calculados con el día de Honduras.
 - La base rechaza la edición y el borrado.
 
@@ -112,7 +113,8 @@ Entrada «Rangos CAI» en el módulo Configuración:
   exclusión a `cai-range-active-exists` y `cai-range-overlap`. Cableado explícito en `InvoicingConfiguration` e
   `InvoicingWebConfiguration`, registrados solo en `AdminApplication`.
 - Web: `CaiRangeController` con las cinco rutas de `/api/v1/invoicing/cai-ranges`; permisos en `PermissionedEndpoints`
-  (`invoicing:read`, `invoicing:configure`, `invoicing:approve`) y `x-required-permission` en cada operación.
+  (`invoicing:read`, `invoicing:configure`, `invoicing:approve-configuration` para activar, `invoicing:approve` para
+  suspender) y `x-required-permission` en cada operación.
 
 ### Decisiones y supuestos
 

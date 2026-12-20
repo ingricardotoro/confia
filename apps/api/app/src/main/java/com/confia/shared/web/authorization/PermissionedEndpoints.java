@@ -52,8 +52,8 @@ public final class PermissionedEndpoints {
      * the cash and bank accounts {@code ledger:read} to read and {@code ledger:create} to set, and the five routes of the manual charges
      * of F3 cut 4a: the request needs {@code charges:create}, the list and the detail {@code charges:read}, and the approval and the
      * rejection {@code charges:approve}, and the five routes of the CAI ranges of {@code invoicing}: the list and the
-     * detail need {@code invoicing:read}, the registration {@code invoicing:configure} and the activation and the
-     * suspension {@code invoicing:approve}.
+     * detail need {@code invoicing:read}, the registration {@code invoicing:configure}, the activation {@code
+     * invoicing:approve-configuration} (the Super Administrator only) and the suspension {@code invoicing:approve}.
      * A route of a later
      * change is added here, in the same commit as its controller.
      */
@@ -325,7 +325,7 @@ public final class PermissionedEndpoints {
         endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/invoicing/cai-ranges/{id}",
                 Permission.INVOICING_READ));
         endpoints.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/invoicing/cai-ranges/{id}/activation",
-                Permission.INVOICING_APPROVE));
+                Permission.INVOICING_APPROVE_CONFIGURATION));
         endpoints.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/invoicing/cai-ranges/{id}/suspension",
                 Permission.INVOICING_APPROVE));
         return new PermissionedEndpoints(endpoints);

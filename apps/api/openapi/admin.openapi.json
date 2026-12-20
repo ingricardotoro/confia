@@ -15357,7 +15357,7 @@
         "x-required-permission" : "invoicing:read"
       },
       "post" : {
-        "description" : "Registers what the SAR authorized, as pending; another person with invoicing:approve activates it. The numbers must not overlap those of another range of the same establishment, emission point and document type, whatever its status. What is registered can never be edited. Needs the permission invoicing:configure.",
+        "description" : "Registers what the SAR authorized, as pending; another person with invoicing:approve-configuration activates it. The numbers must not overlap those of another range of the same establishment, emission point and document type, whatever its status. What is registered can never be edited. Needs the permission invoicing:configure.",
         "operationId" : "registerCaiRange",
         "requestBody" : {
           "content" : {
@@ -15524,7 +15524,7 @@
     },
     "/api/v1/invoicing/cai-ranges/{id}/activation" : {
       "post" : {
-        "description" : "Activates a pending range. It takes no body. The person who registered the range cannot activate it (self-approval-forbidden); a range past its deadline in Honduras cannot be activated (cai-range-expired); at most one range per establishment, emission point and document type is active (cai-range-active-exists). Needs the permission invoicing:approve.",
+        "description" : "Activates a pending range. It takes no body. The person who registered the range cannot activate it (self-approval-forbidden); a range past its deadline in Honduras cannot be activated (cai-range-expired); at most one range per establishment, emission point and document type is active (cai-range-active-exists). Needs the permission invoicing:approve-configuration, which only the Super Administrator holds.",
         "operationId" : "activateCaiRange",
         "parameters" : [ {
           "in" : "path",
@@ -15574,7 +15574,7 @@
                 }
               }
             },
-            "description" : "The account does not hold invoicing:approve, it is the one that registered the range (self-approval-forbidden), or the Origin is missing or not allowed (forbidden, csrf-invalid)"
+            "description" : "The account does not hold invoicing:approve-configuration, it is the one that registered the range (self-approval-forbidden), or the Origin is missing or not allowed (forbidden, csrf-invalid)"
           },
           "404" : {
             "content" : {
@@ -15612,7 +15612,7 @@
         } ],
         "summary" : "Activates a pending CAI range",
         "tags" : [ "invoicing-cai-ranges" ],
-        "x-required-permission" : "invoicing:approve"
+        "x-required-permission" : "invoicing:approve-configuration"
       }
     },
     "/api/v1/invoicing/cai-ranges/{id}/suspension" : {

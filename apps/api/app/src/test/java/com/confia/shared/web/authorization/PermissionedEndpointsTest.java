@@ -297,7 +297,7 @@ class PermissionedEndpointsTest {
         expected.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/invoicing/cai-ranges/{id}",
                 Permission.INVOICING_READ));
         expected.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/invoicing/cai-ranges/{id}/activation",
-                Permission.INVOICING_APPROVE));
+                Permission.INVOICING_APPROVE_CONFIGURATION));
         expected.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/invoicing/cai-ranges/{id}/suspension",
                 Permission.INVOICING_APPROVE));
 

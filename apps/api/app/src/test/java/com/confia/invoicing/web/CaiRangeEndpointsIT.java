@@ -59,9 +59,9 @@ import tools.jackson.databind.JsonNode;
  * made by the production issuer; the accounts, the roles and the institution are seeded as the owner of the schema; every
  * test has an institution of its own.
  *
- * <p>The accountant registers and holds {@code invoicing:approve} too, so it is the person the dual control must stop; the
- * administrator holds {@code invoicing:approve} and not {@code invoicing:configure}, so it is the second person; the cashier
- * only reads. The CAI and the codes are inputs of the cases, never real fiscal values. Every case asserts the status, the
+ * <p>The accountant registers; only the Super Administrator holds {@code invoicing:approve-configuration} and activates, and
+ * a Super Administrator who registered is the person the dual control must stop; the administrator suspends with {@code
+ * invoicing:approve} but neither registers nor activates; the cashier only reads. The CAI and the codes are inputs of the cases, never real fiscal values. Every case asserts the status, the
  * problem code, the row and the audit entries.
  */
 class CaiRangeEndpointsIT extends CommittingPostgresIntegrationTest {
@@ -110,10 +110,10 @@ class CaiRangeEndpointsIT extends CommittingPostgresIntegrationTest {
     // --- The acceptance criterion ---
 
     @Test
-    void anAccountantRegistersAnAdministratorActivatesAndTheListShowsTheConsumptionWithTheDayOfHonduras()
+    void anAccountantRegistersTheSuperAdministratorActivatesAndTheListShowsTheConsumptionWithTheDayOfHonduras()
             throws SQLException {
         Member accountant = member(StaffRole.ACCOUNTING.code());
-        Member administrator = sameInstitution(accountant.institution(), StaffRole.ADMINISTRATOR.code());
+        Member superAdmin = sameInstitution(accountant.institution(), StaffRole.SUPER_ADMIN.code());
 
         HttpResponse<String> registered = post(RANGES, accountant, body("A1B2C3-D4E5F6", "invoice", "001", "002", 1, 1000,
                 today().minusDays(10), today().plusDays(90)));
@@ -140,17 +140,17 @@ class CaiRangeEndpointsIT extends CommittingPostgresIntegrationTest {
         assertThat(rowOf(id)).containsEntry("status", "pending").containsEntry("current_number", "0")
                 .containsEntry("registered_by", accountant.account().toString()).containsEntry("activated_by", null);
 
-        HttpResponse<String> activated = post(RANGES + "/" + id + "/activation", administrator, null);
+        HttpResponse<String> activated = post(RANGES + "/" + id + "/activation", superAdmin, null);
         JsonNode active = HarnessProcess.json(activated);
         assertThat(activated.statusCode()).as(activated.body()).isEqualTo(200);
         assertThat(active.get("status").asString()).isEqualTo("active");
-        assertThat(active.get("activatedBy").asString()).isEqualTo(administrator.account().toString());
+        assertThat(active.get("activatedBy").asString()).isEqualTo(superAdmin.account().toString());
         assertThat(active.get("registeredBy").asString()).isEqualTo(accountant.account().toString());
         assertThat(active.get("version").asLong()).isEqualTo(1);
         assertThat(rowOf(id)).containsEntry("status", "active")
-                .containsEntry("activated_by", administrator.account().toString()).containsEntry("version", "1");
+                .containsEntry("activated_by", superAdmin.account().toString()).containsEntry("version", "1");
 
-        JsonNode page = HarnessProcess.json(get(RANGES, administrator));
+        JsonNode page = HarnessProcess.json(get(RANGES, superAdmin));
         assertThat(page.get("total").asLong()).isEqualTo(1);
         assertThat(page.get("items").get(0).get("status").asString()).isEqualTo("active");
         assertThat(page.get("items").get(0).get("consumption").get("daysRemaining").asLong()).isEqualTo(90);
@@ -167,10 +167,10 @@ class CaiRangeEndpointsIT extends CommittingPostgresIntegrationTest {
         assertThat(entries.get(0)[6]).isEqualTo(accountant.account().toString());
         assertThat(entries.get(1)[3]).contains("\"status\": \"pending\"");
         assertThat(entries.get(1)[4]).contains("\"status\": \"active\"")
-                .contains("\"activatedBy\": \"" + administrator.account() + "\"")
+                .contains("\"activatedBy\": \"" + superAdmin.account() + "\"")
                 .contains("\"registeredBy\": \"" + accountant.account() + "\"");
-        assertThat(entries.get(1)[6]).isEqualTo(administrator.account().toString());
-        assertThat(entries.get(1)[7]).isEqualTo(administrator.account().toString());
+        assertThat(entries.get(1)[6]).isEqualTo(superAdmin.account().toString());
+        assertThat(entries.get(1)[7]).isEqualTo(superAdmin.account().toString());
     }
 
     // --- Dual control ---
@@ -182,7 +182,8 @@ class CaiRangeEndpointsIT extends CommittingPostgresIntegrationTest {
                 today().minusDays(1), today().plusDays(30)))).get("id").asString();
         int entries = entriesOf(accountant.institution()).size();
 
-        assertProblem(post(RANGES + "/" + id + "/activation", accountant, null), 403, "self-approval-forbidden");
+        // Accounting registers but never activates: the permission is refused before the dual control is reached.
+        assertProblem(post(RANGES + "/" + id + "/activation", accountant, null), 403, "forbidden");
 
         assertThat(rowOf(id)).containsEntry("status", "pending").containsEntry("activated_by", null)
                 .containsEntry("version", "0");
@@ -203,10 +204,11 @@ class CaiRangeEndpointsIT extends CommittingPostgresIntegrationTest {
     // --- Permissions ---
 
     @Test
-    void theCashierReadsButCannotRegisterActivateNorSuspendAndTheAdministratorCannotRegister() throws SQLException {
+    void theCashierReadsButCannotRegisterActivateNorSuspendTheAdministratorCannotRegisterAndOnlyTheSuperAdministratorActivates() throws SQLException {
         Member accountant = member(StaffRole.ACCOUNTING.code());
         Member cashier = sameInstitution(accountant.institution(), StaffRole.CASHIER.code());
         Member administrator = sameInstitution(accountant.institution(), StaffRole.ADMINISTRATOR.code());
+        Member colleague = sameInstitution(accountant.institution(), StaffRole.ACCOUNTING.code());
         String id = created(post(RANGES, accountant, body("ABC", "invoice", "001", "001", 1, 100, today().minusDays(1),
                 today().plusDays(30)))).get("id").asString();
         int entries = entriesOf(accountant.institution()).size();
@@ -219,6 +221,9 @@ class CaiRangeEndpointsIT extends CommittingPostgresIntegrationTest {
                 today().plusDays(30))), 403, "forbidden");
         assertProblem(post(RANGES + "/" + id + "/activation", cashier, null), 403, "forbidden");
         assertProblem(post(RANGES + "/" + id + "/suspension", cashier, REASON), 403, "forbidden");
+        // Approving invoices is not approving the fiscal configuration (docs/03, section 5.3).
+        assertProblem(post(RANGES + "/" + id + "/activation", administrator, null), 403, "forbidden");
+        assertProblem(post(RANGES + "/" + id + "/activation", colleague, null), 403, "forbidden");
 
         assertThat(rangeCountOf(accountant.institution())).isEqualTo(1);
         assertThat(rowOf(id)).containsEntry("status", "pending");
@@ -265,32 +270,32 @@ class CaiRangeEndpointsIT extends CommittingPostgresIntegrationTest {
     void aSecondActiveRangeOfTheSameCombinationAnswers409AndNeitherOtherCombinationsNorASuspendedFirstAreBlocked()
             throws SQLException {
         Member accountant = member(StaffRole.ACCOUNTING.code());
-        Member administrator = sameInstitution(accountant.institution(), StaffRole.ADMINISTRATOR.code());
+        Member superAdmin = sameInstitution(accountant.institution(), StaffRole.SUPER_ADMIN.code());
         String first = created(post(RANGES, accountant, range("001", "001", "invoice", 1, 100))).get("id").asString();
         String second = created(post(RANGES, accountant, range("001", "001", "invoice", 101, 200))).get("id").asString();
         String otherPoint = created(post(RANGES, accountant, range("001", "002", "invoice", 1, 100))).get("id").asString();
-        assertThat(post(RANGES + "/" + first + "/activation", administrator, null).statusCode()).isEqualTo(200);
+        assertThat(post(RANGES + "/" + first + "/activation", superAdmin, null).statusCode()).isEqualTo(200);
         int entries = entriesOf(accountant.institution()).size();
 
-        assertProblem(post(RANGES + "/" + second + "/activation", administrator, null), 409, "cai-range-active-exists");
+        assertProblem(post(RANGES + "/" + second + "/activation", superAdmin, null), 409, "cai-range-active-exists");
 
         assertThat(rowOf(second)).containsEntry("status", "pending").containsEntry("version", "0");
         assertThat(entriesOf(accountant.institution())).hasSize(entries);
-        assertThat(post(RANGES + "/" + otherPoint + "/activation", administrator, null).statusCode()).isEqualTo(200);
-        assertThat(post(RANGES + "/" + first + "/suspension", administrator, REASON).statusCode()).isEqualTo(200);
-        assertThat(post(RANGES + "/" + second + "/activation", administrator, null).statusCode()).isEqualTo(200);
+        assertThat(post(RANGES + "/" + otherPoint + "/activation", superAdmin, null).statusCode()).isEqualTo(200);
+        assertThat(post(RANGES + "/" + first + "/suspension", superAdmin, REASON).statusCode()).isEqualTo(200);
+        assertThat(post(RANGES + "/" + second + "/activation", superAdmin, null).statusCode()).isEqualTo(200);
     }
 
     @Test
     void twoActivationsOfTheSameCombinationAtTheSameInstantLeaveExactlyOneActive() throws Exception {
         Member accountant = member(StaffRole.ACCOUNTING.code());
-        Member administrator = sameInstitution(accountant.institution(), StaffRole.ADMINISTRATOR.code());
+        Member superAdmin = sameInstitution(accountant.institution(), StaffRole.SUPER_ADMIN.code());
         String first = created(post(RANGES, accountant, range("001", "001", "invoice", 1, 100))).get("id").asString();
         String second = created(post(RANGES, accountant, range("001", "001", "invoice", 101, 200))).get("id").asString();
 
         List<Integer> statuses = concurrently(
-                () -> post(RANGES + "/" + first + "/activation", administrator, null).statusCode(),
-                () -> post(RANGES + "/" + second + "/activation", administrator, null).statusCode());
+                () -> post(RANGES + "/" + first + "/activation", superAdmin, null).statusCode(),
+                () -> post(RANGES + "/" + second + "/activation", superAdmin, null).statusCode());
 
         assertThat(statuses).containsExactlyInAnyOrder(200, 409);
         assertThat(countOf("select count(*) from invoicing_cai_range where institution_id = ? and status = 'active'",
@@ -317,7 +322,7 @@ class CaiRangeEndpointsIT extends CommittingPostgresIntegrationTest {
     @Test
     void anOverdueRangeCannotBeActivatedAndShowsExpiredWhileOneWhoseDeadlineIsTodayStillCan() throws SQLException {
         Member accountant = member(StaffRole.ACCOUNTING.code());
-        Member administrator = sameInstitution(accountant.institution(), StaffRole.ADMINISTRATOR.code());
+        Member superAdmin = sameInstitution(accountant.institution(), StaffRole.SUPER_ADMIN.code());
         LocalDate today = today();
         JsonNode overdueRange = created(post(RANGES, accountant, bodyOf("001", "001", "invoice", 1, 10,
                 today.minusDays(30), today.minusDays(1))));
@@ -329,11 +334,11 @@ class CaiRangeEndpointsIT extends CommittingPostgresIntegrationTest {
         assertThat(overdueRange.get("status").asString()).as("shown expired, stored pending").isEqualTo("expired");
         assertThat(overdueRange.get("consumption").get("daysRemaining").asLong()).isZero();
         assertThat(overdueRange.get("consumption").get("alertLevel").asString()).isEqualTo("none");
-        assertProblem(post(RANGES + "/" + overdue + "/activation", administrator, null), 409, "cai-range-expired");
+        assertProblem(post(RANGES + "/" + overdue + "/activation", superAdmin, null), 409, "cai-range-expired");
         assertThat(rowOf(overdue)).containsEntry("status", "pending");
         assertThat(entriesOf(accountant.institution())).hasSize(entries);
 
-        JsonNode active = HarnessProcess.json(post(RANGES + "/" + lastDay + "/activation", administrator, null));
+        JsonNode active = HarnessProcess.json(post(RANGES + "/" + lastDay + "/activation", superAdmin, null));
         assertThat(active.get("status").asString()).isEqualTo("active");
         assertThat(active.get("consumption").get("daysRemaining").asLong()).isZero();
         assertThat(active.get("consumption").get("alertLevel").asString()).isEqualTo("critical");
@@ -343,7 +348,7 @@ class CaiRangeEndpointsIT extends CommittingPostgresIntegrationTest {
     void theListFiltersByTheStatusItShowsPagesAndRefusesAnAbsurdSizeAnUnknownStatusAndAnUnknownSort()
             throws SQLException {
         Member accountant = member(StaffRole.ACCOUNTING.code());
-        Member administrator = sameInstitution(accountant.institution(), StaffRole.ADMINISTRATOR.code());
+        Member superAdmin = sameInstitution(accountant.institution(), StaffRole.SUPER_ADMIN.code());
         LocalDate today = today();
         String pending = created(post(RANGES, accountant, bodyOf("001", "001", "invoice", 1, 10, today.minusDays(5),
                 today.plusDays(200)))).get("id").asString();
@@ -353,27 +358,27 @@ class CaiRangeEndpointsIT extends CommittingPostgresIntegrationTest {
                 today.minusDays(2)))).get("id").asString();
         String suspended = created(post(RANGES, accountant, bodyOf("001", "001", "invoice", 31, 40, today.minusDays(5),
                 today.plusDays(300)))).get("id").asString();
-        post(RANGES + "/" + active + "/activation", administrator, null);
-        post(RANGES + "/" + suspended + "/suspension", administrator, REASON);
+        post(RANGES + "/" + active + "/activation", superAdmin, null);
+        post(RANGES + "/" + suspended + "/suspension", superAdmin, REASON);
 
-        assertThat(idsOf(get(RANGES, administrator))).containsExactly(overdue, active, pending, suspended);
-        assertThat(idsOf(get(RANGES + "?sort=issuanceDeadline,desc", administrator)))
+        assertThat(idsOf(get(RANGES, superAdmin))).containsExactly(overdue, active, pending, suspended);
+        assertThat(idsOf(get(RANGES + "?sort=issuanceDeadline,desc", superAdmin)))
                 .containsExactly(suspended, pending, active, overdue);
-        assertThat(idsOf(get(RANGES + "?status=pending", administrator))).containsExactly(pending);
-        assertThat(idsOf(get(RANGES + "?status=active", administrator))).containsExactly(active);
-        assertThat(idsOf(get(RANGES + "?status=expired", administrator))).containsExactly(overdue);
-        assertThat(idsOf(get(RANGES + "?status=suspended", administrator))).containsExactly(suspended);
-        assertThat(idsOf(get(RANGES + "?status=exhausted", administrator))).isEmpty();
-        JsonNode second = HarnessProcess.json(get(RANGES + "?page=1&size=3", administrator));
+        assertThat(idsOf(get(RANGES + "?status=pending", superAdmin))).containsExactly(pending);
+        assertThat(idsOf(get(RANGES + "?status=active", superAdmin))).containsExactly(active);
+        assertThat(idsOf(get(RANGES + "?status=expired", superAdmin))).containsExactly(overdue);
+        assertThat(idsOf(get(RANGES + "?status=suspended", superAdmin))).containsExactly(suspended);
+        assertThat(idsOf(get(RANGES + "?status=exhausted", superAdmin))).isEmpty();
+        JsonNode second = HarnessProcess.json(get(RANGES + "?page=1&size=3", superAdmin));
         assertThat(second.get("items")).hasSize(1);
         assertThat(second.get("total").asLong()).isEqualTo(4);
         assertThat(second.get("page").asInt()).isEqualTo(1);
         assertThat(second.get("size").asInt()).isEqualTo(3);
-        assertProblem(get(RANGES + "?size=201", administrator), 400, "validation-failed");
-        assertProblem(get(RANGES + "?size=0", administrator), 400, "validation-failed");
-        assertProblem(get(RANGES + "?page=-1", administrator), 400, "validation-failed");
-        assertProblem(get(RANGES + "?status=bogus", administrator), 400, "validation-failed");
-        assertProblem(get(RANGES + "?sort=cai", administrator), 400, "validation-failed");
+        assertProblem(get(RANGES + "?size=201", superAdmin), 400, "validation-failed");
+        assertProblem(get(RANGES + "?size=0", superAdmin), 400, "validation-failed");
+        assertProblem(get(RANGES + "?page=-1", superAdmin), 400, "validation-failed");
+        assertProblem(get(RANGES + "?status=bogus", superAdmin), 400, "validation-failed");
+        assertProblem(get(RANGES + "?sort=cai", superAdmin), 400, "validation-failed");
     }
 
     // --- Consumption and the alert levels over the API ---
@@ -506,8 +511,9 @@ class CaiRangeEndpointsIT extends CommittingPostgresIntegrationTest {
     void anAdministratorSuspendsAnActiveRangeWithAReasonAndTheRowAndTheEntryRecordWhoWhenAndWhy() throws SQLException {
         Member accountant = member(StaffRole.ACCOUNTING.code());
         Member administrator = sameInstitution(accountant.institution(), StaffRole.ADMINISTRATOR.code());
+        Member superAdmin = sameInstitution(accountant.institution(), StaffRole.SUPER_ADMIN.code());
         String id = created(post(RANGES, accountant, range("001", "001", "invoice", 1, 100))).get("id").asString();
-        post(RANGES + "/" + id + "/activation", administrator, null);
+        post(RANGES + "/" + id + "/activation", superAdmin, null);
 
         HttpResponse<String> response = post(RANGES + "/" + id + "/suspension", administrator,
                 "{\"reason\":\"  CAI revocado por el SAR  \"}");
@@ -518,7 +524,7 @@ class CaiRangeEndpointsIT extends CommittingPostgresIntegrationTest {
         assertThat(suspended.get("suspendedBy").asString()).isEqualTo(administrator.account().toString());
         assertThat(suspended.get("suspensionReason").asString()).isEqualTo("CAI revocado por el SAR");
         assertThat(suspended.get("activatedBy").asString()).as("the activation stays in the record")
-                .isEqualTo(administrator.account().toString());
+                .isEqualTo(superAdmin.account().toString());
         assertThat(suspended.get("version").asLong()).isEqualTo(2);
         assertThat(rowOf(id)).containsEntry("status", "suspended").containsEntry("suspension_reason",
                 "CAI revocado por el SAR");
@@ -536,6 +542,7 @@ class CaiRangeEndpointsIT extends CommittingPostgresIntegrationTest {
     void aBlankReasonASecondSuspensionAndTheActivationOfASuspendedRangeAreRefusedAndWriteNothing() throws SQLException {
         Member accountant = member(StaffRole.ACCOUNTING.code());
         Member administrator = sameInstitution(accountant.institution(), StaffRole.ADMINISTRATOR.code());
+        Member superAdmin = sameInstitution(accountant.institution(), StaffRole.SUPER_ADMIN.code());
         String id = created(post(RANGES, accountant, range("001", "001", "invoice", 1, 100))).get("id").asString();
         int entries = entriesOf(accountant.institution()).size();
 
@@ -553,7 +560,7 @@ class CaiRangeEndpointsIT extends CommittingPostgresIntegrationTest {
         entries = entriesOf(accountant.institution()).size();
         assertProblem(post(RANGES + "/" + id + "/suspension", administrator, "{\"reason\":\"Otra vez\"}"), 409,
                 "invalid-cai-range-state");
-        assertProblem(post(RANGES + "/" + id + "/activation", administrator, null), 409, "invalid-cai-range-state");
+        assertProblem(post(RANGES + "/" + id + "/activation", superAdmin, null), 409, "invalid-cai-range-state");
         assertThat(rowOf(id)).containsEntry("status", "suspended").containsEntry("suspension_reason", "Motivo")
                 .containsEntry("version", "1");
         assertThat(entriesOf(accountant.institution())).hasSize(entries);
@@ -562,12 +569,12 @@ class CaiRangeEndpointsIT extends CommittingPostgresIntegrationTest {
     @Test
     void anActiveRangeCannotBeActivatedAgain() throws SQLException {
         Member accountant = member(StaffRole.ACCOUNTING.code());
-        Member administrator = sameInstitution(accountant.institution(), StaffRole.ADMINISTRATOR.code());
+        Member superAdmin = sameInstitution(accountant.institution(), StaffRole.SUPER_ADMIN.code());
         String id = created(post(RANGES, accountant, range("001", "001", "invoice", 1, 100))).get("id").asString();
-        post(RANGES + "/" + id + "/activation", administrator, null);
+        post(RANGES + "/" + id + "/activation", superAdmin, null);
         int entries = entriesOf(accountant.institution()).size();
 
-        assertProblem(post(RANGES + "/" + id + "/activation", administrator, null), 409, "invalid-cai-range-state");
+        assertProblem(post(RANGES + "/" + id + "/activation", superAdmin, null), 409, "invalid-cai-range-state");
 
         assertThat(rowOf(id)).containsEntry("version", "1");
         assertThat(entriesOf(accountant.institution())).hasSize(entries);

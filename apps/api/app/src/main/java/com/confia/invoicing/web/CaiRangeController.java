@@ -34,8 +34,9 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * The five routes of {@code /api/v1/invoicing/cai-ranges} (docs/cortes/invoicing-cai-ranges.md). The permission each route
  * needs is decided before the controller runs, by the permission decider over {@code PermissionedEndpoints}: {@code
- * invoicing:read} for the list and the detail, {@code invoicing:configure} for the registration, and {@code
- * invoicing:approve} for the activation and the suspension. The institution and the actor are the ones of the token, never
+ * invoicing:read} for the list and the detail, {@code invoicing:configure} for the registration, {@code
+ * invoicing:approve-configuration} for the activation (the Super Administrator only, docs/03 section 5.3) and {@code
+ * invoicing:approve} for the suspension. The institution and the actor are the ones of the token, never
  * members of a request, and nothing is edited or deleted: a range is registered, activated by another person, and
  * suspended. A configuration write takes no {@code Idempotency-Key} (the precedent of the catalog); repeating one is refused
  * by the status or the overlap.
@@ -102,8 +103,8 @@ public class CaiRangeController {
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(operationId = "registerCaiRange", tags = TAG, summary = "Registers a CAI range",
-            description = "Registers what the SAR authorized, as pending; another person with invoicing:approve activates "
-                    + "it. The numbers must not overlap those of another range of the same establishment, emission "
+            description = "Registers what the SAR authorized, as pending; another person with "
+                    + "invoicing:approve-configuration activates it. The numbers must not overlap those of another range of the same establishment, emission "
                     + "point and document type, whatever its status. What is registered can never be edited. Needs the "
                     + "permission invoicing:configure.",
             security = @SecurityRequirement(name = ContractSchemas.BEARER_AUTH),
@@ -170,10 +171,11 @@ public class CaiRangeController {
             description = "Activates a pending range. It takes no body. The person who registered the range cannot "
                     + "activate it (self-approval-forbidden); a range past its deadline in Honduras cannot be activated "
                     + "(cai-range-expired); at most one range per establishment, emission point and document type is "
-                    + "active (cai-range-active-exists). Needs the permission invoicing:approve.",
+                    + "active (cai-range-active-exists). Needs the permission invoicing:approve-configuration, which only the "
+                    + "Super Administrator holds.",
             security = @SecurityRequirement(name = ContractSchemas.BEARER_AUTH),
             extensions = @Extension(properties =
-                    @ExtensionProperty(name = "x-required-permission", value = "invoicing:approve")))
+                    @ExtensionProperty(name = "x-required-permission", value = "invoicing:approve-configuration")))
     @ApiResponse(responseCode = "200", description = "The range, active",
             content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                     schema = @Schema(implementation = CaiRangeResponse.class)))
@@ -184,8 +186,8 @@ public class CaiRangeController {
                     + "accepted (token-expired, token-invalid)",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM_DETAIL_REF)))
     @ApiResponse(responseCode = "403",
-            description = "The account does not hold invoicing:approve, it is the one that registered the range "
-                    + "(self-approval-forbidden), or the Origin is missing or not allowed (forbidden, csrf-invalid)",
+            description = "The account does not hold invoicing:approve-configuration, it is the one that registered "
+                    + "the range (self-approval-forbidden), or the Origin is missing or not allowed (forbidden, csrf-invalid)",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM_DETAIL_REF)))
     @ApiResponse(responseCode = "404",
             description = "The range does not exist in the institution of the token (resource-not-found)",
