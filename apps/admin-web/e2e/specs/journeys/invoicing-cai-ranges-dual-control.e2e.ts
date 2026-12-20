@@ -18,7 +18,7 @@ import {
 import { expect, recordedCalls } from "../../support/scenario.ts";
 
 // The CAI ranges with dual control (invoicing-cai-ranges cut): Accounting registers a range that SAR authorized and it is born pending; the person who
-// registered it is not offered «Activar»; another person with the permission to approve activates a pending range; the list then shows the consumption
+// registered it is not offered «Activar»; a Super Administrator who did not register it activates a pending range; the list then shows the consumption
 // and the days remaining the server computed, and a range is suspended with a reason. The screens compute nothing: the percentage, the days and the
 // alert levels are the figures the SIMULATED API sent. Real Chromium, the production build and the SIMULATED API, which repeats only the rules these
 // journeys need; the real rules, with the Honduras day and the database that refuses a second active range, are the backend's.
@@ -75,7 +75,7 @@ test.describe("the CAI ranges with dual control", () => {
     await registerSubmit(page).click();
 
     await expect(dialog(page)).toBeHidden(SAVE_TIMEOUT);
-    await expect(resultNotice(page)).toContainText(`Se registró el rango «${NEW_CAI}». Queda pendiente: otra persona con permiso de aprobación debe activarlo.`);
+    await expect(resultNotice(page)).toContainText(`Se registró el rango «${NEW_CAI}». Queda pendiente: debe activarlo un Super Administrador distinto de usted.`);
     const created = caiRow(page, NEW_CAI);
     await expect(created).toContainText("Pendiente");
     await expect(created).toContainText("0.00 % consumido");
