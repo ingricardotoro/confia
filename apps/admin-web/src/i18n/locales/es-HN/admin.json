@@ -3027,7 +3027,7 @@
     "title": "Facturación",
     "caiRanges": {
       "heading": "Rangos CAI",
-      "description": "Rangos de numeración que autoriza el SAR para emitir documentos fiscales. Un rango se registra como pendiente y otra persona con permiso de aprobación lo activa.",
+      "description": "Rangos de numeración que autoriza el SAR para emitir documentos fiscales. Un rango se registra como pendiente y lo activa un Super Administrador distinto de quien lo registró.",
       "caption": "Rangos CAI de la institución",
       "create": "Registrar rango",
       "emptyTitle": "Todavía no hay rangos CAI",
@@ -3075,10 +3075,10 @@
       "consumptionValueText": "{percent} % consumido: {consumed} de {total} números",
       "form": {
         "createTitle": "Registrar un rango CAI",
-        "createDescription": "Anote los datos de la autorización del SAR tal como aparecen en ella. El rango queda pendiente hasta que otra persona con permiso de aprobación lo active, y lo registrado no se puede editar después.",
+        "createDescription": "Anote los datos de la autorización del SAR tal como aparecen en ella. El rango queda pendiente hasta que lo active un Super Administrador distinto de usted, y lo registrado no se puede editar después.",
         "submit": "Registrar",
         "sending": "Registrando el rango.",
-        "saved": "Se registró el rango «{cai}». Queda pendiente: otra persona con permiso de aprobación debe activarlo.",
+        "saved": "Se registró el rango «{cai}». Queda pendiente: debe activarlo un Super Administrador distinto de usted.",
         "provisional": "Los formatos de estos datos son provisionales hasta que el contador los valide.",
         "fields": {
           "cai": "CAI",
@@ -3132,7 +3132,7 @@
           "alertLevel": "Nivel de alerta"
         },
         "noValue": "Sin dato",
-        "pendingNote": "Este rango está pendiente: todavía no se puede usar. Otra persona con permiso de aprobación debe activarlo.",
+        "pendingNote": "Este rango está pendiente: todavía no se puede usar. Debe activarlo un Super Administrador distinto de quien lo registró.",
         "expiredNote": "La fecha límite de emisión de este rango ya pasó. No se puede activar.",
         "suspendedNote": "Este rango está suspendido y no se puede reactivar. Si debe volver a usarse, regístrelo de nuevo.",
         "exhaustedNote": "Este rango agotó sus números autorizados.",
@@ -3162,7 +3162,7 @@
       "overlap": "Estos números se traslapan con los de otro rango del mismo establecimiento, punto de emisión y tipo de documento.",
       "rangeOrder": "El último número no puede ser menor que el primero.",
       "deadlineOrder": "La fecha límite de emisión debe ser posterior a la fecha de autorización.",
-      "selfApproval": "Quien registró el rango no puede activarlo. Pida a otra persona con permiso de aprobación que lo active."
+      "selfApproval": "Quien registró el rango no puede activarlo. Pida a otro Super Administrador que lo active."
     }
   },
   "scholarships": {

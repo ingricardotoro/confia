@@ -143,10 +143,17 @@ describe("who is offered which action", () => {
     expect(screen.getByRole("button", { name: SUSPEND })).toBeInTheDocument();
   });
 
-  it("offers neither action without invoicing:approve", async () => {
-    await open(pending(), { permissions: without("invoicing:approve") });
+  it("offers Suspender but not Activar without invoicing:approve-configuration, as to an Administrator or an accountant", async () => {
+    await open(pending(), { permissions: without("invoicing:approve-configuration") });
 
     expect(screen.queryByRole("button", { name: ACTIVATE })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: SUSPEND })).toBeInTheDocument();
+  });
+
+  it("offers Activar but not Suspender without invoicing:approve", async () => {
+    await open(pending(), { permissions: without("invoicing:approve") });
+
+    expect(screen.getByRole("button", { name: ACTIVATE })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: SUSPEND })).not.toBeInTheDocument();
   });
 

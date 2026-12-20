@@ -254,7 +254,7 @@ describe("registering a CAI range", () => {
 
     await user.click(within(dialog).getByRole("button", { name: "Registrar" }));
 
-    expect(await screen.findByText(/Se registró el rango «EEEE55-FFFF66». Queda pendiente: otra persona con permiso de aprobación debe activarlo./, undefined, TIMEOUT)).toBeInTheDocument();
+    expect(await screen.findByText(/Se registró el rango «EEEE55-FFFF66». Queda pendiente: debe activarlo un Super Administrador distinto de usted./, undefined, TIMEOUT)).toBeInTheDocument();
     expect(posts()).toHaveLength(1);
     expect(bodyOf(posts()[0])).toEqual(NEW_RANGE);
     expect(posts()[0]?.headers.has("Idempotency-Key")).toBe(false);

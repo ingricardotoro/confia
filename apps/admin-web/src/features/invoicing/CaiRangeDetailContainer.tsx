@@ -17,8 +17,9 @@ export interface CaiRangeDetailContainerProps {
 type Decision = "activate" | "suspend";
 
 /**
- * One CAI range with its consumption. A pending range offers Activar (to whoever holds `invoicing:approve` and did not register it) and
- * Suspender; an active one offers Suspender, each an explicit dialog. The interface hides what the person would be refused, but the server
+ * One CAI range with its consumption. A pending range offers Activar (to whoever holds `invoicing:approve-configuration`, the Super
+ * Administrator only, and did not register it) and Suspender (to whoever holds `invoicing:approve`); an active one offers Suspender, each an
+ * explicit dialog. The interface hides what the person would be refused, but the server
  * decides: it refuses the registrant, anyone without the permission, and a range that is no longer in the state the screen showed. When the server
  * confirms, the range is read again before the dialog closes, and the person is told.
  */
@@ -46,7 +47,8 @@ export function CaiRangeDetailContainer({ caiRangeId }: CaiRangeDetailContainerP
 
   const state = stateOf();
   const range = state.kind === "ready" ? state.range : undefined;
-  const mayApprove = can("invoicing:approve");
+  const mayActivate = can("invoicing:approve-configuration");
+  const maySuspend = can("invoicing:approve");
   const open = (decision: Decision) => () => {
     setNotice(undefined);
     setDeciding(decision);
@@ -66,8 +68,8 @@ export function CaiRangeDetailContainer({ caiRangeId }: CaiRangeDetailContainerP
         notice={notice}
         backHref={INVOICING_PATHS.caiRanges}
         onBack={() => void navigate({ to: INVOICING_PATHS.caiRanges })}
-        onActivate={range !== undefined && mayApprove && mayOfferActivation(range, accountId) ? open("activate") : undefined}
-        onSuspend={range !== undefined && mayApprove && mayOfferSuspension(range) ? open("suspend") : undefined}
+        onActivate={range !== undefined && mayActivate && mayOfferActivation(range, accountId) ? open("activate") : undefined}
+        onSuspend={range !== undefined && maySuspend && mayOfferSuspension(range) ? open("suspend") : undefined}
       />
       {range === undefined || deciding === undefined ? null : deciding === "activate" ? (
         <ActivateCaiRangeContainer range={range} onClose={close} onDecided={decided("invoicing.caiRanges.detail.activated")} />
