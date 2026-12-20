@@ -837,7 +837,6 @@ class CaiRangeEndpointsIT extends CommittingPostgresIntegrationTest {
         }
     }
 
-    /** action, entity type, entity id, before, after, reason, actor, approver of every entry of invoicing, oldest first. */
     /** Every action the audit log holds for the institution, refusals included, in order. */
     private static List<String> actionsOf(UUID institution) throws SQLException {
         List<String> rows = new ArrayList<>();
@@ -854,6 +853,7 @@ class CaiRangeEndpointsIT extends CommittingPostgresIntegrationTest {
         return rows;
     }
 
+    /** action, entity type, entity id, before, after, reason, actor, approver of every entry of invoicing, oldest first. */
     private static List<String[]> entriesOf(UUID institution) throws SQLException {
         List<String[]> rows = new ArrayList<>();
         try (Connection connection = SharedPostgresContainer.connectionAs("postgres");
