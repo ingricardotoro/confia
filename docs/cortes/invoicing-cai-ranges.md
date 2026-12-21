@@ -56,7 +56,7 @@ Cada escritura se audita (`invoicing.cai-range.registered|activated|suspended`).
 
 Entrada «Rangos CAI» en el módulo Configuración:
 - un listado con barra de consumo, días restantes y nivel;
-- un formulario de registro;
+- una pantalla de registro (`/invoicing/cai-ranges/new`) con el formulario;
 - un detalle con «Activar» y «Suspender», que solo se muestran a quien tiene permiso y nunca a quien registró el rango.
 
 ## Casos límite a probar
@@ -161,18 +161,19 @@ Entrada «Rangos CAI» en el módulo Configuración:
 ## Construido (admin-web)
 
 - Funcionalidad nueva `apps/admin-web/src/features/invoicing`, registrada en `app/features.ts`, con la plantilla de las tasas de impuesto del catálogo:
-  contenedores (`CaiRangesContainer`, `CaiRangeFormContainer`, `CaiRangeDetailContainer`, `CaiRangeDecisionContainers`), presentación en
-  `components/` (`CaiRangesView`, `CaiRangeForm`, `CaiRangeDetailView`, `CaiRangeDecisionDialogs`, `CaiBadges`, `ConsumptionBar`), fábrica de claves
+  contenedores (`CaiRangesContainer`, `CaiRangeRegistrationContainer`, `CaiRangeFormContainer`, `CaiRangeDetailContainer`, `CaiRangeDecisionContainers`),
+  presentación en `components/` (`CaiRangesView`, `CaiRangeRegistrationView`, `CaiRangeForm`, `CaiRangeDetailView`, `CaiRangeDecisionDialogs`, `CaiBadges`, `ConsumptionBar`), fábrica de claves
   `caiRangeKeys`, búsqueda de la URL (`page`, `pageSize`, `sort`, `status`) y operaciones en `shared/api/invoicing-operations.ts`.
-- Rutas: `/invoicing` redirige a `/invoicing/cai-ranges` (listado) y `/invoicing/cai-ranges/$caiRangeId` (detalle). La entrada «Rangos CAI» va en el
-  módulo Configuración, después del plan de cuentas, y exige `invoicing:read`; el permiso de ruta cubre todo `/invoicing`.
+- Rutas: `/invoicing` redirige a `/invoicing/cai-ranges` (listado), `/invoicing/cai-ranges/new` (registro, que exige `invoicing:configure` como permiso de
+  ruta: quien no lo tiene ve «Sin acceso») y `/invoicing/cai-ranges/$caiRangeId` (detalle); el segmento estático `new` gana sobre el identificador. La entrada «Rangos CAI» va en el
+  módulo Configuración, después del plan de cuentas, y exige `invoicing:read`; el permiso de ruta cubre todo `/invoicing`, salvo el registro, que declara el suyo.
 - Permisos de la interfaz: se añadieron `invoicing:read`, `invoicing:configure`, `invoicing:approve` e `invoicing:approve-configuration` a
   `permission-codes.ts` (los cuatro están publicados como `x-required-permission` en el OpenAPI de administración).
 - **Listado.** Paginación, filtro de estado y orden en el servidor (`issuanceDeadline` por defecto, `authorizedOn`, `createdAt`), todo en la URL. Columnas:
   CAI, tipo de documento, códigos de establecimiento y de punto de emisión, rango, estado, barra de consumo con el texto del porcentaje que envía el
   servidor, fecha de autorización, fecha límite, días restantes, nivel de alerta (texto y punto, nunca solo color) y fecha de registro. Estados de carga
   (esqueleto), vacío (con acción para quien puede registrar y «Actualizar la lista» para quien solo lee), sin coincidencias, error con reintento y éxito.
-- **Registro.** Panel lateral derecho (ver la nota fechada 2026-12-21 más abajo) con `useAccessForm` (TanStack Form) y el esquema generado `RegisterCaiRangeRequest`; solo con `invoicing:configure`. Los límites se
+- **Registro.** Pantalla propia (ver la nota fechada 2026-12-21 sobre la pantalla, que reemplaza a la del panel lateral) con `useAccessForm` (TanStack Form) y el esquema generado `RegisterCaiRangeRequest`; solo con `invoicing:configure`. Los límites se
   teclean como texto y se convierten a entero solo si se leen exactos en el navegador (hasta 9007199254740991); no se hace aritmética con ellos. Las dos
   reglas entre campos (último número no menor que el primero; fecha límite posterior a la autorización) se comprueban antes de enviar, comparando, sin
   restar. `cai-range-overlap` se muestra bajo el primer número; los errores de campo de un 400 van bajo su campo.
@@ -205,6 +206,31 @@ Entrada «Rangos CAI» en el módulo Configuración:
 > - **Puerta de accesibilidad.** La matriz espera a que termine el deslizamiento del panel antes de analizar y suma el estado `dialog-info-open` (nota
 >   abierta sobre el panel). La puerta oculta, para analizar un diálogo, toda parte de la página que no contiene un diálogo, y la nota vive en su propio
 >   portal: axe lee el panel con la nota abierta pero no la nota; su contraste lo cubre la puerta de Storybook de `packages/ui`, en los dos temas.
+
+> **Nota fechada 2026-12-21 — el registro es una pantalla propia, no un panel.** Petición del propietario, al ver el panel: «veo el formulario
+> grande, mejor , en lugar de ese panel hagamos una nueva pantalla para la reacion.» Esta nota reemplaza lo que la nota anterior dice del panel;
+> la ayuda en dos niveles y los textos de los dos códigos siguen igual. Cómo se construyó:
+>
+> - **Ruta.** `/invoicing/cai-ranges/new` (`INVOICING_PATHS.newCaiRange`), hija del área de facturación como el detalle. Declara `invoicing:configure` en
+>   `routePermissions` (gana el prefijo más largo); el caparazón muestra «Sin acceso» a quien teclea la dirección sin el permiso, y el
+>   servidor decide de nuevo. Valida la misma búsqueda que el listado (`caiRangesSearch`) para llevarla de ida y vuelta.
+> - **Pantalla.** `CaiRangeRegistrationContainer` (decide a dónde va la persona) y `CaiRangeRegistrationView` (encabezado de nivel 2 «Registrar un rango CAI»
+>   con su descripción y un enlace de regreso al listado; el nivel 1 es el del área). Reutiliza `CaiRangeFormContainer` y `ResourceFormBody`/`ResourceFormActions`
+>   sin reescribir validación, mapeo de errores ni envío. `CaiRangeForm` pone los ocho campos en dos columnas desde el ancho medio (una columna en pantallas
+>   angostas), dentro de una tarjeta de ancho máximo `max-w-4xl`, con las acciones «Cancelar» y «Registrar» al pie.
+> - **Del listado a la pantalla.** «Registrar rango» es un enlace con el aspecto del botón (`ResourceScreen` admite `createHref`; un clic simple lo resuelve el
+>   enrutador y uno con modificador conserva su sentido de navegador), visible solo con `invoicing:configure`. La acción del estado vacío sigue siendo un botón
+>   que navega a la misma ruta. El enlace lleva la búsqueda del listado (filtro, orden, página), y «Cancelar» y el enlace de regreso la devuelven.
+> - **Tras registrar.** Se abre el detalle del rango nuevo (la respuesta trae su identificador), que dice «Se registró el rango «…». Queda pendiente…» con el
+>   mismo aviso del detalle (`ResourceNotice` en la región viva) y el texto `invoicing.caiRanges.form.saved`. La señal viaja en el estado de la entrada del
+>   historial, no en la dirección: un enlace compartido nunca repite el aviso, y el detalle reemplaza la entrada sin la señal al llegar, de modo que recargar
+>   tampoco lo repite. No encontré otra pantalla que abra un detalle con un aviso, así que solo se reutilizó el aviso del propio detalle.
+> - **Foco al llegar.** No se inventó un mecanismo: el caparazón enfoca el encabezado de nivel 1 del área al entrar y las vistas internas (el detalle, por
+>   ejemplo) no mueven el foco; la pantalla de registro sigue esa convención.
+> - **Retirado.** `ResourceFormSheet` y su prueba, porque ya nadie los usa. `Sheet` sigue en el catálogo de `packages/ui`; `ResourceFormDialog` no cambia.
+> - **Puerta y recorridos.** Los estados de la puerta pasan a la ruta `/invoicing/cai-ranges/new` (`form`, `info-open`, `error-summary`, `overlap`), sin
+>   `opensDialog`: la nota informativa se analiza ahora con la página completa. Los recorridos abren la pantalla desde el enlace, comprueban la dirección y
+>   el detalle al registrar, y que sin el permiso la dirección da «Sin acceso».
 
 ### Decisiones y supuestos (admin-web)
 
@@ -241,14 +267,14 @@ prueban en el backend, no aquí.
 - **Semilla** (datos ficticios): seis rangos: pendiente de otra cuenta; activo al 70 % (102 días, alerta informativa); activo al 95 % con 12 días (alerta
   crítica); suspendido con motivo; vencido; y un pendiente que choca con el activo (misma combinación, números distintos).
 - **Recorrido `invoicing-cai-ranges-dual-control.e2e.ts`** (criterio de aceptación): el listado muestra consumo, días restantes, estado y nivel y se
-  ordena por la fecha límite más próxima; Contabilidad registra un rango y aparece `Pendiente`; quien lo registró no ve «Activar» (sí «Suspender»); un rango
+  ordena por la fecha límite más próxima; Contabilidad registra un rango, se abre su detalle con el aviso de que quedó pendiente y el listado lo muestra `Pendiente`; quien lo registró no ve «Activar» (sí «Suspender»); un rango
   que registró otra cuenta se activa desde su detalle, y el listado y el detalle lo muestran `Activo` con su consumo y sus días; la suspensión pide
   primero el motivo, lo guarda, y deja el rango sin acciones. Con axe en el listado, el formulario, el diálogo de activación y el detalle.
-- **Recorrido `invoicing-cai-ranges-states.e2e.ts`:** el solape se dice bajo el primer número y el formulario conserva lo escrito; luego se guarda con
+- **Recorrido `invoicing-cai-ranges-states.e2e.ts`:** el solape se dice bajo el primer número y la pantalla de registro conserva lo escrito; luego se guarda con
   números libres; un rango de un solo número es válido y el mismo rango en otro tipo de documento no solapa; último número antes del primero y fecha
   límite no posterior a la autorización se rechazan antes de enviar; el formulario vacío no envía nada; un segundo rango activo se rechaza en el diálogo;
   vencido y suspendido no ofrecen decisiones; el detalle al 95 % escribe el nivel crítico; 403 en registrar y activar; quien solo lee no ve «Registrar rango»,
-  «Activar» ni «Suspender»; estados vacío, de error con reintento, sin coincidencias con el filtro (que viaja en la dirección y en la petición) y de un
+  «Activar» ni «Suspender», y la dirección del registro le da «Sin acceso»; estados vacío, de error con reintento, sin coincidencias con el filtro (que viaja en la dirección y en la petición) y de un
   rango inexistente.
 - **Puerta de accesibilidad (ADR-0028).** `a11y-matrix.ts` suma 16 combinaciones (el listado listo, con el formulario vacío, con el resumen de errores y con
   el solape, sin coincidencias, vacío y con error de carga; el detalle de un rango pendiente con las dos decisiones, el error del motivo y el rechazo del

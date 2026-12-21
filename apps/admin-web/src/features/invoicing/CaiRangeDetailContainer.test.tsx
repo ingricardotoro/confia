@@ -51,6 +51,14 @@ async function open(first = pending(), { next = [], permissions, accountId = CAI
   return rendered;
 }
 
+describe("a range opened by its address", () => {
+  it("does not say that it was just registered: that is only said to whoever arrives from the registration", async () => {
+    await open();
+
+    expect(screen.queryByText(/Se registró el rango/)).not.toBeInTheDocument();
+  });
+});
+
 describe("the data of a CAI range", () => {
   it("shows every field the server holds and the consumption it computed, with the alert level in text", async () => {
     await open(

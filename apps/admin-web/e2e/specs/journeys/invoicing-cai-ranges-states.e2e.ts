@@ -3,13 +3,17 @@ import {
   applyPreset,
   caiRow,
   caiWrites,
+  CAI_DETAIL_URL,
+  CAI_RANGES_PATH,
+  CAI_REGISTRATION_PATH,
   dialog,
-  field,
   fillCaiRegistration,
   openCaiRangeDetail,
   openCaiRanges,
   recordCaiRangeQueries,
   registerSubmit,
+  registrationAlert,
+  registrationField,
   SAVE_TIMEOUT,
   SEEDED_CAI,
   test,
@@ -21,6 +25,8 @@ import { expect, recordedCalls, seedSession } from "../../support/scenario.ts";
 // to load, and the ranges that cannot be decided any more (expired, suspended). Texts are the Spanish ones a person reads. Against the SIMULATED API,
 // which repeats only the rules these journeys need: the real rules are the backend's.
 const alert = (page: Page) => dialog(page).getByRole("alert");
+const onRegistration = (page: Page) => expect(page).toHaveURL(new RegExp(`${CAI_REGISTRATION_PATH}$`));
+const onList = (page: Page) => expect(page).toHaveURL(new RegExp(`${CAI_RANGES_PATH}$`));
 const OVERLAP = /Estos números se traslapan con los de otro rango del mismo establecimiento, punto de emisión y tipo de documento\./;
 // The same establishment, emission point and document type as the pending range of the seed (1 to 1,000).
 const SAME_COMBINATION = { documentType: "Factura", establishmentCode: "001", emissionPointCode: "001", authorizedOn: "2026-12-01", issuanceDeadline: "2027-06-01" } as const;
@@ -36,18 +42,19 @@ test.describe("a rule of the server refuses a registration", () => {
 
     await registerSubmit(page).click();
 
-    await expect(field(page, "Primer número autorizado")).toHaveAccessibleDescription(OVERLAP);
-    await expect(dialog(page)).toBeVisible();
-    await expect(field(page, "CAI")).toHaveValue("Z9Y8X7-W6V5U4");
-    await expect(field(page, "Último número autorizado")).toHaveValue("600");
+    await expect(registrationField(page, "Primer número autorizado")).toHaveAccessibleDescription(OVERLAP);
+    await onRegistration(page);
+    await expect(registrationField(page, "CAI")).toHaveValue("Z9Y8X7-W6V5U4");
+    await expect(registrationField(page, "Último número autorizado")).toHaveValue("600");
     expect(caiWrites(await recordedCalls(request, scenarioId))).toHaveLength(1);
 
     // The first number of this combination that is free is 1001.
-    await field(page, "Primer número autorizado").fill("1001");
-    await field(page, "Último número autorizado").fill("2000");
+    await registrationField(page, "Primer número autorizado").fill("1001");
+    await registrationField(page, "Último número autorizado").fill("2000");
     await registerSubmit(page).click();
 
-    await expect(dialog(page)).toBeHidden(SAVE_TIMEOUT);
+    await expect(page).toHaveURL(CAI_DETAIL_URL, SAVE_TIMEOUT);
+    await page.goto(CAI_RANGES_PATH);
     await expect(caiRow(page, "Z9Y8X7-W6V5U4")).toContainText("Pendiente");
   });
 
@@ -57,7 +64,8 @@ test.describe("a rule of the server refuses a registration", () => {
 
     await registerSubmit(page).click();
 
-    await expect(dialog(page)).toBeHidden(SAVE_TIMEOUT);
+    await expect(page).toHaveURL(CAI_DETAIL_URL, SAVE_TIMEOUT);
+    await page.goto(CAI_RANGES_PATH);
     await expect(caiRow(page, "S1N2G3-L4E5N6")).toContainText("Recibo");
     await expect(caiRow(page, "S1N2G3-L4E5N6")).toContainText("1 a 1");
   });
@@ -75,21 +83,22 @@ test.describe("a rule of the server refuses a registration", () => {
 
     await registerSubmit(page).click();
 
-    await expect(field(page, "Último número autorizado")).toHaveAccessibleDescription(/El último número no puede ser menor que el primero\./);
-    await expect(field(page, "Fecha límite de emisión")).toHaveAccessibleDescription(/La fecha límite de emisión debe ser posterior a la fecha de autorización\./);
-    await expect(dialog(page)).toBeVisible();
+    await expect(registrationField(page, "Último número autorizado")).toHaveAccessibleDescription(/El último número no puede ser menor que el primero\./);
+    await expect(registrationField(page, "Fecha límite de emisión")).toHaveAccessibleDescription(/La fecha límite de emisión debe ser posterior a la fecha de autorización\./);
+    await onRegistration(page);
     expect(caiWrites(await recordedCalls(request, scenarioId))).toEqual([]);
   });
 
   test("an empty form shows the field errors and sends nothing to the API", async ({ page, request, scenarioId }) => {
     await openCaiRanges(page, scenarioId);
-    await page.getByRole("button", { name: "Registrar rango" }).click();
+    await page.getByRole("link", { name: "Registrar rango" }).click();
+    await onRegistration(page);
 
     await registerSubmit(page).click();
 
-    await expect(dialog(page).getByRole("group", { name: /^Hay \d+ campos? con errores?\.$/ })).toBeVisible();
-    await expect(field(page, "CAI")).toHaveAccessibleDescription(/Este dato es obligatorio\./);
-    await expect(field(page, "Primer número autorizado")).toHaveAccessibleDescription(/Este dato es obligatorio\./);
+    await expect(page.getByRole("group", { name: /^Hay \d+ campos? con errores?\.$/ })).toBeVisible();
+    await expect(registrationField(page, "CAI")).toHaveAccessibleDescription(/Este dato es obligatorio\./);
+    await expect(registrationField(page, "Primer número autorizado")).toHaveAccessibleDescription(/Este dato es obligatorio\./);
     expect(caiWrites(await recordedCalls(request, scenarioId))).toEqual([]);
   });
 });
@@ -146,8 +155,9 @@ test.describe("a person without the permission", () => {
     await openCaiRanges(page, scenarioId, "invoicing-forbidden");
     await fillCaiRegistration(page, { ...SAME_COMBINATION, cai: "F1O2R3-B4I5D6", rangeFrom: "3001", rangeTo: "4000" });
     await registerSubmit(page).click();
-    await expect(alert(page)).toContainText("No tiene permiso para realizar esta acción.");
-    await dialog(page).getByRole("button", { name: "Cancelar" }).click();
+    await expect(registrationAlert(page)).toContainText("No tiene permiso para realizar esta acción.");
+    await page.getByRole("button", { name: "Cancelar" }).click();
+    await onList(page);
     await expect(caiRow(page, "F1O2R3-B4I5D6")).toHaveCount(0);
 
     await page.getByRole("link", { name: SEEDED_CAI.pending.cai, exact: true }).click();
@@ -160,10 +170,11 @@ test.describe("a person without the permission", () => {
     expect(caiWrites(await recordedCalls(request, scenarioId))).toHaveLength(2);
   });
 
-  test("a person who can only read sees the list and the detail, with no «Registrar rango», no «Activar» and no «Suspender»", async ({ page, scenarioId }) => {
+  test("a person who can only read sees the list and the detail, with no «Registrar rango», no «Activar» and no «Suspender», and the address of the registration is «Sin acceso»", async ({ page, scenarioId }) => {
     await openCaiRanges(page, scenarioId, "role-auditor");
 
     await expect(caiRow(page, SEEDED_CAI.pending.cai)).toContainText("Pendiente");
+    await expect(page.getByRole("link", { name: "Registrar rango" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Registrar rango" })).toHaveCount(0);
 
     await page.getByRole("link", { name: SEEDED_CAI.pending.cai, exact: true }).click();
@@ -171,19 +182,26 @@ test.describe("a person without the permission", () => {
     await expect(page.getByRole("heading", { level: 2, name: SEEDED_CAI.pending.cai })).toBeVisible();
     await expect(page.getByRole("button", { name: /^Activar el rango/ })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /^Suspender el rango/ })).toHaveCount(0);
+
+    // Whoever types the address of the registration without `invoicing:configure` is told so, with no form.
+    await page.goto(CAI_REGISTRATION_PATH);
+    await expect(page.getByRole("heading", { level: 1, name: "Sin acceso" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Registrar un rango CAI" })).toHaveCount(0);
   });
 });
 
 test.describe("lists with nothing in them, and lists that do not load", () => {
-  test("shows the empty state with its way forward, which opens the form", async ({ page, scenarioId }) => {
+  test("shows the empty state with its way forward, which opens the registration screen", async ({ page, scenarioId }) => {
     await openCaiRanges(page, scenarioId, "invoicing-empty");
 
     await expect(page.getByText("Todavía no hay rangos CAI")).toBeVisible();
     await page.getByRole("button", { name: "Registrar el primer rango" }).click();
 
-    await expect(dialog(page).getByRole("heading", { name: "Registrar un rango CAI" })).toBeVisible();
-    await dialog(page).getByRole("button", { name: "Cancelar" }).click();
-    await expect(dialog(page)).toBeHidden();
+    await expect(page.getByRole("heading", { level: 2, name: "Registrar un rango CAI" })).toBeVisible();
+    await onRegistration(page);
+    await page.getByRole("button", { name: "Cancelar" }).click();
+    await onList(page);
+    await expect(page.getByText("Todavía no hay rangos CAI")).toBeVisible();
   });
 
   test("the status filter is the server's: it travels in the address and in the request, and a status with no ranges shows the no-match state", async ({ page, scenarioId }) => {

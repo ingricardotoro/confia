@@ -6,7 +6,7 @@ import { renderWithAdminI18n } from "../../../test/render.tsx";
 import { initialCaiRangeValues } from "../cai-range-form.ts";
 import { CaiRangeForm, type CaiRangeFormProps } from "./CaiRangeForm.tsx";
 
-// States. AW57, AW58: the registration form of a CAI range rendered with props alone. Loading: `form.submitting`, drawn by the side panel. Error:
+// States. AW57, AW58: the registration form of a CAI range rendered with props alone. Loading: `form.submitting`, drawn by the submit button. Error:
 // `fieldErrors` under each field. Empty does not apply: a form lists no data. Success: the empty form, with its eight labelled fields.
 function props(override: Partial<CaiRangeFormProps> = {}): CaiRangeFormProps {
   return {
@@ -24,12 +24,11 @@ describe("CaiRangeForm", () => {
   it("shows the eight fields with a label each, all required, and says that the formats are provisional", () => {
     renderWithAdminI18n(<CaiRangeForm {...props()} />);
 
-    const dialog = screen.getByRole("dialog", { name: "Registrar un rango CAI" });
     for (const label of [/^CAI/, /^Tipo de documento/, /^Código del establecimiento/, /^Código del punto de emisión/, /^Primer número autorizado/, /^Último número autorizado/, /^Fecha de autorización/, /^Fecha límite de emisión/]) {
-      expect(within(dialog).getByLabelText(label)).toBeRequired();
+      expect(screen.getByLabelText(label)).toBeRequired();
     }
-    expect(within(dialog).getByLabelText(/^Tipo de documento/)).toHaveValue("invoice");
-    expect(within(dialog).getByText(/Los formatos de estos datos son provisionales/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Tipo de documento/)).toHaveValue("invoice");
+    expect(screen.getByText(/Los formatos de estos datos son provisionales/)).toBeInTheDocument();
   });
 
   it("offers the four document types", () => {
@@ -43,12 +42,11 @@ describe("CaiRangeForm", () => {
     const user = userEvent.setup();
     const handlers = { onChange: vi.fn(), onBlur: vi.fn(), onClose: vi.fn() };
     renderWithAdminI18n(<CaiRangeForm {...props(handlers)} />);
-    const dialog = screen.getByRole("dialog");
 
-    await user.type(within(dialog).getByLabelText(/^CAI/), "A");
-    await user.selectOptions(within(dialog).getByLabelText(/^Tipo de documento/), "receipt");
+    await user.type(screen.getByLabelText(/^CAI/), "A");
+    await user.selectOptions(screen.getByLabelText(/^Tipo de documento/), "receipt");
     await user.tab();
-    await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
 
     expect(handlers.onChange).toHaveBeenCalledWith("cai", "A");
     expect(handlers.onChange).toHaveBeenCalledWith("documentType", "receipt");
@@ -78,12 +76,16 @@ describe("CaiRangeForm", () => {
     expect(screen.getByRole("link", { name: "Este dato es obligatorio." })).toHaveAttribute("href", "#cai-range-cai");
   });
 
-  it("opens in a side panel anchored to the right", () => {
+  it("is the content of a page: no dialog, the fields in two columns from the medium width, and Cancelar and Registrar after them", () => {
     renderWithAdminI18n(<CaiRangeForm {...props()} />);
 
-    const panel = screen.getByRole("dialog", { name: "Registrar un rango CAI" });
-    expect(panel).toHaveClass("right-0", "inset-y-0");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/^CAI/).closest("[class*='md:grid-cols-2']")).not.toBeNull();
+    const actions = screen.getByRole("button", { name: "Cancelar" }).parentElement;
+    expect(actions).toContainElement(screen.getByRole("button", { name: "Registrar" }));
+    expect(screen.getByRole("button", { name: "Registrar" })).toHaveAttribute("type", "submit");
   });
+
 });
 
 const FIELDS = [
@@ -101,11 +103,10 @@ describe("the help of the fields of the registration", () => {
   it.each(FIELDS)("$label keeps its short rule visible and tied to the control, and explains itself behind an information button", async ({ label, rule, note }) => {
     const user = userEvent.setup();
     renderWithAdminI18n(<CaiRangeForm {...props()} />);
-    const dialog = screen.getByRole("dialog");
 
-    const control = within(dialog).getByLabelText(new RegExp(`^${label}`));
+    const control = screen.getByLabelText(new RegExp(`^${label}`));
     expect(control).toHaveAccessibleDescription(rule);
-    await user.click(within(dialog).getByRole("button", { name: `Más información sobre ${label}` }));
+    await user.click(screen.getByRole("button", { name: `Más información sobre ${label}` }));
 
     expect(await screen.findByRole("status")).toHaveTextContent(note);
     expect(control).toHaveAccessibleDescription(rule);
@@ -114,10 +115,10 @@ describe("the help of the fields of the registration", () => {
   it("gives every one of the eight fields its information button", () => {
     renderWithAdminI18n(<CaiRangeForm {...props()} />);
 
-    expect(within(screen.getByRole("dialog")).getAllByRole("button", { name: /^Más información sobre / })).toHaveLength(8);
+    expect(screen.getAllByRole("button", { name: /^Más información sobre / })).toHaveLength(8);
   });
 
-  it("opens the note with the keyboard and closes it with Escape without closing the panel", async () => {
+  it("opens the note with the keyboard and closes it with Escape without leaving the form", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     renderWithAdminI18n(<CaiRangeForm {...props({ onClose })} />);
@@ -130,7 +131,7 @@ describe("the help of the fields of the registration", () => {
     await waitFor(() => {
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
     });
-    expect(screen.getByRole("dialog", { name: "Registrar un rango CAI" })).toBeInTheDocument();
+    expect(screen.getByLabelText(/^CAI/)).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
   });
 });

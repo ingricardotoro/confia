@@ -45,6 +45,23 @@ describe("ResourceScreen", () => {
     expect(onCreate).toHaveBeenCalledTimes(1);
   });
 
+  it("draws the primary action as a link, styled as the button, when the screen gives it an address: a plain click is handled by the router, a modified one keeps its browser meaning", async () => {
+    const user = userEvent.setup();
+    const onCreate = vi.fn();
+    renderWithAdminI18n(<ResourceScreen {...props({ onCreate, createHref: "/years/new" })} />);
+
+    const link = screen.getByRole("link", { name: "Nuevo año lectivo" });
+    expect(link).toHaveAttribute("href", "/years/new");
+    expect(screen.queryByRole("button", { name: "Nuevo año lectivo" })).not.toBeInTheDocument();
+    await user.click(link);
+    expect(onCreate).toHaveBeenCalledTimes(1);
+
+    await user.keyboard("{Control>}");
+    await user.click(link);
+    await user.keyboard("{/Control}");
+    expect(onCreate).toHaveBeenCalledTimes(1);
+  });
+
   it("the loading state shows a table that is busy, with no row and no pages", () => {
     const base = props();
     renderWithAdminI18n(

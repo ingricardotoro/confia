@@ -8,8 +8,8 @@ import { renderFeature } from "../../test/render-feature.tsx";
 import { invoicingFeature } from "./feature.tsx";
 
 // The CAI ranges list over the real route, the real query layer and the real transport: the list as the server serves it (status, order and
-// page on the server and in the address), what each row shows of the consumption the server computed, the registration side panel behind
-// `invoicing:configure`, its refusals, and the states of the load. The ranges here are fictitious.
+// page on the server and in the address), what each row shows of the consumption the server computed, the way to the registration screen behind
+// `invoicing:configure`, and the states of the load. The ranges here are fictitious.
 installMswServer();
 
 const RANGES = "/api/v1/invoicing/cai-ranges";
@@ -41,8 +41,6 @@ const RANGE_B = caiRange({
 
 const gets = () => requests().filter((sent) => sent.method === "GET" && sent.path === RANGES);
 const lastQuery = () => new URLSearchParams(gets().at(-1)?.search ?? "");
-const posts = () => requests().filter((sent) => sent.method === "POST" && sent.path === RANGES);
-const bodyOf = (sent: { body: string } | undefined): unknown => JSON.parse(sent?.body ?? "{}");
 const without = (code: string) => PERMISSION_CODES.filter((candidate) => candidate !== code);
 
 function render(path: string, permissions?: readonly string[]) {
@@ -212,199 +210,54 @@ describe("the list of CAI ranges", () => {
   });
 });
 
-describe("registering a CAI range", () => {
-  const NEW_RANGE = { cai: "EEEE55-FFFF66", documentType: "receipt", establishmentCode: "010", emissionPointCode: "020", rangeFrom: 5, rangeTo: 5, authorizedOn: "2026-11-01", issuanceDeadline: "2027-05-01" } as const;
-
-  async function fill(dialog: HTMLElement, user: ReturnType<typeof userEvent.setup>, override: Record<string, string> = {}) {
-    const values = { cai: "EEEE55-FFFF66", establishment: "010", point: "020", from: "5", to: "5", authorized: "2026-11-01", deadline: "2027-05-01", ...override };
-    await user.type(within(dialog).getByLabelText(/^CAI/), values.cai);
-    await user.selectOptions(within(dialog).getByLabelText(/^Tipo de documento/), "receipt");
-    await user.type(within(dialog).getByLabelText(/^Código del establecimiento/), values.establishment);
-    await user.type(within(dialog).getByLabelText(/^Código del punto de emisión/), values.point);
-    await user.type(within(dialog).getByLabelText(/^Primer número autorizado/), values.from);
-    await user.type(within(dialog).getByLabelText(/^Último número autorizado/), values.to);
-    await user.type(within(dialog).getByLabelText(/^Fecha de autorización/), values.authorized);
-    await user.type(within(dialog).getByLabelText(/^Fecha límite de emisión/), values.deadline);
-  }
-
-  async function openDialog(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(screen.getByRole("button", { name: "Registrar rango" }));
-    return screen.findByRole("dialog", { name: "Registrar un rango CAI" });
-  }
-
-  it("is offered to whoever holds invoicing:configure", async () => {
+describe("the way to register a CAI range", () => {
+  it("is a link styled as the button, to the registration screen, for whoever holds invoicing:configure", async () => {
     await openList();
 
-    expect(screen.getByRole("button", { name: "Registrar rango" })).toBeInTheDocument();
-  });
-
-  it("does not draw the register action without invoicing:configure", async () => {
-    await openList([RANGE_A], "/invoicing/cai-ranges", without("invoicing:configure"));
-
+    expect(screen.getByRole("link", { name: "Registrar rango" })).toHaveAttribute("href", "/invoicing/cai-ranges/new");
     expect(screen.queryByRole("button", { name: "Registrar rango" })).not.toBeInTheDocument();
   });
 
-  it("opens the registration in a side panel anchored to the right, not in a centred dialog, with the information buttons of its fields", async () => {
-    const user = userEvent.setup();
-    await openList([]);
+  it("is not drawn without invoicing:configure", async () => {
+    await openList([RANGE_A], "/invoicing/cai-ranges", without("invoicing:configure"));
 
-    const panel = await openDialog(user);
-
-    expect(panel).toHaveClass("right-0", "inset-y-0");
-    expect(panel).not.toHaveClass("left-1/2");
-    expect(within(panel).getAllByRole("button", { name: /^Más información sobre / })).toHaveLength(8);
+    expect(screen.queryByRole("link", { name: "Registrar rango" })).not.toBeInTheDocument();
   });
 
-  it("closes the panel with Escape, with Cancelar and with its close button, and returns the focus to the button that opened it", async () => {
+  it("opens the registration screen, not a dialog or a panel, and the list is no longer the page", async () => {
     const user = userEvent.setup();
-    await openList([]);
-    const opener = screen.getByRole("button", { name: "Registrar rango" });
+    const { router } = await openList([]);
 
-    const first = await openDialog(user);
-    await user.keyboard("{Escape}");
-    await waitFor(() => {
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    });
-    expect(opener).toHaveFocus();
-
-    await openDialog(user);
-    await user.click(screen.getByRole("button", { name: "Cancelar" }));
-    await waitFor(() => {
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    });
-
-    await openDialog(user);
-    await user.click(screen.getByRole("button", { name: "Cerrar" }));
-    await waitFor(() => {
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    });
-    expect(first).not.toBeInTheDocument();
-    expect(posts()).toHaveLength(0);
-  });
-
-  it("starts with the focus on the CAI field, not on an information button", async () => {
-    const user = userEvent.setup();
-    await openList([]);
-
-    const panel = await openDialog(user);
+    await user.click(screen.getByRole("link", { name: "Registrar rango" }));
 
     await waitFor(() => {
-      expect(within(panel).getByLabelText(/^CAI/)).toHaveFocus();
+      expect(router.state.location.pathname).toBe("/invoicing/cai-ranges/new");
     });
-  });
-
-  it("registers a range of a single number with the body as typed, no Idempotency-Key, tells it is pending, and lists again", async () => {
-    const user = userEvent.setup();
-    await openList([]);
-    route("post", RANGES, caiRangeRecord(caiRange({ ...NEW_RANGE, currentNumber: 4, status: "pending" }), 201));
-    route("get", RANGES, caiRangePage([RANGE_A]));
-    const dialog = await openDialog(user);
-    await fill(dialog, user);
-
-    await user.click(within(dialog).getByRole("button", { name: "Registrar" }));
-
-    expect(await screen.findByText(/Se registró el rango «EEEE55-FFFF66». Queda pendiente: debe activarlo un Super Administrador distinto de usted./, undefined, TIMEOUT)).toBeInTheDocument();
-    expect(posts()).toHaveLength(1);
-    expect(bodyOf(posts()[0])).toEqual(NEW_RANGE);
-    expect(posts()[0]?.headers.has("Idempotency-Key")).toBe(false);
+    expect(await screen.findByRole("heading", { level: 2, name: "Registrar un rango CAI" })).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(await screen.findByRole("row", { name: /AAAA11-BBBB22/ })).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
-  it("refuses an empty form before sending, naming every field", async () => {
+  it("carries the filter of the list to the registration screen, so that going back keeps it", async () => {
     const user = userEvent.setup();
-    await openList([]);
-    const dialog = await openDialog(user);
+    const { router } = await openList([RANGE_A], "/invoicing/cai-ranges?status=active&sort=createdAt:desc");
 
-    await user.click(within(dialog).getByRole("button", { name: "Registrar" }));
-
-    expect(await within(dialog).findByText("Hay 7 campos con errores.")).toBeInTheDocument();
-    expect(posts()).toHaveLength(0);
-  });
-
-  it("refuses a last number before the first, and a deadline that is not after the authorization, before sending", async () => {
-    const user = userEvent.setup();
-    await openList([]);
-    const dialog = await openDialog(user);
-    await fill(dialog, user, { from: "10", to: "9", authorized: "2026-11-01", deadline: "2026-11-01" });
-
-    await user.click(within(dialog).getByRole("button", { name: "Registrar" }));
+    await user.click(screen.getByRole("link", { name: "Registrar rango" }));
 
     await waitFor(() => {
-      expect(within(dialog).getByLabelText(/^Último número autorizado/)).toHaveAccessibleDescription(/El último número no puede ser menor que el primero/);
+      expect(router.state.location.pathname).toBe("/invoicing/cai-ranges/new");
     });
-    expect(within(dialog).getByLabelText(/^Fecha límite de emisión/)).toHaveAccessibleDescription(/debe ser posterior a la fecha de autorización/);
-    expect(posts()).toHaveLength(0);
+    expect(router.state.location.searchStr).toContain("status=active");
   });
 
-  it("refuses a bound that is not a whole number, and a CAI outside the alphabet, before sending", async () => {
+  it("opens the same screen from the action of the empty state, for whoever may register", async () => {
     const user = userEvent.setup();
-    await openList([]);
-    const dialog = await openDialog(user);
-    await fill(dialog, user, { cai: "AB CD", from: "1.5" });
+    const { router } = await openList([]);
 
-    await user.click(within(dialog).getByRole("button", { name: "Registrar" }));
+    await user.click(screen.getByRole("button", { name: "Registrar el primer rango" }));
 
     await waitFor(() => {
-      expect(within(dialog).getByLabelText(/^Primer número autorizado/)).toHaveAccessibleDescription(/Ingrese un número entero mayor que cero/);
+      expect(router.state.location.pathname).toBe("/invoicing/cai-ranges/new");
     });
-    expect(within(dialog).getByLabelText(/^CAI/)).toBeInvalid();
-    expect(posts()).toHaveLength(0);
-  });
-
-  it("tells an overlap under the first number, keeps what was typed and leaves the dialog open", async () => {
-    const user = userEvent.setup();
-    await openList([]);
-    route("post", RANGES, problem("cai-range-overlap", 409));
-    const dialog = await openDialog(user);
-    await fill(dialog, user);
-
-    await user.click(within(dialog).getByRole("button", { name: "Registrar" }));
-
-    await waitFor(() => {
-      expect(within(dialog).getByLabelText(/^Primer número autorizado/)).toHaveAccessibleDescription(/se traslapan con los de otro rango/);
-    });
-    expect(within(dialog).getByLabelText(/^Primer número autorizado/)).toBeInvalid();
-    expect(within(dialog).getByLabelText(/^CAI/)).toHaveValue("EEEE55-FFFF66");
-    expect(screen.getByRole("dialog", { name: "Registrar un rango CAI" })).toBeInTheDocument();
-  });
-
-  it("tells the field errors of a 400 in the summary", async () => {
-    const user = userEvent.setup();
-    await openList([]);
-    route("post", RANGES, problem("validation-failed", 400, { errors: [{ field: "cai", reason: "pattern" }] }));
-    const dialog = await openDialog(user);
-    await fill(dialog, user);
-
-    await user.click(within(dialog).getByRole("button", { name: "Registrar" }));
-
-    await waitFor(() => {
-      expect(within(dialog).getByLabelText(/^CAI/)).toHaveAccessibleDescription(/Este dato no es válido/);
-    });
-  });
-
-  it("tells a 403 as no permission, in the dialog", async () => {
-    const user = userEvent.setup();
-    await openList([]);
-    route("post", RANGES, problem("forbidden", 403));
-    const dialog = await openDialog(user);
-    await fill(dialog, user);
-
-    await user.click(within(dialog).getByRole("button", { name: "Registrar" }));
-
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("No tiene permiso para realizar esta acción.");
-  });
-
-  it("sends once while the answer is on its way", async () => {
-    const user = userEvent.setup();
-    await openList([]);
-    route("post", RANGES, caiRangeRecord(caiRange(NEW_RANGE), 201));
-    const dialog = await openDialog(user);
-    await fill(dialog, user);
-
-    await user.dblClick(within(dialog).getByRole("button", { name: "Registrar" }));
-
-    await screen.findByText(/Se registró el rango/, undefined, TIMEOUT);
-    expect(posts()).toHaveLength(1);
   });
 });

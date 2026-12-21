@@ -25,7 +25,7 @@ export interface ResourceFormBodyProps {
 }
 
 /**
- * The form inside a dialog or a side panel: the error summary after a failed submit, the alert of a failure the fields do not explain, the wait after
+ * The form inside a dialog or a page: the error summary after a failed submit, the alert of a failure the fields do not explain, the wait after
  * a 429, the fields, and the one polite region. It is shared so the two containers of a form behave the same.
  */
 export function ResourceFormBody({ formId, form: { summary, alert, countdown, liveMessage, summaryRef, alertRef, onSubmit }, children, formRef }: ResourceFormBodyProps) {

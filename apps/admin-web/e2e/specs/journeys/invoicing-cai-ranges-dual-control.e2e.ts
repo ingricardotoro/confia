@@ -4,6 +4,7 @@ import { A11Y_TAGS, partitionViolations } from "@confia/config/a11y";
 import {
   caiRow,
   caiWrites,
+  CAI_DETAIL_URL,
   CAI_RANGES_PATH,
   dialog,
   field,
@@ -75,17 +76,11 @@ test.describe("the CAI ranges with dual control", () => {
     });
     await registerSubmit(page).click();
 
-    await expect(dialog(page)).toBeHidden(SAVE_TIMEOUT);
-    await expect(resultNotice(page)).toContainText(`Se registró el rango «${NEW_CAI}». Queda pendiente: debe activarlo un Super Administrador distinto de usted.`);
-    const created = caiRow(page, NEW_CAI);
-    await expect(created).toContainText("Pendiente");
-    await expect(created).toContainText("0.00 % consumido");
-    expect(caiWrites(await recordedCalls(request, scenarioId))).toHaveLength(1);
-
-    await page.getByRole("link", { name: NEW_CAI, exact: true }).click();
-
-    await expect(page).toHaveURL(new RegExp(`${CAI_RANGES_PATH}/[0-9a-f-]{36}$`));
+    // The server accepted it: the screen opens the detail of the new range, which says that it was registered.
+    await expect(page).toHaveURL(CAI_DETAIL_URL, SAVE_TIMEOUT);
     await expect(page.getByRole("heading", { level: 2, name: NEW_CAI })).toBeVisible();
+    await expect(resultNotice(page)).toContainText(`Se registró el rango «${NEW_CAI}». Queda pendiente: debe activarlo un Super Administrador distinto de usted.`);
+    expect(caiWrites(await recordedCalls(request, scenarioId))).toHaveLength(1);
     await expect(page.getByText("Este rango está pendiente: todavía no se puede usar.")).toBeVisible();
     // The person registered it: the page does not offer to activate it, and the server would refuse it anyway.
     await expect(page.getByRole("button", { name: `Activar el rango ${NEW_CAI}` })).toHaveCount(0);
@@ -93,6 +88,12 @@ test.describe("the CAI ranges with dual control", () => {
     // Nobody has activated or suspended it yet.
     await expect(page.getByText("Sin dato").first()).toBeVisible();
     await expectNoBlockingViolations(page);
+
+    // The list shows it pending and with nothing consumed.
+    await page.goto(CAI_RANGES_PATH);
+    const created = caiRow(page, NEW_CAI);
+    await expect(created).toContainText("Pendiente");
+    await expect(created).toContainText("0.00 % consumido");
   });
 
   test("activates a range another account registered, and the list and the detail show it active with its consumption and the days remaining", async ({

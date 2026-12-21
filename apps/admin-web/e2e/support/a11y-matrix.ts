@@ -184,6 +184,8 @@ const openScholarshipsRoute = (page: Page, path: string): Promise<void> => openC
 
 /** The CAI ranges (invoicing-cai-ranges cut): the list and the seeded ranges (pending, active at 70 %, active at 95 %, suspended, expired, and a pending one that conflicts with the active one). */
 const CAI_RANGES = "/invoicing/cai-ranges";
+/** The registration of a range is a screen of its own below the list (its static segment wins over the id of a range). */
+const CAI_REGISTRATION = `${CAI_RANGES}/new`;
 const CAI_PENDING = `${CAI_RANGES}/00000000-0000-4000-8000-0000000b0001`;
 const CAI_CRITICAL = `${CAI_RANGES}/00000000-0000-4000-8000-0000000b0003`;
 const CAI_SUSPENDED = `${CAI_RANGES}/00000000-0000-4000-8000-0000000b0004`;
@@ -193,27 +195,20 @@ const CAI_CONFLICTING = `${CAI_RANGES}/00000000-0000-4000-8000-0000000b0006`;
 /** A route of the invoicing with the cookies of a signed in session: the same way in as the catalog's. */
 const openInvoicingRoute = (page: Page, path: string): Promise<void> => openCatalogRoute(page, path);
 
-/**
- * Opens the registration side panel and waits for its slide-in to end: the panel moves in from the right edge, and axe must read it at rest, not
- * halfway across the screen.
- */
+/** Opens the registration screen by its address, with the form on screen: it is a page, so there is no slide-in to wait for. */
 async function openCaiRegistration(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Registrar rango" }).click();
-  const panel = page.getByRole("dialog", { name: "Registrar un rango CAI" });
-  await panel.waitFor({ state: "visible" });
-  await panel.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
+  await openInvoicingRoute(page, CAI_REGISTRATION);
 }
 
 /** Types a registration of a CAI range (fictitious values) in the open form; with `overlap`, numbers that fall inside the seeded pending range. */
 async function fillCaiRange(page: Page, overlap: boolean): Promise<void> {
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel(/^CAI/).fill("Z9Y8X7-W6V5U4");
-  await dialog.getByLabel(/^Código del establecimiento/).fill("001");
-  await dialog.getByLabel(/^Código del punto de emisión/).fill("001");
-  await dialog.getByLabel(/^Primer número autorizado/).fill(overlap ? "500" : "1001");
-  await dialog.getByLabel(/^Último número autorizado/).fill(overlap ? "600" : "2000");
-  await dialog.getByLabel(/^Fecha de autorización/).fill("2026-12-01");
-  await dialog.getByLabel(/^Fecha límite de emisión/).fill("2027-06-01");
+  await page.getByLabel(/^CAI/).fill("Z9Y8X7-W6V5U4");
+  await page.getByLabel(/^Código del establecimiento/).fill("001");
+  await page.getByLabel(/^Código del punto de emisión/).fill("001");
+  await page.getByLabel(/^Primer número autorizado/).fill(overlap ? "500" : "1001");
+  await page.getByLabel(/^Último número autorizado/).fill(overlap ? "600" : "2000");
+  await page.getByLabel(/^Fecha de autorización/).fill("2026-12-01");
+  await page.getByLabel(/^Fecha límite de emisión/).fill("2027-06-01");
 }
 
 /** A route of the cashbox with the cookies of a signed in session: the same way in as the catalog's. */
@@ -2362,8 +2357,8 @@ export const MATRIX: readonly GateCombination[] = [
     arrange: (page) => openChargesRoute(page, CREDIT_STATEMENT),
     expected: (page) => page.getByText("Todavía no hay reembolsos"),
   },
-  // The CAI ranges (invoicing-cai-ranges cut): the list with rows, with no match, empty and with a read that fails, and the side panel of a registration (empty,
-  // with an information note open, with the error summary and with an overlap); the detail of a pending range with its two decisions and the refusal of a second active range; and the detail
+  // The CAI ranges (invoicing-cai-ranges cut): the list with rows, with no match, empty and with a read that fails; the registration screen below it (the form,
+  // with an information note open, with the error summary and with an overlap), which is a page and not a dialog; the detail of a pending range with its two decisions and the refusal of a second active range; and the detail
   // of a range at 95 %, of a suspended one and of an expired one.
   {
     route: CAI_RANGES,
@@ -2372,51 +2367,40 @@ export const MATRIX: readonly GateCombination[] = [
     expected: (page) => page.getByRole("table", { name: "Rangos CAI de la institución" }).getByRole("row").nth(1),
   },
   {
-    route: CAI_RANGES,
-    state: "dialog-open",
-    opensDialog: true,
-    arrange: async (page) => {
-      await openInvoicingRoute(page, CAI_RANGES);
-      await openCaiRegistration(page);
-    },
-    expected: (page) => page.getByRole("dialog", { name: "Registrar un rango CAI" }),
+    route: CAI_REGISTRATION,
+    state: "form",
+    arrange: openCaiRegistration,
+    expected: (page) => page.getByRole("heading", { level: 2, name: "Registrar un rango CAI" }),
   },
   {
-    route: CAI_RANGES,
-    state: "dialog-info-open",
-    opensDialog: true,
+    route: CAI_REGISTRATION,
+    state: "info-open",
     arrange: async (page) => {
-      await openInvoicingRoute(page, CAI_RANGES);
       await openCaiRegistration(page);
       await page.getByRole("button", { name: "Más información sobre Código del establecimiento" }).click();
     },
-    // The note lives in its own portal, outside the panel: reaching it proves that it opens over the modal panel in a real browser, and the
-    // gate keeps that portal visible (isolateDialogFromPage), so axe analyzes the panel and the open note together.
+    // The note lives in its own portal, outside the form: the page is analyzed with the open note over it.
     expected: (page) => page.getByRole("status").filter({ hasText: /sede física registrada ante el SAR/ }),
   },
   {
-    route: CAI_RANGES,
-    state: "dialog-error-summary",
-    opensDialog: true,
+    route: CAI_REGISTRATION,
+    state: "error-summary",
     arrange: async (page) => {
-      await openInvoicingRoute(page, CAI_RANGES);
       await openCaiRegistration(page);
-      await page.getByRole("dialog").getByRole("button", { name: "Registrar", exact: true }).click();
+      await page.getByRole("button", { name: "Registrar", exact: true }).click();
     },
     expected: (page) => page.getByRole("group", { name: /^Hay \d+ campos? con errores?\.$/ }),
   },
   {
-    route: CAI_RANGES,
-    state: "dialog-overlap",
-    opensDialog: true,
+    route: CAI_REGISTRATION,
+    state: "overlap",
     arrange: async (page) => {
-      await openInvoicingRoute(page, CAI_RANGES);
       await openCaiRegistration(page);
       await fillCaiRange(page, true);
-      await page.getByRole("dialog").getByRole("button", { name: "Registrar", exact: true }).click();
+      await page.getByRole("button", { name: "Registrar", exact: true }).click();
     },
     // The text shows twice, in the error summary and under the field: either one proves the state.
-    expected: (page) => page.getByRole("dialog").getByText(/Estos números se traslapan con los de otro rango/).first(),
+    expected: (page) => page.getByText(/Estos números se traslapan con los de otro rango/).first(),
   },
   {
     route: CAI_RANGES,
