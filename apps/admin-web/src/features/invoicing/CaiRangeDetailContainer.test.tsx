@@ -93,11 +93,13 @@ describe("the data of a CAI range", () => {
     expect(screen.getByText(/Este rango está pendiente: todavía no se puede usar/)).toBeInTheDocument();
   });
 
-  it("shows the reason of a suspended range and says it cannot be reactivated", async () => {
+  it("shows the reason of a suspended range and says it cannot be reactivated nor its numbers registered again", async () => {
     await open(suspended());
 
     expect(within(screen.getByLabelText("Datos del rango")).getByText(REASON)).toBeInTheDocument();
     expect(screen.getByText(/Este rango está suspendido y no se puede reactivar/)).toBeInTheDocument();
+    expect(screen.getByText(/Sus números no se pueden volver a registrar/)).toBeInTheDocument();
+    expect(screen.queryByText(/regístrelo de nuevo/)).not.toBeInTheDocument();
   });
 
   it("shows the loading state with the shape of the page", async () => {

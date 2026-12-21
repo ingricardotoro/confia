@@ -41,12 +41,15 @@ describe("ActivateCaiRangeDialog", () => {
 describe("SuspendCaiRangeDialog", () => {
   const suspendProps = { range: RANGE, reason: "", form: formView(), onReasonChange: vi.fn(), onReasonBlur: vi.fn(), onClose: vi.fn() };
 
-  it("restates the range, says that it cannot be reactivated, and asks for a required reason of up to 500 characters", () => {
+  it("restates the range, says that it cannot be reactivated nor its numbers registered again, and asks for a required reason of up to 500 characters", () => {
     renderWithAdminI18n(<SuspendCaiRangeDialog {...suspendProps} />);
 
     const dialog = screen.getByRole("dialog", { name: "Suspender el rango CAI" });
     expect(within(dialog).getByText("AAAA11-BBBB22")).toBeInTheDocument();
     expect(within(dialog).getByText(/no se puede reactivar/)).toBeInTheDocument();
+    // The numbers of a suspended range still count for the overlap: registering them again is refused.
+    expect(within(dialog).getByText(/sus números no se pueden volver a registrar/)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/registrarlo de nuevo/)).not.toBeInTheDocument();
     const reason = within(dialog).getByLabelText(/^Motivo de la suspensión/);
     expect(reason).toBeRequired();
     expect(reason).toHaveAttribute("maxlength", "500");

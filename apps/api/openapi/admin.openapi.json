@@ -15617,7 +15617,7 @@
     },
     "/api/v1/invoicing/cai-ranges/{id}/suspension" : {
       "post" : {
-        "description" : "Suspends a pending or an active range with a reason. There is no reactivation: a range that must be used again is registered again. Needs the permission invoicing:approve.",
+        "description" : "Suspends a pending or an active range with a reason. There is no reactivation, and the numbers of a suspended range cannot be registered again (they still count for the overlap): issuing again takes a new SAR authorization with other numbers. Needs the permission invoicing:approve.",
         "operationId" : "suspendCaiRange",
         "parameters" : [ {
           "in" : "path",

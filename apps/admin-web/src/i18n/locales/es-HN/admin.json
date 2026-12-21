@@ -3134,7 +3134,7 @@
         "noValue": "Sin dato",
         "pendingNote": "Este rango está pendiente: todavía no se puede usar. Debe activarlo un Super Administrador distinto de quien lo registró.",
         "expiredNote": "La fecha límite de emisión de este rango ya pasó. No se puede activar.",
-        "suspendedNote": "Este rango está suspendido y no se puede reactivar. Si debe volver a usarse, regístrelo de nuevo.",
+        "suspendedNote": "Este rango está suspendido y no se puede reactivar. Sus números no se pueden volver a registrar: para seguir emitiendo, registre una autorización nueva del SAR con otros números.",
         "exhaustedNote": "Este rango agotó sus números autorizados.",
         "activate": "Activar",
         "activateFor": "Activar el rango {cai}",
@@ -3151,7 +3151,7 @@
       },
       "suspend": {
         "title": "Suspender el rango CAI",
-        "description": "Un rango suspendido no se puede reactivar: si debe volver a usarse, hay que registrarlo de nuevo. El motivo queda en el rango y en la bitácora de auditoría.",
+        "description": "Un rango suspendido no se puede reactivar y sus números no se pueden volver a registrar: para seguir emitiendo hará falta una autorización nueva del SAR con otros números. El motivo queda en el rango y en la bitácora de auditoría.",
         "submit": "Suspender rango",
         "sending": "Suspendiendo el rango.",
         "reason": "Motivo de la suspensión",
