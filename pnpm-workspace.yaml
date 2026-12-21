@@ -110,6 +110,9 @@ overrides:
   # eslint-plugin-react-hooks > @babel/core > semver 6.3.1: the same advisory, fixed in 6.3.2, published
   # 2026-11-02, past the age rule.
   "semver@>=6.0.0 <6.3.2": 6.3.2
+  # jsdom > parse5 8.0.1: GHSA-wp8c-jm64-5g84 (denial of service through incorrect low-surrogate pairing),
+  # high, fixed in 8.1.1, published 2026-11-07, past the age rule. jsdom only runs the tests.
+  "parse5@>=7.0.0 <8.1.1": 8.1.1
 
 # Advisories with no fixed version, accepted with their reason (owner decision 2026-11-17). Review on
 # 2027-01-15, or as soon as the dependency ships a fix: then remove the entry and let the audit judge.
