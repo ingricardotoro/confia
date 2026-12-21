@@ -108,7 +108,10 @@ class WebEdgeScopeExclusionInventoryTest {
             "com.confia.scholarships.web",
             // The chart of accounts applies admin-read and admin-write, per address and per account
             // (docs/cortes/ledger-chart-of-accounts.md).
-            "com.confia.ledger.web");
+            "com.confia.ledger.web",
+            // The CAI ranges apply admin-read and admin-write, per address and per account
+            // (docs/cortes/invoicing-cai-ranges.md).
+            "com.confia.invoicing.web");
 
     /** The types through which a class asks for a delay, and the packages that may. */
     private static final Set<String> MATERIALIZER_TYPES = Set.of(
