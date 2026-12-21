@@ -182,6 +182,29 @@ const ASSIGNMENT_PENDING = `${ASSIGNMENTS}/00000000-0000-4000-8000-0000000c0001`
 /** A route of the scholarships with the cookies of a signed in session: the same way in as the catalog's. */
 const openScholarshipsRoute = (page: Page, path: string): Promise<void> => openCatalogRoute(page, path);
 
+/** The CAI ranges (invoicing-cai-ranges cut): the list and the seeded ranges (pending, active at 70 %, active at 95 %, suspended, expired, and a pending one that conflicts with the active one). */
+const CAI_RANGES = "/invoicing/cai-ranges";
+const CAI_PENDING = `${CAI_RANGES}/00000000-0000-4000-8000-0000000b0001`;
+const CAI_CRITICAL = `${CAI_RANGES}/00000000-0000-4000-8000-0000000b0003`;
+const CAI_SUSPENDED = `${CAI_RANGES}/00000000-0000-4000-8000-0000000b0004`;
+const CAI_EXPIRED = `${CAI_RANGES}/00000000-0000-4000-8000-0000000b0005`;
+const CAI_CONFLICTING = `${CAI_RANGES}/00000000-0000-4000-8000-0000000b0006`;
+
+/** A route of the invoicing with the cookies of a signed in session: the same way in as the catalog's. */
+const openInvoicingRoute = (page: Page, path: string): Promise<void> => openCatalogRoute(page, path);
+
+/** Types a registration of a CAI range (fictitious values) in the open form; with `overlap`, numbers that fall inside the seeded pending range. */
+async function fillCaiRange(page: Page, overlap: boolean): Promise<void> {
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel(/^CAI/).fill("Z9Y8X7-W6V5U4");
+  await dialog.getByLabel(/^Código del establecimiento/).fill("001");
+  await dialog.getByLabel(/^Código del punto de emisión/).fill("001");
+  await dialog.getByLabel(/^Primer número autorizado/).fill(overlap ? "500" : "1001");
+  await dialog.getByLabel(/^Último número autorizado/).fill(overlap ? "600" : "2000");
+  await dialog.getByLabel(/^Fecha de autorización/).fill("2026-12-01");
+  await dialog.getByLabel(/^Fecha límite de emisión/).fill("2027-06-01");
+}
+
 /** A route of the cashbox with the cookies of a signed in session: the same way in as the catalog's. */
 const openCashboxRoute = (page: Page, path: string): Promise<void> => openCatalogRoute(page, path);
 
@@ -2327,5 +2350,144 @@ export const MATRIX: readonly GateCombination[] = [
     preset: "payments-credit",
     arrange: (page) => openChargesRoute(page, CREDIT_STATEMENT),
     expected: (page) => page.getByText("Todavía no hay reembolsos"),
+  },
+  // The CAI ranges (invoicing-cai-ranges cut): the list with rows, with no match, empty and with a read that fails, and the dialogs of a registration (empty,
+  // with the error summary and with an overlap); the detail of a pending range with its two decisions and the refusal of a second active range; and the detail
+  // of a range at 95 %, of a suspended one and of an expired one.
+  {
+    route: CAI_RANGES,
+    state: "ready",
+    arrange: (page) => openInvoicingRoute(page, CAI_RANGES),
+    expected: (page) => page.getByRole("table", { name: "Rangos CAI de la institución" }).getByRole("row").nth(1),
+  },
+  {
+    route: CAI_RANGES,
+    state: "dialog-open",
+    opensDialog: true,
+    arrange: async (page) => {
+      await openInvoicingRoute(page, CAI_RANGES);
+      await page.getByRole("button", { name: "Registrar rango" }).click();
+    },
+    expected: (page) => page.getByRole("dialog", { name: "Registrar un rango CAI" }),
+  },
+  {
+    route: CAI_RANGES,
+    state: "dialog-error-summary",
+    opensDialog: true,
+    arrange: async (page) => {
+      await openInvoicingRoute(page, CAI_RANGES);
+      await page.getByRole("button", { name: "Registrar rango" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Registrar", exact: true }).click();
+    },
+    expected: (page) => page.getByRole("group", { name: /^Hay \d+ campos? con errores?\.$/ }),
+  },
+  {
+    route: CAI_RANGES,
+    state: "dialog-overlap",
+    opensDialog: true,
+    arrange: async (page) => {
+      await openInvoicingRoute(page, CAI_RANGES);
+      await page.getByRole("button", { name: "Registrar rango" }).click();
+      await fillCaiRange(page, true);
+      await page.getByRole("dialog").getByRole("button", { name: "Registrar", exact: true }).click();
+    },
+    // The text shows twice, in the error summary and under the field: either one proves the state.
+    expected: (page) => page.getByRole("dialog").getByText(/Estos números se traslapan con los de otro rango/).first(),
+  },
+  {
+    route: CAI_RANGES,
+    state: "no-matches",
+    arrange: (page) => openInvoicingRoute(page, `${CAI_RANGES}?status=exhausted`),
+    expected: (page) => page.getByText("Ningún registro coincide con los filtros"),
+  },
+  {
+    route: CAI_RANGES,
+    state: "empty",
+    preset: "invoicing-empty",
+    arrange: (page) => openInvoicingRoute(page, CAI_RANGES),
+    expected: (page) => page.getByText("Todavía no hay rangos CAI"),
+  },
+  {
+    route: CAI_RANGES,
+    state: "load-error",
+    preset: "invoicing-server-error",
+    // The page retries a read twice by itself (1 s and 2 s) and the simulator fails exactly those three reads, so the state shows after about 3 s.
+    arrange: (page) => openInvoicingRoute(page, CAI_RANGES),
+    expected: (page) => page.getByText("No se pudo cargar la lista de rangos CAI"),
+  },
+  {
+    route: CAI_PENDING,
+    state: "pending",
+    arrange: (page) => openInvoicingRoute(page, CAI_PENDING),
+    expected: (page) => page.getByRole("button", { name: /^Activar el rango/ }),
+  },
+  {
+    route: CAI_PENDING,
+    state: "dialog-activate",
+    opensDialog: true,
+    arrange: async (page) => {
+      await openInvoicingRoute(page, CAI_PENDING);
+      await page.getByRole("button", { name: /^Activar el rango/ }).click();
+    },
+    expected: (page) => page.getByRole("dialog", { name: "Activar el rango CAI" }),
+  },
+  {
+    route: CAI_PENDING,
+    state: "dialog-suspend",
+    opensDialog: true,
+    arrange: async (page) => {
+      await openInvoicingRoute(page, CAI_PENDING);
+      await page.getByRole("button", { name: /^Suspender el rango/ }).click();
+    },
+    expected: (page) => page.getByRole("dialog", { name: "Suspender el rango CAI" }),
+  },
+  {
+    route: CAI_PENDING,
+    state: "dialog-suspend-error",
+    opensDialog: true,
+    arrange: async (page) => {
+      await openInvoicingRoute(page, CAI_PENDING);
+      await page.getByRole("button", { name: /^Suspender el rango/ }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Suspender rango" }).click();
+    },
+    // The text shows twice, in the error summary and under the field: either one proves the state.
+    expected: (page) => page.getByRole("dialog").getByText(/Este dato es obligatorio\./).first(),
+  },
+  {
+    route: CAI_CONFLICTING,
+    state: "dialog-active-exists",
+    opensDialog: true,
+    arrange: async (page) => {
+      await openInvoicingRoute(page, CAI_CONFLICTING);
+      await page.getByRole("button", { name: /^Activar el rango/ }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Activar rango" }).click();
+    },
+    expected: (page) => page.getByRole("dialog").getByRole("alert").filter({ hasText: "Ya hay otro rango activo" }),
+  },
+  {
+    route: CAI_CRITICAL,
+    state: "critical",
+    arrange: (page) => openInvoicingRoute(page, CAI_CRITICAL),
+    expected: (page) => page.getByText("Nivel de alerta", { exact: true }),
+  },
+  {
+    route: CAI_SUSPENDED,
+    state: "suspended",
+    arrange: (page) => openInvoicingRoute(page, CAI_SUSPENDED),
+    expected: (page) => page.getByText("Este rango está suspendido y no se puede reactivar."),
+  },
+  {
+    route: CAI_EXPIRED,
+    state: "expired",
+    arrange: (page) => openInvoicingRoute(page, CAI_EXPIRED),
+    expected: (page) => page.getByText("La fecha límite de emisión de este rango ya pasó. No se puede activar."),
+  },
+  {
+    route: CAI_PENDING,
+    state: "load-error",
+    preset: "invoicing-server-error",
+    // The page retries a read twice by itself (1 s and 2 s) and the simulator fails exactly those three reads, so the state shows after about 3 s.
+    arrange: (page) => openInvoicingRoute(page, CAI_PENDING),
+    expected: (page) => page.getByText("No se pudo cargar el rango CAI"),
   },
 ];
