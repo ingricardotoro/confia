@@ -157,3 +157,35 @@ describe("RowActions", () => {
     expect(onToggle).not.toHaveBeenCalled();
   });
 });
+
+describe("the information note of a field", () => {
+  const NOTE = "Es el dato que aparece en la autorización.";
+
+  it("is an information button next to the label of a text field, and the visible rule stays tied to the control", async () => {
+    const user = userEvent.setup();
+    renderWithAdminI18n(<TextField label="Nombre" controlId="name" value="" description="Hasta 10 caracteres." info={NOTE} onChange={vi.fn()} onBlur={vi.fn()} />);
+
+    expect(screen.getByLabelText("Nombre")).toHaveAccessibleDescription("Hasta 10 caracteres.");
+    await user.click(screen.getByRole("button", { name: "Más información sobre Nombre" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(NOTE);
+  });
+
+  it("is offered by a select and by a text area too", () => {
+    renderWithAdminI18n(
+      <>
+        <OptionField label="Tipo" controlId="kind" value="" options={[]} info={NOTE} onChange={vi.fn()} />
+        <TextAreaField label="Motivo" controlId="reason" value="" info={NOTE} onChange={vi.fn()} onBlur={vi.fn()} />
+      </>,
+    );
+
+    expect(screen.getByRole("button", { name: "Más información sobre Tipo" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Más información sobre Motivo" })).toBeInTheDocument();
+  });
+
+  it("draws no button when the field has no note", () => {
+    renderWithAdminI18n(<TextField label="Nombre" controlId="name" value="" onChange={vi.fn()} onBlur={vi.fn()} />);
+
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+});

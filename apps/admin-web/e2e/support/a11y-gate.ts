@@ -52,12 +52,15 @@ export async function checkCombination(
  * different stacks, and axe answers "partially overlaps other elements", which this gate counts as blocking. Radix already
  * makes the page behind inert and hidden from assistive technology while the dialog is open, so the gate hides it from the
  * visual stack the same way (CSSOM, which the CSP allows). The dialog content is analyzed in full, and the same route has its
- * own non-dialog states that analyze the page.
+ * own non-dialog states that analyze the page. A popover opened from the dialog (the information note of a field, InfoTip) lives in
+ * its own portal outside the dialog and paints over it, so it stays visible and axe analyzes it with the dialog.
  */
 export async function isolateDialogFromPage(page: Page): Promise<void> {
   await page.evaluate(() => {
     for (const element of Array.from(document.body.children)) {
-      if (element instanceof HTMLElement && element.querySelector('[role="dialog"]') === null && element.getAttribute("role") !== "dialog" && !element.hasAttribute("data-radix-focus-guard")) {
+      const holdsDialog = element.querySelector('[role="dialog"]') !== null || element.getAttribute("role") === "dialog";
+      const holdsPopover = element.hasAttribute("data-radix-popper-content-wrapper") || element.querySelector("[data-radix-popper-content-wrapper]") !== null;
+      if (element instanceof HTMLElement && !holdsDialog && !holdsPopover && !element.hasAttribute("data-radix-focus-guard")) {
         element.style.setProperty("visibility", "hidden");
       }
     }

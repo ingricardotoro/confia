@@ -19,6 +19,8 @@ export interface OptionFieldProps {
   readonly onBlur?: () => void;
   readonly error?: string | undefined;
   readonly description?: string;
+  /** An explanation behind an information button next to the label. It never replaces the visible `description`. */
+  readonly info?: string;
   readonly required?: boolean;
   readonly disabled?: boolean;
 }
@@ -34,6 +36,7 @@ export function OptionField({
   onBlur,
   error,
   description,
+  info,
   required = false,
   disabled = false,
 }: OptionFieldProps) {
@@ -44,6 +47,7 @@ export function OptionField({
       required={required}
       {...(error === undefined ? {} : { error })}
       {...(description === undefined ? {} : { description })}
+      {...(info === undefined ? {} : { info })}
     >
       {(control) => (
         <Select
@@ -75,6 +79,8 @@ export interface TextFieldProps {
   readonly onBlur: () => void;
   readonly error?: string | undefined;
   readonly description?: string;
+  /** An explanation behind an information button next to the label. It never replaces the visible `description`. */
+  readonly info?: string;
   readonly required?: boolean;
   /** The field cannot be edited now (it is not sent as a change either). */
   readonly disabled?: boolean;
@@ -92,6 +98,7 @@ export function TextField({
   onBlur,
   error,
   description,
+  info,
   required = false,
   disabled = false,
   kind = "text",
@@ -105,6 +112,7 @@ export function TextField({
       disabled={disabled}
       {...(error === undefined ? {} : { error })}
       {...(description === undefined ? {} : { description })}
+      {...(info === undefined ? {} : { info })}
     >
       {(control) => (
         <Input
@@ -132,6 +140,8 @@ export interface TextAreaFieldProps {
   readonly onBlur: () => void;
   readonly error?: string | undefined;
   readonly description?: string;
+  /** An explanation behind an information button next to the label. It never replaces the visible `description`. */
+  readonly info?: string;
   readonly required?: boolean;
   readonly rows?: number;
   /** The most the server takes, so the control stops there. */
@@ -139,7 +149,7 @@ export interface TextAreaFieldProps {
 }
 
 /** A labelled text area for a free text such as a reason or a note. The text is free: the browser must not spell-check or autofill it, because it may hold something personal. */
-export function TextAreaField({ label, controlId, value, onChange, onBlur, error, description, required = false, rows = 3, maxLength }: TextAreaFieldProps) {
+export function TextAreaField({ label, controlId, value, onChange, onBlur, error, description, info, required = false, rows = 3, maxLength }: TextAreaFieldProps) {
   return (
     <FormField
       label={label}
@@ -147,6 +157,7 @@ export function TextAreaField({ label, controlId, value, onChange, onBlur, error
       required={required}
       {...(error === undefined ? {} : { error })}
       {...(description === undefined ? {} : { description })}
+      {...(info === undefined ? {} : { info })}
     >
       {(control) => (
         <Textarea

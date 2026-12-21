@@ -172,7 +172,7 @@ Entrada «Rangos CAI» en el módulo Configuración:
   CAI, tipo de documento, códigos de establecimiento y de punto de emisión, rango, estado, barra de consumo con el texto del porcentaje que envía el
   servidor, fecha de autorización, fecha límite, días restantes, nivel de alerta (texto y punto, nunca solo color) y fecha de registro. Estados de carga
   (esqueleto), vacío (con acción para quien puede registrar y «Actualizar la lista» para quien solo lee), sin coincidencias, error con reintento y éxito.
-- **Registro.** Diálogo con `useAccessForm` (TanStack Form) y el esquema generado `RegisterCaiRangeRequest`; solo con `invoicing:configure`. Los límites se
+- **Registro.** Panel lateral derecho (ver la nota fechada 2026-12-21 más abajo) con `useAccessForm` (TanStack Form) y el esquema generado `RegisterCaiRangeRequest`; solo con `invoicing:configure`. Los límites se
   teclean como texto y se convierten a entero solo si se leen exactos en el navegador (hasta 9007199254740991); no se hace aritmética con ellos. Las dos
   reglas entre campos (último número no menor que el primero; fecha límite posterior a la autorización) se comprueban antes de enviar, comparando, sin
   restar. `cai-range-overlap` se muestra bajo el primer número; los errores de campo de un 400 van bajo su campo.
@@ -183,6 +183,28 @@ Entrada «Rangos CAI» en el módulo Configuración:
 - **Problemas.** Se registraron `cai-range-overlap`, `cai-range-active-exists`, `cai-range-expired` e `invalid-cai-range-state` en `problem.ts` y
   `problem-keys.ts`. El clasificador de la funcionalidad (`invoicing-failure.ts`, como `scholarships-failure.ts`) dice `self-approval-forbidden` con un
   texto de los rangos, y deja el clasificador compartido (`resource-failure.ts`) intacto.
+
+> **Nota fechada 2026-12-21 — el registro se abre en un panel lateral y cada campo explica su dato.** Petición del propietario: «si, ayudame a agregar
+> esa ayuda, pero ponlo en un icono con tooltips, de igul manera las otras ayudas de ese formulario, otra cambio que deseo en este modulo, es que al crear
+> un nuevo registro no se abra un modal, prefiero una seccion emergente como un panel lateral derecho que tome el espacio necesario para el formulario».
+> Cómo se construyó:
+>
+> - **Panel lateral.** `CaiRangeForm` usa el nuevo `ResourceFormSheet` (`shared/resource-screen/components`), que hace para el panel lo que
+>   `ResourceFormDialog` hace para el diálogo, con el mismo contrato `ResourceFormView` (resumen de errores, alerta, cuenta regresiva del 429, envío ocupado,
+>   cancelar y enviar) y la misma parte compartida (`ResourceFormBody`, `ResourceFormActions`); el diálogo de los demás formularios no cambia. El panel
+>   conserva `role="dialog"` y el nombre «Registrar un rango CAI», así que los recorridos y las pruebas que lo buscan por rol y nombre siguen valiendo. Los
+>   campos van en una sola columna (`docs/ui-ux/04` §4.2) y el foco inicial cae en el campo CAI, no en el botón de información que lo precede.
+> - **Ayuda en dos niveles, «Mixto (Recommended)».** La decisión del propietario sobre el conflicto con el sistema de diseño (un tooltip nunca es el único
+>   portador de información esencial): bajo cada campo queda visible solo la regla corta de formato o límite (por ejemplo «Letras y números, hasta 10
+>   caracteres; por ejemplo 001.»), asociada al control con `aria-describedby`; la explicación va detrás de un botón de información junto a la etiqueta
+>   (`FormField` con `info`), que abre una nota con clic, Enter o Espacio y se cierra con Escape. Los ocho campos la tienen, no solo los dos códigos.
+> - **Los dos códigos.** Establecimiento: la sede física registrada ante el SAR; un colegio con una sola sede suele usar 001 y una red usa uno por plantel.
+>   Punto de emisión: la caja o terminal que emite los documentos dentro de esa sede; suele ser 001 y una segunda caja usa 002. Ambos aparecen en la
+>   autorización del SAR junto a los números autorizados. Las dos notas conservan la advertencia «pendiente de validar» (`docs/04` §2). Los textos viven
+>   en `invoicing.caiRanges.form.help` (regla visible) e `invoicing.caiRanges.form.info` (nota) del catálogo es-HN.
+> - **Puerta de accesibilidad.** La matriz espera a que termine el deslizamiento del panel antes de analizar y suma el estado `dialog-info-open` (nota
+>   abierta sobre el panel). La puerta oculta, para analizar un diálogo, toda parte de la página que no contiene un diálogo, y la nota vive en su propio
+>   portal: axe lee el panel con la nota abierta pero no la nota; su contraste lo cubre la puerta de Storybook de `packages/ui`, en los dos temas.
 
 ### Decisiones y supuestos (admin-web)
 
