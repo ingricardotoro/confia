@@ -241,4 +241,39 @@ describe("FormField", () => {
 
     expect(container.firstElementChild).not.toHaveAttribute("controlid");
   });
+  describe("info", () => {
+    const NOTE = "Qué es y dónde aparece en la autorización.";
+
+    it("without info renders no information button", () => {
+      renderWithI18n(inputField({ description: HINT }));
+
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    });
+
+    it("with info renders the button next to the label and opens the note, keeping the visible description", async () => {
+      const user = userEvent.setup();
+      renderWithI18n(inputField({ description: HINT, info: NOTE }));
+
+      await user.click(screen.getByRole("button", { name: "Más información sobre Monto a cobrar" }));
+
+      expect(await screen.findByText(NOTE)).toBeVisible();
+      expect(screen.getByText(HINT)).toBeVisible();
+      expect(screen.getByRole("textbox", { name: "Monto a cobrar" })).toHaveAccessibleDescription(HINT);
+    });
+
+    it("does not change the name of the control nor what clicking the label does", async () => {
+      const user = userEvent.setup();
+      renderWithI18n(inputField({ info: NOTE, required: true }));
+
+      expect(screen.getByRole("textbox", { name: "Monto a cobrar Obligatorio" })).toBeInTheDocument();
+      await user.click(screen.getByText("Monto a cobrar", { selector: "label" }));
+      expect(screen.getByRole("textbox")).toHaveFocus();
+    });
+
+    it("treats blank info as no info", () => {
+      renderWithI18n(inputField({ info: "  " }));
+
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    });
+  });
 });

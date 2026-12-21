@@ -177,6 +177,21 @@ Prioridad: **P0** necesario para la fase F0 a F4, **P1** para F5 a F8, **P2** po
 > mide como máximo 90 dvh. Así el foco que va a un control o al resumen de errores nunca saca el título del área visible.
 > En viewports de menos de 20 rem de alto el panel completo se desplaza, con encabezado y pie estáticos.
 
+> **Nota fechada 2026-12-21 — `Sheet` construido y nota informativa de campo.**
+> `Sheet` queda construido en `packages/ui` (molécula, sobre el primitivo de diálogo de Radix, como `Dialog`): panel lateral
+> derecho de alto completo, con encabezado y pie fijos y el cuerpo como única zona con desplazamiento. Conserva
+> `role="dialog"` con su nombre accesible, devuelve el foco a quien lo abrió y se cierra con Escape. Además de servir al
+> detalle sin perder contexto, se usa para los formularios de captura que necesitan espacio. Decisión del propietario
+> (2026-12-21): «al crear un nuevo registro no se abra un modal, prefiero una seccion emergente como un panel lateral
+> derecho que tome el espacio necesario para el formulario».
+>
+> Patrón de ayuda en campos: `FormField` admite `info`, que muestra junto a la etiqueta un botón de información (`InfoTip`)
+> que abre una nota con clic, Enter o Espacio, se cierra con Escape, con un segundo clic o al pulsar fuera, y se anuncia a
+> los lectores de pantalla al abrirse. No es un `Tooltip` de solo pasar el cursor. Decisión del propietario, opción
+> «Mixto (Recommended)»: la regla breve de formato sigue visible bajo el campo (`description`, enlazada con
+> `aria-describedby`) y la explicación de qué es el valor y dónde aparece va dentro de la nota. La nota nunca es el único
+> portador de información esencial.
+
 ## 5. Especificación de los componentes de dominio
 
 ### 5.1 `MoneyAmount`

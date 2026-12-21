@@ -38,6 +38,12 @@
   "dialog": {
     "close": "Cerrar"
   },
+  "sheet": {
+    "close": "Cerrar"
+  },
+  "infoTip": {
+    "label": "Más información sobre {label}"
+  },
   "destructiveConfirm": {
     "wordLabel": "Para confirmar, escribir {word}",
     "wordHelp": "El botón de confirmar se habilita cuando la palabra escrita coincide exactamente, en mayúsculas."

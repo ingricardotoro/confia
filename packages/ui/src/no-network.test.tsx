@@ -19,6 +19,7 @@ import {
   FormField,
   IconButton,
   IconTile,
+  InfoTip,
   Input,
   KeyFigure,
   Label,
@@ -30,6 +31,7 @@ import {
   RadioGroupItem,
   Select,
   Separator,
+  Sheet,
   Skeleton,
   Spinner,
   StatusBadge,
@@ -83,6 +85,12 @@ const FIXTURES: Record<string, ReactElement> = {
   FormError: <FormError>Ingrese un monto</FormError>,
   FormErrorSummary: <FormErrorSummary errors={[{ controlId: "amount", message: "Ingrese un monto" }]} />,
   FormField: <FormField label="Monto">{(control) => <Input {...control} />}</FormField>,
+  InfoTip: <InfoTip label="Monto">Explicación del monto.</InfoTip>,
+  Sheet: (
+    <Sheet open onOpenChange={() => undefined} title="Nuevo rango" description="Registre los datos.">
+      <Input aria-label="Nombre" />
+    </Sheet>
+  ),
   IconTile: <IconTile label="Cargos" href="/charges" icon={<span>i</span>} />,
   NavigationMenu: (
     <NavigationMenu
