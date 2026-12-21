@@ -101,8 +101,13 @@ const AUDITOR_PERMISSIONS: readonly string[] = PERMISSION_CODES.filter((code) =>
 /** What the cashier lists, narrowed to the cashbox and the reads its screens need: it works its own cashbox and approves nothing. */
 const CASHIER_PERMISSIONS: readonly string[] = ["cashbox:create", "cashbox:read", "charges:read", "students:read"];
 
-/** What the administrator lists: everything the panel knows except working a cashbox of its own (no `cashbox:create`). */
-const ADMINISTRATOR_PERMISSIONS: readonly string[] = PERMISSION_CODES.filter((code) => code !== "cashbox:create");
+/**
+ * What the administrator lists: everything the panel knows except working a cashbox of its own (no `cashbox:create`) and the fiscal
+ * configuration, which Accounting registers and only the Super Administrator activates (no `invoicing:configure`, no
+ * `invoicing:approve-configuration`).
+ */
+const ADMINISTRATOR_EXCLUDED: ReadonlySet<string> = new Set(["cashbox:create", "invoicing:configure", "invoicing:approve-configuration"]);
+const ADMINISTRATOR_PERMISSIONS: readonly string[] = PERMISSION_CODES.filter((code) => !ADMINISTRATOR_EXCLUDED.has(code));
 
 const PRESETS: Readonly<Record<string, PresetDefinition>> = {
   default: { login: "authenticated", enrolled: false },
