@@ -35,6 +35,25 @@ describe("InfoTip", () => {
     expect(trigger()).toHaveAttribute("aria-expanded", "true");
   });
 
+  // A click that took the focus would blur the field being filled; its validation on blur may then show an error above the button,
+  // the form moves, and the release of the pointer lands outside the button, so the note never opens (found by the e2e gate, #429).
+  it("opens on click without taking the focus from the field being filled", async () => {
+    const user = userEvent.setup();
+    renderWithI18n(
+      <>
+        <input aria-label="CAI" />
+        {tip()}
+      </>,
+    );
+    const field = screen.getByRole("textbox", { name: "CAI" });
+    field.focus();
+
+    await user.click(trigger());
+
+    expect(await screen.findByRole("status")).toHaveTextContent(NOTE);
+    expect(field).toHaveFocus();
+  });
+
   it.each(["{Enter}", " "])("opens with the keyboard key %j and keeps the focus on the button", async (key) => {
     const user = userEvent.setup();
     renderWithI18n(tip());
@@ -49,7 +68,8 @@ describe("InfoTip", () => {
   it("closes with Escape and keeps the focus on the button", async () => {
     const user = userEvent.setup();
     renderWithI18n(tip());
-    await user.click(trigger());
+    trigger().focus();
+    await user.keyboard("{Enter}");
     await screen.findByText(NOTE);
 
     await user.keyboard("{Escape}");

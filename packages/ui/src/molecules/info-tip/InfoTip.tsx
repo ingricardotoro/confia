@@ -27,7 +27,15 @@ export function InfoTip({ label, children, container, defaultOpen = false, class
 
   return (
     <PopoverPrimitive.Root defaultOpen={defaultOpen}>
-      <PopoverPrimitive.Trigger asChild aria-haspopup={undefined}>
+      {/* A press of the pointer does not move the focus: the field being filled keeps it, so its validation on blur cannot move the
+          form between the press and the release and make the click miss the button. The keyboard still reaches the button with Tab. */}
+      <PopoverPrimitive.Trigger
+        asChild
+        aria-haspopup={undefined}
+        onMouseDown={(event) => {
+          event.preventDefault();
+        }}
+      >
         <IconButton label={t("infoTip.label", { label })} variant="subtle" size="xs" className={cn("shrink-0", className)}>
           <Info className="size-4" />
         </IconButton>
