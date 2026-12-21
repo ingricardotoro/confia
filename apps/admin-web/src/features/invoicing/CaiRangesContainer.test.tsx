@@ -8,7 +8,7 @@ import { renderFeature } from "../../test/render-feature.tsx";
 import { invoicingFeature } from "./feature.tsx";
 
 // The CAI ranges list over the real route, the real query layer and the real transport: the list as the server serves it (status, order and
-// page on the server and in the address), what each row shows of the consumption the server computed, the registration dialog behind
+// page on the server and in the address), what each row shows of the consumption the server computed, the registration side panel behind
 // `invoicing:configure`, its refusals, and the states of the load. The ranges here are fictitious.
 installMswServer();
 
@@ -242,6 +242,55 @@ describe("registering a CAI range", () => {
     await openList([RANGE_A], "/invoicing/cai-ranges", without("invoicing:configure"));
 
     expect(screen.queryByRole("button", { name: "Registrar rango" })).not.toBeInTheDocument();
+  });
+
+  it("opens the registration in a side panel anchored to the right, not in a centred dialog, with the information buttons of its fields", async () => {
+    const user = userEvent.setup();
+    await openList([]);
+
+    const panel = await openDialog(user);
+
+    expect(panel).toHaveClass("right-0", "inset-y-0");
+    expect(panel).not.toHaveClass("left-1/2");
+    expect(within(panel).getAllByRole("button", { name: /^Más información sobre / })).toHaveLength(8);
+  });
+
+  it("closes the panel with Escape, with Cancelar and with its close button, and returns the focus to the button that opened it", async () => {
+    const user = userEvent.setup();
+    await openList([]);
+    const opener = screen.getByRole("button", { name: "Registrar rango" });
+
+    const first = await openDialog(user);
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    expect(opener).toHaveFocus();
+
+    await openDialog(user);
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    await openDialog(user);
+    await user.click(screen.getByRole("button", { name: "Cerrar" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    expect(first).not.toBeInTheDocument();
+    expect(posts()).toHaveLength(0);
+  });
+
+  it("starts with the focus on the CAI field, not on an information button", async () => {
+    const user = userEvent.setup();
+    await openList([]);
+
+    const panel = await openDialog(user);
+
+    await waitFor(() => {
+      expect(within(panel).getByLabelText(/^CAI/)).toHaveFocus();
+    });
   });
 
   it("registers a range of a single number with the body as typed, no Idempotency-Key, tells it is pending, and lists again", async () => {

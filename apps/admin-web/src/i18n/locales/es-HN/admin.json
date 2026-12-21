@@ -3091,12 +3091,23 @@
           "issuanceDeadline": "Fecha límite de emisión"
         },
         "help": {
-          "cai": "Letras, números y guion, hasta 50 caracteres, tal como lo emitió el SAR.",
-          "code": "Letras y números, hasta 10 caracteres.",
+          "cai": "Letras, números y guion, hasta 50 caracteres.",
+          "documentType": "Elija el tipo de documento que autoriza el CAI.",
+          "code": "Letras y números, hasta 10 caracteres; por ejemplo 001.",
           "rangeFrom": "Número entero mayor que cero.",
-          "rangeTo": "Número entero que no sea menor que el primero. El rango puede ser de un solo número.",
+          "rangeTo": "Número entero, igual o mayor que el primero.",
           "authorizedOn": "Entre el 1 de enero de 2000 y el 31 de diciembre de 2100.",
-          "issuanceDeadline": "Último día en que se pueden emitir documentos con este rango. Debe ser posterior a la fecha de autorización."
+          "issuanceDeadline": "Debe ser posterior a la fecha de autorización."
+        },
+        "info": {
+          "cai": "Es el Código de Autorización de Impresión: lo emite el SAR para autorizar a la institución a emitir documentos fiscales dentro de un rango de números y hasta una fecha. Cópielo tal como aparece en la autorización.",
+          "documentType": "Es el tipo de documento fiscal para el que el SAR autorizó los números. Un rango sirve para un solo tipo de documento.",
+          "establishmentCode": "Identifica la sede física registrada ante el SAR: un colegio con una sola sede suele usar 001, y una red de colegios usa uno por plantel. Aparece en la autorización del SAR, junto a los números autorizados; su formato está pendiente de validar.",
+          "emissionPointCode": "Identifica la caja o terminal que emite los documentos dentro de esa sede: suele ser 001, y una segunda caja usa 002. Aparece en la autorización del SAR, junto a los números autorizados; su formato está pendiente de validar.",
+          "rangeFrom": "Es el primer número que el SAR autoriza emitir con este CAI, tal como aparece en la autorización.",
+          "rangeTo": "Es el último número que el SAR autoriza emitir con este CAI. El rango puede ser de un solo número, si el primero y el último son iguales.",
+          "authorizedOn": "Es la fecha en que el SAR autorizó el rango, tal como aparece en la autorización.",
+          "issuanceDeadline": "Pasada esta fecha el CAI deja de ser válido para emitir, aunque queden números sin usar. Cópiela tal como aparece en la autorización."
         }
       },
       "detail": {
