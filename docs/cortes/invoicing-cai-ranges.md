@@ -148,6 +148,12 @@ Entrada «Rangos CAI» en el módulo Configuración:
   `createdAt`. Paginación con tamaño máximo 200 aplicado en el servidor.
 - **Cambios de contrato:** cinco rutas nuevas y los esquemas `RegisterCaiRangeRequest`, `SuspendCaiRangeRequest`,
   `CaiRangeResponse` (con `CaiRangeConsumptionResponse`) y `CaiRangePageResponse`.
+- **Riesgo aceptado (decisión del propietario, 2026-12-21: «Documentar riesgo»).** El disparador impide que `updated_at`
+  retroceda, pero no le pone un límite hacia adelante: quien tenga las credenciales del rol de la aplicación puede escribir
+  `updated_at = 'infinity'` en una fila, y desde entonces ningún cambio de su ciclo de vida pasa, ni siquiera el del dueño del
+  esquema. No se agrega una guarda: con esas mismas credenciales ya se pueden suspender todos los rangos, con un efecto
+  parecido, y la aplicación nunca escribe ese valor (el dominio escribe el instante del reloj o el anterior, el mayor de
+  los dos). Si un rango quedara así, corregirlo exige una intervención manual del dueño del esquema sobre el disparador.
 
 ## Construido (admin-web)
 
