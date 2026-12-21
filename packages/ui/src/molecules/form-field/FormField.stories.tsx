@@ -57,3 +57,16 @@ export const WithRadioGroup: Story = {
     ),
   },
 };
+
+const INFO = "Tres dígitos que identifican el establecimiento. Aparecen al inicio del número de cada factura.";
+
+// The visible rule stays; the explanation goes behind the information button.
+export const WithInfo: Story = { args: { description: "3 dígitos, como 001.", info: INFO } };
+
+export const WithInfoRequiredAndError: Story = {
+  args: { description: "3 dígitos, como 001.", info: INFO, required: true, error: "Ingrese el código de establecimiento." },
+};
+
+export const WithLongInfo: Story = {
+  args: { info: `${INFO} ${INFO} ${INFO}`, description: "3 dígitos, como 001." },
+};

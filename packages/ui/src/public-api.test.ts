@@ -6,7 +6,7 @@ import * as api from "./index";
 import { findComponentsWithoutStory, findComponentsWithoutTest, listComponents } from "./a11y/story-coverage";
 
 // design-system, requirement "El punto de entrada público": the components exported are exactly the
-// thirty of this delivery, and nothing else leaks (ADR-0018).
+// thirty-two of this delivery, and nothing else leaks (ADR-0018).
 const COMPONENTS = [
   "Alert",
   "Badge",
@@ -23,6 +23,7 @@ const COMPONENTS = [
   "FormField",
   "IconButton",
   "IconTile",
+  "InfoTip",
   "Input",
   "KeyFigure",
   "Label",
@@ -33,6 +34,7 @@ const COMPONENTS = [
   "RadioGroup",
   "Select",
   "Separator",
+  "Sheet",
   "Skeleton",
   "Spinner",
   "StatusBadge",
@@ -48,9 +50,9 @@ const SHARES_A_FILE = { FormError: "FormField" };
 const srcRoot = import.meta.dirname;
 
 describe("the public entry point of @confia/ui", () => {
-  it("DS02: exports exactly the thirty components and their two companions, thirty-two names", () => {
+  it("DS02: exports exactly the thirty-two components and their two companions, thirty-four names", () => {
     expect(Object.keys(api).sort()).toEqual([...COMPONENTS, ...COMPANIONS].sort());
-    expect(Object.keys(api)).toHaveLength(32);
+    expect(Object.keys(api)).toHaveLength(34);
   });
 
   it("DS02: no export is a token and the entry point reads no token file", () => {

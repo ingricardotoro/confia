@@ -26,6 +26,8 @@ export {
 export { IconTile, type IconTileLinkProps, type IconTileProps } from "./molecules/icon-tile";
 export { Pagination, type PaginationProps } from "./molecules/pagination";
 export { Dialog, type DialogProps } from "./molecules/dialog";
+export { Sheet, type SheetProps } from "./molecules/sheet";
+export { InfoTip, type InfoTipProps } from "./molecules/info-tip";
 export { DestructiveConfirmDialog, type DestructiveConfirmDialogProps } from "./molecules/destructive-confirm-dialog";
 export { FormError, FormField, type FormErrorProps, type FormFieldControl, type FormFieldProps } from "./molecules/form-field";
 export { FormErrorSummary, type FormErrorSummaryProps } from "./molecules/form-error-summary";

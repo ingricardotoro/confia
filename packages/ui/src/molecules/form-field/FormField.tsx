@@ -3,6 +3,7 @@ import { useId, type ComponentProps, type ReactNode } from "react";
 import { Label } from "../../atoms/label";
 import { useUiText } from "../../i18n/use-ui-text";
 import { cn } from "../../lib/cn";
+import { InfoTip } from "../info-tip";
 
 /**
  * The props that tie a control to its field. The field computes them and the caller spreads them on
@@ -30,6 +31,12 @@ export interface FormFieldProps extends Omit<ComponentProps<"div">, "children"> 
   label: string;
   /** Help shown under the control and read after the label. Empty or blank text is no description. */
   description?: string;
+  /**
+   * An explanation behind an information button next to the label. It complements the visible
+   * `description` and never replaces it: the note is not the only carrier of what the field needs.
+   * Empty or blank text is no note.
+   */
+  info?: string;
   /** The message of the current error. Empty or blank text is no error. */
   error?: string;
   /**
@@ -51,6 +58,7 @@ export interface FormFieldProps extends Omit<ComponentProps<"div">, "children"> 
 export function FormField({
   label,
   description,
+  info,
   error,
   controlId: givenControlId,
   required = false,
@@ -66,22 +74,34 @@ export function FormField({
   const descriptionId = `${base}-description`;
   const errorId = `${base}-error`;
   const hasDescription = description !== undefined && description.trim() !== "";
+  const hasInfo = info !== undefined && info.trim() !== "";
   const hasError = error !== undefined && error.trim() !== "";
   const describedBy = [hasDescription ? descriptionId : null, hasError ? errorId : null]
     .filter((id) => id !== null)
     .join(" ");
 
+  const labelElement = (
+    <Label id={labelId} htmlFor={controlId} disabled={disabled}>
+      {label}
+      {required ? (
+        <>
+          {" "}
+          <span className="font-normal text-text-secondary">{t("common.required")}</span>
+        </>
+      ) : null}
+    </Label>
+  );
+
   return (
     <div {...rest} className={cn("flex flex-col gap-1", className)}>
-      <Label id={labelId} htmlFor={controlId} disabled={disabled}>
-        {label}
-        {required ? (
-          <>
-            {" "}
-            <span className="font-normal text-text-secondary">{t("common.required")}</span>
-          </>
-        ) : null}
-      </Label>
+      {hasInfo ? (
+        <div className="flex items-center gap-1">
+          {labelElement}
+          <InfoTip label={label}>{info}</InfoTip>
+        </div>
+      ) : (
+        labelElement
+      )}
       {children({
         id: controlId,
         "aria-labelledby": labelId,

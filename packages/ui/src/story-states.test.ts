@@ -20,7 +20,10 @@ const APPLICABLE: [string, string, string[][]][] = [
   ["ErrorState", "molecules/error-state/ErrorState.stories.tsx", [["Error", "Default"]]],
   // Alert has no loading or empty state: the one that applies is its error, the Destructive variant.
   ["Alert", "molecules/alert/Alert.stories.tsx", [["Destructive"]]],
-  ["FormField", "molecules/form-field/FormField.stories.tsx", [["Disabled"], ERROR]],
+  ["FormField", "molecules/form-field/FormField.stories.tsx", [["Disabled"], ERROR, ["WithInfo"]]],
+  // The sheet and the information note have a closed and an open state; the open one is the story that matters.
+  ["Sheet", "molecules/sheet/Sheet.stories.tsx", [["Closed"], ["Default"]]],
+  ["InfoTip", "molecules/info-tip/InfoTip.stories.tsx", [["Default"], ["Open"]]],
   // The summary is itself the error state of a form; with no errors it renders nothing, which is DS79.
   // The states of the F4 dialog: idle (Default), the word typed wrong, ready, in flight and refused.
   ["DestructiveConfirmDialog", "molecules/destructive-confirm-dialog/DestructiveConfirmDialog.stories.tsx", [["TypedWrong"], ["Ready"], ["Submitting"], ERROR]],
