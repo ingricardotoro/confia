@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
  */
 public enum StaffRole {
 
-    /** Every module-and-verb permission of the catalog; not the cashier's request to void. */
+    /** Every permission of the catalog, fiscal configuration included; not the cashier's request to void. */
     SUPER_ADMIN("super_admin", complementOf(INVOICING_REQUEST_VOID)),
 
     /** Configures the system: reads the money flow but does not collect, and does not read the audit log. */
@@ -65,6 +65,7 @@ public enum StaffRole {
             SCHOLARSHIPS_READ, SCHOLARSHIPS_EXPORT, CHARGES_READ, CHARGES_EXPORT, LEDGER_READ, LEDGER_EXPORT,
             PAYMENTS_READ, PAYMENTS_VOID, PAYMENTS_EXPORT, CASHBOX_READ, CASHBOX_EXPORT,
             INVOICING_CREATE, INVOICING_READ, INVOICING_VOID, INVOICING_APPROVE, INVOICING_EXPORT,
+            INVOICING_CONFIGURE,
             COLLECTIONS_READ, COLLECTIONS_EXPORT,
             RECONCILIATION_CREATE, RECONCILIATION_READ, RECONCILIATION_UPDATE, RECONCILIATION_APPROVE,
             RECONCILIATION_EXPORT,

@@ -7,6 +7,7 @@ import {
   type OrganizationOptions,
 } from "./organization-model.ts";
 import { DEFAULT_CATALOG, createCatalogModel, type CatalogModel, type CatalogOptions } from "./catalog-model.ts";
+import { DEFAULT_INVOICING, createInvoicingModel, type InvoicingModel, type InvoicingOptions } from "./invoicing-model.ts";
 import { DEFAULT_CHARGES, createChargesModel, type ChargesModel, type ChargesOptions } from "./charges-model.ts";
 import { DEFAULT_CASHBOX, createCashboxModel, type CashboxModel, type CashboxOptions } from "./cashbox-model.ts";
 import { DEFAULT_DISCOUNTS, createDiscountsModel, type DiscountsModel, type DiscountsOptions } from "./discounts-model.ts";
@@ -36,7 +37,7 @@ const RETRY_AFTER_SECONDS = "30";
 const TRACE_ID = "01J8Z4K2QF9P0X";
 const EXPIRY_PUSH_MS = 301_000;
 
-export type Operation = "log-in" | "refresh" | "sign-out" | "current" | "enroll" | "verify" | "organization" | "students" | "enrollments" | "guardians" | "imports" | "catalog" | "charges" | "ledger" | "cashbox" | "payments" | "scholarships";
+export type Operation = "log-in" | "refresh" | "sign-out" | "current" | "enroll" | "verify" | "organization" | "students" | "enrollments" | "guardians" | "imports" | "catalog" | "charges" | "ledger" | "cashbox" | "payments" | "scholarships" | "invoicing";
 
 type LoginBehavior =
   | "authenticated"
@@ -88,6 +89,8 @@ interface PresetDefinition {
   readonly scholarships?: ScholarshipsOptions;
   /** The discounts and their agreement assignments the scenario holds; the seeded ones when absent. */
   readonly discounts?: DiscountsOptions;
+  /** The CAI ranges the scenario holds; the seeded ones, with every write allowed, when absent. */
+  readonly invoicing?: InvoicingOptions;
   /** A fault injected after the model answered, to prove the server refuses to send it. */
   readonly tamper?: (operation: Operation, response: ModelResponse) => ModelResponse;
 }
@@ -224,6 +227,10 @@ const PRESETS: Readonly<Record<string, PresetDefinition>> = {
   "statement-empty": { login: "authenticated", enrolled: false, statement: { ...DEFAULT_STATEMENT, seed: "empty" } },
   "statement-forbidden": { login: "authenticated", enrolled: false, statement: { ...DEFAULT_STATEMENT, access: "forbidden" } },
   "statement-server-error": { login: "authenticated", enrolled: false, statement: { ...DEFAULT_STATEMENT, reads: "failing-first" } },
+  // The CAI ranges (invoicing-cai-ranges cut): none at all, a person who cannot write, and reads that fail first. Each one signs in as the default does.
+  "invoicing-empty": { login: "authenticated", enrolled: false, invoicing: { ...DEFAULT_INVOICING, seed: "empty" } },
+  "invoicing-forbidden": { login: "authenticated", enrolled: false, invoicing: { ...DEFAULT_INVOICING, writes: "forbidden" } },
+  "invoicing-server-error": { login: "authenticated", enrolled: false, invoicing: { ...DEFAULT_INVOICING, reads: "failing-first" } },
   "contract-violation": {
     login: "second-factor-enrollment-required",
     enrolled: false,
@@ -256,6 +263,7 @@ export interface Scenario {
   readonly payments: PaymentsModel;
   readonly scholarships: ScholarshipsModel;
   readonly discounts: DiscountsModel;
+  readonly invoicing: InvoicingModel;
   readonly calls: RecordedCall[];
   readonly tamper: PresetDefinition["tamper"];
   signIn(sleep: (ms: number) => Promise<void>): Promise<ModelResponse>;
@@ -316,6 +324,7 @@ function build(preset: string, definition: PresetDefinition): Scenario {
     payments: createPaymentsModel(definition.payments ?? DEFAULT_PAYMENTS, { students, charges: chargeVoid, statement, cashbox }),
     scholarships,
     discounts,
+    invoicing: createInvoicingModel(definition.invoicing ?? DEFAULT_INVOICING),
     calls: [],
     tamper: definition.tamper,
     async signIn(sleep) {

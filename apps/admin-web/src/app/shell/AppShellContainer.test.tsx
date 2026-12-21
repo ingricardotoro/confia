@@ -67,7 +67,7 @@ describe("the signed in shell", () => {
     await screen.findByRole("heading", { level: 1, name: "Estructura académica" }, TIMEOUT);
     const nav = screen.getByRole("navigation", { name: "Navegación principal" });
     expect(within(nav).getByText("Configuración", { selector: "span span" })).toBeVisible();
-    expect(linksOf(nav)).toEqual(["Inicio", "Estructura académica", "Catálogo", "Plan de cuentas"]);
+    expect(linksOf(nav)).toEqual(["Inicio", "Estructura académica", "Catálogo", "Plan de cuentas", "Rangos CAI"]);
     expect(within(nav).getByRole("link", { name: "Estructura académica" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Inicio" })).not.toHaveAttribute("aria-current");
     // The launcher is not drawn on a module page.

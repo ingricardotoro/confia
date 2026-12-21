@@ -153,7 +153,11 @@
     "notAGuardianOfStudent": "La persona elegida no es un encargado vigente del estudiante, así que no se hizo ningún cambio. Revise los vínculos de los encargados.",
     "creditRefunded": "Este pago aportó saldo a favor que ya se reembolsó o está reservado para un reembolso, así que no se puede reversar. Consulte a un administrador.",
     "creditRefundAlreadyDecided": "Esta solicitud de reembolso ya había sido decidida, cancelada o entregada, así que no se hizo ningún cambio. Los datos ya se actualizaron.",
-    "creditRefundNotApproved": "Este reembolso todavía no está aprobado, así que no se puede cancelar ni entregar. Los datos ya se actualizaron."
+    "creditRefundNotApproved": "Este reembolso todavía no está aprobado, así que no se puede cancelar ni entregar. Los datos ya se actualizaron.",
+    "caiRangeOverlap": "Los números de este rango se traslapan con los de otro rango registrado para el mismo establecimiento, punto de emisión y tipo de documento, así que no se registró. Revise los números autorizados.",
+    "caiRangeActiveExists": "Ya hay otro rango activo para el mismo establecimiento, punto de emisión y tipo de documento, así que no se activó. Suspenda el rango activo si debe dejar de usarse y vuelva a intentar.",
+    "caiRangeExpired": "La fecha límite de emisión de este rango ya pasó, así que no se puede activar. Los datos ya se actualizaron.",
+    "invalidCaiRangeState": "El rango ya no está en un estado que admita este cambio, así que no se hizo ningún cambio. Los datos ya se actualizaron: revise el estado actual."
   },
   "field": {
     "required": "Este dato es obligatorio.",
@@ -240,6 +244,7 @@
     "discountAssignments": "Asignaciones de convenio",
     "manualCharges": "Cargos manuales",
     "adjustments": "Ajustes",
+    "invoicingCaiRanges": "Rangos CAI",
     "modules": {
       "community": "Comunidad educativa",
       "charges": "Cargos",
@@ -3016,6 +3021,148 @@
         "sending": "Rechazando el reverso.",
         "rejectedNotice": "La solicitud de reverso quedó rechazada. El pago sigue confirmado."
       }
+    }
+  },
+  "invoicing": {
+    "title": "Facturación",
+    "caiRanges": {
+      "heading": "Rangos CAI",
+      "description": "Rangos de numeración que autoriza el SAR para emitir documentos fiscales. Un rango se registra como pendiente y lo activa un Super Administrador distinto de quien lo registró.",
+      "caption": "Rangos CAI de la institución",
+      "create": "Registrar rango",
+      "emptyTitle": "Todavía no hay rangos CAI",
+      "emptyDescription": "Registre el primer rango con los datos de la autorización del SAR. Queda pendiente hasta que otra persona lo active.",
+      "emptyAction": "Registrar el primer rango",
+      "loadFailed": "No se pudo cargar la lista de rangos CAI",
+      "filterStatus": "Estado",
+      "columns": {
+        "cai": "CAI",
+        "documentType": "Tipo de documento",
+        "establishment": "Establecimiento",
+        "emissionPoint": "Punto de emisión",
+        "range": "Rango",
+        "status": "Estado",
+        "consumption": "Consumo",
+        "daysRemaining": "Días restantes",
+        "alert": "Alerta",
+        "issuanceDeadline": "Fecha límite de emisión",
+        "authorizedOn": "Autorizado el",
+        "createdAt": "Registrado el"
+      },
+      "documentTypes": {
+        "invoice": "Factura",
+        "credit_note": "Nota de crédito",
+        "debit_note": "Nota de débito",
+        "receipt": "Recibo"
+      },
+      "statuses": {
+        "pending": "Pendiente",
+        "active": "Activo",
+        "exhausted": "Agotado",
+        "expired": "Vencido",
+        "suspended": "Suspendido"
+      },
+      "levels": {
+        "none": "Sin alerta",
+        "informative": "Informativa",
+        "warning": "Advertencia",
+        "critical": "Crítica"
+      },
+      "rangeValue": "{from} a {to}",
+      "daysValue": "{count, plural, one {# día} other {# días}}",
+      "consumptionLabel": "Consumo del rango {cai}",
+      "consumptionText": "{percent} % consumido",
+      "consumptionValueText": "{percent} % consumido: {consumed} de {total} números",
+      "form": {
+        "createTitle": "Registrar un rango CAI",
+        "createDescription": "Anote los datos de la autorización del SAR tal como aparecen en ella. El rango queda pendiente hasta que lo active un Super Administrador distinto de usted, y lo registrado no se puede editar después.",
+        "submit": "Registrar",
+        "sending": "Registrando el rango.",
+        "saved": "Se registró el rango «{cai}». Queda pendiente: debe activarlo un Super Administrador distinto de usted.",
+        "provisional": "Los formatos de estos datos son provisionales hasta que el contador los valide.",
+        "fields": {
+          "cai": "CAI",
+          "documentType": "Tipo de documento",
+          "establishmentCode": "Código del establecimiento",
+          "emissionPointCode": "Código del punto de emisión",
+          "rangeFrom": "Primer número autorizado",
+          "rangeTo": "Último número autorizado",
+          "authorizedOn": "Fecha de autorización",
+          "issuanceDeadline": "Fecha límite de emisión"
+        },
+        "help": {
+          "cai": "Letras, números y guion, hasta 50 caracteres, tal como lo emitió el SAR.",
+          "code": "Letras y números, hasta 10 caracteres.",
+          "rangeFrom": "Número entero mayor que cero.",
+          "rangeTo": "Número entero que no sea menor que el primero. El rango puede ser de un solo número.",
+          "authorizedOn": "Entre el 1 de enero de 2000 y el 31 de diciembre de 2100.",
+          "issuanceDeadline": "Último día en que se pueden emitir documentos con este rango. Debe ser posterior a la fecha de autorización."
+        }
+      },
+      "detail": {
+        "back": "Volver a los rangos CAI",
+        "loadFailed": "No se pudo cargar el rango CAI",
+        "summary": "Datos del rango",
+        "consumptionHeading": "Consumo",
+        "consumptionSummary": "Consumo del rango",
+        "fields": {
+          "cai": "CAI",
+          "documentType": "Tipo de documento",
+          "establishment": "Establecimiento",
+          "emissionPoint": "Punto de emisión",
+          "range": "Números autorizados",
+          "currentNumber": "Último número asignado",
+          "authorizedOn": "Fecha de autorización",
+          "issuanceDeadline": "Fecha límite de emisión",
+          "status": "Estado",
+          "registeredAt": "Registrado el",
+          "registeredBy": "Cuenta que lo registró",
+          "activatedAt": "Activado el",
+          "activatedBy": "Cuenta que lo activó",
+          "suspendedAt": "Suspendido el",
+          "suspendedBy": "Cuenta que lo suspendió",
+          "suspensionReason": "Motivo de la suspensión",
+          "total": "Números autorizados",
+          "consumed": "Números asignados",
+          "remaining": "Números disponibles",
+          "percent": "Porcentaje consumido",
+          "daysRemaining": "Días hasta la fecha límite",
+          "consumptionLevel": "Alerta por consumo",
+          "deadlineLevel": "Alerta por fecha límite",
+          "alertLevel": "Nivel de alerta"
+        },
+        "noValue": "Sin dato",
+        "pendingNote": "Este rango está pendiente: todavía no se puede usar. Debe activarlo un Super Administrador distinto de quien lo registró.",
+        "expiredNote": "La fecha límite de emisión de este rango ya pasó. No se puede activar.",
+        "suspendedNote": "Este rango está suspendido y no se puede reactivar. Si debe volver a usarse, regístrelo de nuevo.",
+        "exhaustedNote": "Este rango agotó sus números autorizados.",
+        "activate": "Activar",
+        "activateFor": "Activar el rango {cai}",
+        "suspend": "Suspender",
+        "suspendFor": "Suspender el rango {cai}",
+        "activated": "Se activó el rango «{cai}».",
+        "suspended": "Se suspendió el rango «{cai}»."
+      },
+      "activate": {
+        "title": "Activar el rango CAI",
+        "description": "Al activarlo, el rango queda habilitado para la numeración de documentos. Solo puede haber un rango activo por establecimiento, punto de emisión y tipo de documento. Quien registró el rango no puede activarlo.",
+        "submit": "Activar rango",
+        "sending": "Activando el rango."
+      },
+      "suspend": {
+        "title": "Suspender el rango CAI",
+        "description": "Un rango suspendido no se puede reactivar: si debe volver a usarse, hay que registrarlo de nuevo. El motivo queda en el rango y en la bitácora de auditoría.",
+        "submit": "Suspender rango",
+        "sending": "Suspendiendo el rango.",
+        "reason": "Motivo de la suspensión",
+        "reasonHelp": "Obligatorio, hasta 500 caracteres y sin saltos de línea. No escriba datos personales."
+      }
+    },
+    "errors": {
+      "overlap": "Estos números se traslapan con los de otro rango del mismo establecimiento, punto de emisión y tipo de documento.",
+      "rangeOrder": "El último número no puede ser menor que el primero.",
+      "deadlineOrder": "La fecha límite de emisión debe ser posterior a la fecha de autorización.",
+      "selfApproval": "Quien registró el rango no puede activarlo. Pida a otro Super Administrador que lo active."
     }
   },
   "scholarships": {

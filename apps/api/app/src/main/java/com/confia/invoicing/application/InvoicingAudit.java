@@ -1,0 +1,74 @@
+package com.confia.invoicing.application;
+
+import com.confia.invoicing.domain.CaiRange;
+import com.confia.invoicing.domain.CaiRangeStatus;
+import com.confia.shared.audit.AuditEntry;
+import com.confia.shared.audit.AuditJson;
+import com.confia.shared.security.AuthenticatedActor;
+import java.util.UUID;
+
+/**
+ * The entries of the CAI ranges: {@code invoicing.cai-range.registered}, {@code invoicing.cai-range.activated} and {@code
+ * invoicing.cai-range.suspended}, with the state before and after on the last two. They are built with {@link AuditJson}
+ * and never by concatenation, and carry only what the SAR authorized (the CAI, codes, bounds, dates), identifiers of staff
+ * accounts, statuses and, on a suspension, the reason that was typed: no personal datum of a student or a guardian exists
+ * in this module. The activation names the activator as the approver and the registrant in the after state, so the trail
+ * holds the two different people of the dual control.
+ */
+final class InvoicingAudit {
+
+    static final String CAI_RANGE = "invoicing.cai_range";
+    static final String REGISTERED = "invoicing.cai-range.registered";
+    static final String ACTIVATED = "invoicing.cai-range.activated";
+    static final String SUSPENDED = "invoicing.cai-range.suspended";
+
+    private static final String ACTOR_KIND_STAFF = "staff";
+    private static final String OUTCOME_SUCCESS = "success";
+
+    private InvoicingAudit() {
+    }
+
+    /** The identifier of the request for the entry; a blank one gets a fresh identifier. */
+    static UUID requestId(String requestId) {
+        return requestId.isBlank() ? UUID.randomUUID() : UUID.fromString(requestId);
+    }
+
+    static AuditEntry registered(AuthenticatedActor actor, UUID requestId, CaiRange range) {
+        return entry(actor, requestId, REGISTERED, range.id(), null, registeredJson(range), null, null);
+    }
+
+    static AuditEntry activated(AuthenticatedActor actor, UUID requestId, CaiRange before, CaiRange after) {
+        String afterJson = AuditJson.object().text("status", after.status().code())
+                .text("registeredBy", after.registeredBy().toString())
+                .text("activatedBy", after.activatedBy().toString()).number("version", after.version()).toJson();
+        return entry(actor, requestId, ACTIVATED, after.id(), statusJson(before), afterJson, null, after.activatedBy());
+    }
+
+    static AuditEntry suspended(AuthenticatedActor actor, UUID requestId, CaiRange before, CaiRange after) {
+        String afterJson = AuditJson.object().text("status", after.status().code())
+                .text("suspendedBy", after.suspendedBy().toString()).number("version", after.version()).toJson();
+        return entry(actor, requestId, SUSPENDED, after.id(), statusJson(before), afterJson, after.suspensionReason(),
+                null);
+    }
+
+    private static String statusJson(CaiRange range) {
+        return AuditJson.object().text("status", range.status().code()).number("version", range.version()).toJson();
+    }
+
+    private static String registeredJson(CaiRange range) {
+        return AuditJson.object().text("cai", range.cai()).text("documentType", range.documentType().code())
+                .text("establishmentCode", range.establishmentCode())
+                .text("emissionPointCode", range.emissionPointCode()).number("rangeFrom", range.rangeFrom())
+                .number("rangeTo", range.rangeTo()).text("authorizedOn", range.authorizedOn().toString())
+                .text("issuanceDeadline", range.issuanceDeadline().toString())
+                .text("status", CaiRangeStatus.PENDING.code()).text("registeredBy", range.registeredBy().toString())
+                .number("version", range.version()).toJson();
+    }
+
+    private static AuditEntry entry(AuthenticatedActor actor, UUID requestId, String action, UUID entityId,
+            String before, String after, String reason, UUID approverId) {
+        return new AuditEntry(actor.institutionId(), actor.accountId(), ACTOR_KIND_STAFF,
+                actor.accountId().toString(), null, null, requestId, null, action, CAI_RANGE, entityId.toString(),
+                OUTCOME_SUCCESS, before, after, reason, approverId);
+    }
+}

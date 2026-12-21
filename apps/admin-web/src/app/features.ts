@@ -5,6 +5,7 @@ import { paymentsFeature } from "../features/payments/feature.tsx";
 import { enrollmentsFeature } from "../features/enrollments/feature.tsx";
 import { guardiansFeature } from "../features/guardians/feature.tsx";
 import { importsFeature } from "../features/imports/feature.tsx";
+import { invoicingFeature } from "../features/invoicing/feature.tsx";
 import { ledgerFeature } from "../features/ledger/feature.tsx";
 import { scholarshipsFeature } from "../features/scholarships/feature.tsx";
 import { organizationFeature } from "../features/organization/feature.tsx";
@@ -27,4 +28,5 @@ export const FEATURES: readonly FeatureModule[] = [
   guardiansFeature,
   importsFeature,
   ledgerFeature,
+  invoicingFeature,
 ];

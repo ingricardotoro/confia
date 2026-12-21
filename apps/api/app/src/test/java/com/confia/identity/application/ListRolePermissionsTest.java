@@ -51,6 +51,22 @@ class ListRolePermissionsTest {
     }
 
     @Test
+    void onlyAccountingAndTheSuperAdminHoldTheFiscalConfiguration() {
+        assertThat(list.execute().stream()
+                .filter(role -> role.permissions().contains("invoicing:configure"))
+                .map(RolePermissionsView::code))
+                .containsExactlyInAnyOrder("super_admin", "accounting");
+    }
+
+    @Test
+    void onlyTheSuperAdminHoldsTheApprovalOfTheFiscalConfiguration() {
+        assertThat(list.execute().stream()
+                .filter(role -> role.permissions().contains("invoicing:approve-configuration"))
+                .map(RolePermissionsView::code))
+                .containsExactly("super_admin");
+    }
+
+    @Test
     void onlyTheRolesThatReadIdentityHoldIdentityRead() {
         assertThat(list.execute().stream()
                 .filter(view -> view.permissions().contains("identity:read"))
