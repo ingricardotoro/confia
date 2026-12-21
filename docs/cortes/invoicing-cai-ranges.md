@@ -29,7 +29,10 @@ En este corte el establecimiento y el punto de emisión son códigos del rango (
   configuración fiscal en §5.3; decisión del propietario del 2026-12-19), y una persona distinta de quien lo registró.
 - A lo sumo un rango `active` por institución, establecimiento, punto de emisión y tipo de documento.
 - Dos rangos de la misma combinación no se solapan (supuesto, pendiente de validar con el contador).
-- Suspender (`pending` o `active` → `suspended`) exige `invoicing:approve` y un motivo. No hay reactivación en este corte.
+- Suspender (`pending` o `active` → `suspended`) exige `invoicing:approve` y un motivo. No hay reactivación en este corte, y
+  los números de un rango suspendido no se pueden volver a registrar, porque siguen contando para el solapamiento: para seguir
+  emitiendo hace falta una autorización nueva del SAR con otros números. Corregido el 2026-12-21 (decisión del propietario:
+  «corrije el texto»): la interfaz y la API decían que un rango suspendido se registraba de nuevo, lo que la base rechaza.
 - Vencido: si hoy en Honduras es posterior a `issuance_deadline`, el rango se muestra `expired` y no se puede activar.
 - Niveles de alerta provisionales (`docs/04` §5):
   - por consumo: 70 % informativo, 85 % advertencia, 95 % crítico;

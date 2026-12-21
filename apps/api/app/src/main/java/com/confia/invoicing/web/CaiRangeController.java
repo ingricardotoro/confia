@@ -207,8 +207,9 @@ public class CaiRangeController {
     @PostMapping(path = "/{id}/suspension", consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(operationId = "suspendCaiRange", tags = TAG, summary = "Suspends a CAI range",
-            description = "Suspends a pending or an active range with a reason. There is no reactivation: a range that "
-                    + "must be used again is registered again. Needs the permission invoicing:approve.",
+            description = "Suspends a pending or an active range with a reason. There is no reactivation, and the numbers "
+                    + "of a suspended range cannot be registered again (they still count for the overlap): issuing "
+                    + "again takes a new SAR authorization with other numbers. Needs the permission invoicing:approve.",
             security = @SecurityRequirement(name = ContractSchemas.BEARER_AUTH),
             extensions = @Extension(properties =
                     @ExtensionProperty(name = "x-required-permission", value = "invoicing:approve")))
