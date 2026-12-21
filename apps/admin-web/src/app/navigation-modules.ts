@@ -78,6 +78,7 @@ export const MODULES: readonly ModuleDefinition[] = [
       { kind: "link", entryId: "organization" },
       { kind: "link", entryId: "catalog" },
       { kind: "link", entryId: "ledger" },
+      { kind: "link", entryId: "invoicing-cai-ranges" },
     ],
   },
 ];

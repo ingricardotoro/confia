@@ -148,3 +148,45 @@ Entrada «Rangos CAI» en el módulo Configuración:
   `createdAt`. Paginación con tamaño máximo 200 aplicado en el servidor.
 - **Cambios de contrato:** cinco rutas nuevas y los esquemas `RegisterCaiRangeRequest`, `SuspendCaiRangeRequest`,
   `CaiRangeResponse` (con `CaiRangeConsumptionResponse`) y `CaiRangePageResponse`.
+
+## Construido (admin-web)
+
+- Funcionalidad nueva `apps/admin-web/src/features/invoicing`, registrada en `app/features.ts`, con la plantilla de las tasas de impuesto del catálogo:
+  contenedores (`CaiRangesContainer`, `CaiRangeFormContainer`, `CaiRangeDetailContainer`, `CaiRangeDecisionContainers`), presentación en
+  `components/` (`CaiRangesView`, `CaiRangeForm`, `CaiRangeDetailView`, `CaiRangeDecisionDialogs`, `CaiBadges`, `ConsumptionBar`), fábrica de claves
+  `caiRangeKeys`, búsqueda de la URL (`page`, `pageSize`, `sort`, `status`) y operaciones en `shared/api/invoicing-operations.ts`.
+- Rutas: `/invoicing` redirige a `/invoicing/cai-ranges` (listado) y `/invoicing/cai-ranges/$caiRangeId` (detalle). La entrada «Rangos CAI» va en el
+  módulo Configuración, después del plan de cuentas, y exige `invoicing:read`; el permiso de ruta cubre todo `/invoicing`.
+- Permisos de la interfaz: se añadieron `invoicing:read`, `invoicing:configure`, `invoicing:approve` e `invoicing:approve-configuration` a
+  `permission-codes.ts` (los cuatro están publicados como `x-required-permission` en el OpenAPI de administración).
+- **Listado.** Paginación, filtro de estado y orden en el servidor (`issuanceDeadline` por defecto, `authorizedOn`, `createdAt`), todo en la URL. Columnas:
+  CAI, tipo de documento, códigos de establecimiento y de punto de emisión, rango, estado, barra de consumo con el texto del porcentaje que envía el
+  servidor, fecha de autorización, fecha límite, días restantes, nivel de alerta (texto y punto, nunca solo color) y fecha de registro. Estados de carga
+  (esqueleto), vacío (con acción para quien puede registrar y «Actualizar la lista» para quien solo lee), sin coincidencias, error con reintento y éxito.
+- **Registro.** Diálogo con `useAccessForm` (TanStack Form) y el esquema generado `RegisterCaiRangeRequest`; solo con `invoicing:configure`. Los límites se
+  teclean como texto y se convierten a entero solo si se leen exactos en el navegador (hasta 9007199254740991); no se hace aritmética con ellos. Las dos
+  reglas entre campos (último número no menor que el primero; fecha límite posterior a la autorización) se comprueban antes de enviar, comparando, sin
+  restar. `cai-range-overlap` se muestra bajo el primer número; los errores de campo de un 400 van bajo su campo.
+- **Detalle.** Todos los campos y el consumo (porcentaje, días y los tres niveles) tal como los envía el servidor. «Activar» solo con
+  `invoicing:approve-configuration` (el Super Administrador), rango `pending` y cuenta distinta de `registeredBy`; «Suspender» con `invoicing:approve` y rango `pending` o `active`. Activar pide confirmación en un
+  diálogo; suspender pide un motivo obligatorio de hasta 500 caracteres, sin espacios en los bordes ni saltos de línea. Tras cada éxito se invalidan y
+  releen el detalle y los listados antes de cerrar el diálogo.
+- **Problemas.** Se registraron `cai-range-overlap`, `cai-range-active-exists`, `cai-range-expired` e `invalid-cai-range-state` en `problem.ts` y
+  `problem-keys.ts`. El clasificador de la funcionalidad (`invoicing-failure.ts`, como `scholarships-failure.ts`) dice `self-approval-forbidden` con un
+  texto de los rangos, y deja el clasificador compartido (`resource-failure.ts`) intacto.
+
+### Decisiones y supuestos (admin-web)
+
+- **Barra de consumo.** Un `progress` nativo, con nombre y texto de valor. No hay componente `Progress` en `packages/ui` y la política de contenido de la
+  página prohíbe estilos en línea, que una barra con `div` y `width` necesitaría. El navegador lee el texto del servidor como el número que escribe,
+  para la barra; no calcula, no redondea ni compara consumos.
+- **Cuenta desconocida.** Si la sesión no dice quién es la cuenta, «Activar» se ofrece y responde el servidor (403), como las demás aprobaciones.
+- **Sin `Idempotency-Key`**, igual que el backend: no mueve dinero y repetirlo lo rechaza el estado o el solape. El diálogo queda ocupado hasta la
+  respuesta y no admite un segundo envío.
+- **Razones locales.** El conjunto `FieldReason` de `use-access-form.ts` es cerrado, así que las dos reglas entre campos se devuelven desde el envío como
+  errores de campo con razones propias (`range-order`, `deadline-order`) y los formatos del CAI y de los códigos usan el texto genérico con la ayuda del
+  campo. Ampliar `FieldReason` daría mensajes más precisos en la validación al salir del campo.
+- **Detalle.** Se muestran las cuentas que registraron, activaron y suspendieron por su identificador (no hay consulta de nombres); no se muestran `version`
+  ni `updatedAt`.
+- **Verificación de accesibilidad.** Las pruebas de componente comprueban nombres, estados y texto de los niveles; la pasada de axe sobre las rutas
+  renderizadas es del recorrido de extremo a extremo (T4).

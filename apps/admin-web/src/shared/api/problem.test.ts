@@ -123,6 +123,10 @@ describe("the known codes", () => {
         "credit-refunded",
         "credit-refund-already-decided",
         "credit-refund-not-approved",
+        "cai-range-overlap",
+        "cai-range-active-exists",
+        "cai-range-expired",
+        "invalid-cai-range-state",
       ].sort(),
     );
   });

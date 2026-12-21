@@ -111,6 +111,10 @@ describe("PROBLEM_KEYS", () => {
     ["credit-refunded", "problem.creditRefunded"],
     ["credit-refund-already-decided", "problem.creditRefundAlreadyDecided"],
     ["credit-refund-not-approved", "problem.creditRefundNotApproved"],
+    ["cai-range-overlap", "problem.caiRangeOverlap"],
+    ["cai-range-active-exists", "problem.caiRangeActiveExists"],
+    ["cai-range-expired", "problem.caiRangeExpired"],
+    ["invalid-cai-range-state", "problem.invalidCaiRangeState"],
   ] as const)("maps %s to %s", (code, key) => {
     expect(PROBLEM_KEYS[code]).toBe(key);
   });

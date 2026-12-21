@@ -1,6 +1,6 @@
 import { reportUnknownProblem, stripQueryAndFragment, type UnknownProblemFinding } from "./report-unknown-problem.ts";
 
-/** The codes the backend publishes today (docs/ui-ux/04, §9, its dated note, and the cuts of the academic structure, the students, the enrollments, the guardians, the imports, the catalog, the charges, the cashbox, the payments and the scholarships). */
+/** The codes the backend publishes today (docs/ui-ux/04, §9, its dated note, and the cuts of the academic structure, the students, the enrollments, the guardians, the imports, the catalog, the charges, the cashbox, the payments, the scholarships and the CAI ranges of the invoicing). */
 export const KNOWN_PROBLEM_CODES = [
   "authentication-failed",
   "second-factor-invalid",
@@ -98,6 +98,10 @@ export const KNOWN_PROBLEM_CODES = [
   "credit-refunded",
   "credit-refund-already-decided",
   "credit-refund-not-approved",
+  "cai-range-overlap",
+  "cai-range-active-exists",
+  "cai-range-expired",
+  "invalid-cai-range-state",
 ] as const;
 
 export type ProblemCode = (typeof KNOWN_PROBLEM_CODES)[number];
