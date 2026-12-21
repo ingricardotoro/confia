@@ -384,6 +384,9 @@ describe("the seeded test session", { timeout: LIMIT }, () => {
       } else if (name === "role-administrator") {
         expect(permissions).toContain("cashbox:approve");
         expect(permissions).not.toContain("cashbox:create");
+        // The real administrator neither registers nor activates CAI ranges (docs/03, sections 5.2 and 5.3).
+        expect(permissions).not.toContain("invoicing:configure");
+        expect(permissions).not.toContain("invoicing:approve-configuration");
       } else {
         expect(permissions).toContain("charges:create");
         expect(permissions).not.toContain("charges:void");
