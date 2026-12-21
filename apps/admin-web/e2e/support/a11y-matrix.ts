@@ -2375,11 +2375,12 @@ export const MATRIX: readonly GateCombination[] = [
   {
     route: CAI_REGISTRATION,
     state: "info-open",
+    opensPopover: true,
     arrange: async (page) => {
       await openCaiRegistration(page);
       await page.getByRole("button", { name: "Más información sobre Código del establecimiento" }).click();
     },
-    // The note lives in its own portal, outside the form: the page is analyzed with the open note over it.
+    // The note lives in its own portal, outside the form; the gate analyzes the note alone (`opensPopover`), and the `form` state analyzes the page.
     expected: (page) => page.getByRole("status").filter({ hasText: /sede física registrada ante el SAR/ }),
   },
   {
