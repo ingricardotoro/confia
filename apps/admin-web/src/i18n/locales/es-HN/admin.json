@@ -2899,7 +2899,7 @@
     "invoice": {
       "issue": "Emitir factura",
       "view": "Ver factura",
-      "viewFor": "Ver la factura {number}",
+      "viewFor": "Ver factura {number}",
       "checking": "Comprobando si el pago ya tiene factura.",
       "lookupFailedTitle": "No se pudo comprobar si el pago tiene factura",
       "lookupFailedDescription": "Hasta que se compruebe no se ofrece emitir la factura, para no emitir dos veces.",

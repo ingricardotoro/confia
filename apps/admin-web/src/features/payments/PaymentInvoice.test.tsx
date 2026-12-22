@@ -69,7 +69,7 @@ describe("who is offered what on a confirmed payment", () => {
     const user = userEvent.setup();
     const { router } = await open({ invoices: invoicePage([invoiceSummary({ id: INVOICE_ID, paymentId: PAYMENT_ID, number: NUMBER })]) });
 
-    await user.click(await screen.findByRole("button", { name: `Ver la factura ${NUMBER}` }, TIMEOUT));
+    await user.click(await screen.findByRole("button", { name: `Ver factura ${NUMBER}` }, TIMEOUT));
 
     expect(screen.queryByRole("button", { name: "Emitir factura" })).not.toBeInTheDocument();
     await waitFor(() => {
@@ -79,7 +79,7 @@ describe("who is offered what on a confirmed payment", () => {
 
   it("does not ask the ranges when the payment already has an invoice", async () => {
     await open({ invoices: invoicePage([invoiceSummary({ id: INVOICE_ID, paymentId: PAYMENT_ID })]) });
-    await screen.findByRole("button", { name: /^Ver la factura/ }, TIMEOUT);
+    await screen.findByRole("button", { name: /^Ver factura/ }, TIMEOUT);
 
     expect(gets(RANGES)).toHaveLength(0);
   });
@@ -87,7 +87,7 @@ describe("who is offered what on a confirmed payment", () => {
   it("does not offer Emitir factura without invoicing:create, but still offers Ver factura with invoicing:read", async () => {
     await open({ permissions: without("invoicing:create"), invoices: invoicePage([invoiceSummary({ id: INVOICE_ID, paymentId: PAYMENT_ID })]) });
 
-    expect(await screen.findByRole("button", { name: /^Ver la factura/ }, TIMEOUT)).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^Ver factura/ }, TIMEOUT)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Emitir factura" })).not.toBeInTheDocument();
   });
 
@@ -106,7 +106,7 @@ describe("who is offered what on a confirmed payment", () => {
     await open({ permissions: without("invoicing:read") });
 
     expect(screen.queryByRole("button", { name: "Emitir factura" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Ver la factura/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Ver factura/ })).not.toBeInTheDocument();
     expect(gets(INVOICES)).toHaveLength(0);
     expect(gets(RANGES)).toHaveLength(0);
   });
@@ -354,7 +354,7 @@ describe("issuing the invoice", () => {
     await within(dialog).findByText(/Este pago ya tiene una factura, así que no se emitió otra/, {}, TIMEOUT);
     await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
 
-    expect(await screen.findByRole("button", { name: `Ver la factura ${NUMBER}` }, TIMEOUT)).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: `Ver factura ${NUMBER}` }, TIMEOUT)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Emitir factura" })).not.toBeInTheDocument();
   });
 });

@@ -78,7 +78,7 @@ describe("PaymentDetailView", () => {
     await user.click(screen.getByRole("button", { name: "Emitir factura" }));
 
     expect(onIssue).toHaveBeenCalled();
-    expect(screen.queryByRole("button", { name: /^Ver la factura/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Ver factura/ })).not.toBeInTheDocument();
   });
 
   it("AW57: offers Ver factura, naming the invoice, when the payment has one, and not Emitir factura", async () => {
@@ -86,10 +86,10 @@ describe("PaymentDetailView", () => {
     const onView = vi.fn();
     renderWithAdminI18n(<PaymentDetailView {...props({ invoice: { kind: "view", number: "001-002-01-00000001", onView } })} />);
 
-    await user.click(screen.getByRole("button", { name: "Ver la factura 001-002-01-00000001" }));
+    await user.click(screen.getByRole("button", { name: "Ver factura 001-002-01-00000001" }));
 
     expect(onView).toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Ver la factura 001-002-01-00000001" })).toHaveTextContent("Ver factura");
+    expect(screen.getByRole("button", { name: "Ver factura 001-002-01-00000001" })).toHaveTextContent("Ver factura");
     expect(screen.queryByRole("button", { name: "Emitir factura" })).not.toBeInTheDocument();
   });
 

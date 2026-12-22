@@ -68,7 +68,7 @@ test.describe("the invoice of a confirmed payment", () => {
     // The payment it came from offers Ver factura, no longer Emitir factura, and refuses its reversal with the reason.
     await page.getByRole("button", { name: "Ver el pago de origen" }).click();
     await expect(page).toHaveURL(new RegExp(`/payments/${PAYMENT}$`));
-    await expect(page.getByRole("button", { name: `Ver la factura ${NUMBER}` })).toBeVisible(SAVE);
+    await expect(page.getByRole("button", { name: `Ver factura ${NUMBER}` })).toBeVisible(SAVE);
     await expect(page.getByRole("button", { name: "Emitir factura" })).toHaveCount(0);
     await expectNoBlockingViolations(page);
     await page.getByRole("button", { name: "Solicitar reverso" }).click();
@@ -100,8 +100,8 @@ test.describe("the invoice of a confirmed payment", () => {
     await expectNoBlockingViolations(page);
 
     await page.goto(`/payments/${INVOICED_PAYMENT}`);
-    await expect(page.getByRole("button", { name: "Ver la factura 001-002-01-00000700" })).toBeVisible(SAVE);
-    await page.getByRole("button", { name: "Ver la factura 001-002-01-00000700" }).click();
+    await expect(page.getByRole("button", { name: "Ver factura 001-002-01-00000700" })).toBeVisible(SAVE);
+    await page.getByRole("button", { name: "Ver factura 001-002-01-00000700" }).click();
     await expect(page).toHaveURL(new RegExp(`/invoicing/invoices/${SEEDED_INVOICE}$`));
   });
 });
