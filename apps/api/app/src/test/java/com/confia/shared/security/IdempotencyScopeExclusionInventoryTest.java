@@ -48,7 +48,9 @@ class IdempotencyScopeExclusionInventoryTest {
      * The classes outside the edge that name the header: the accrual controller binds {@code @RequestHeader} because the key
      * of an accrual run is stored permanently on the run (docs/cortes/charges-accrual.md), and the charge controller does the
      * same for the key of a void, stored permanently on the void (docs/cortes/charges-void-and-integrity.md), while the
-     * edge's keys expire; so neither uses {@code @IdempotentWrite}, which the architecture reserves to the edge. They reach
+     * edge's keys expire; so neither uses {@code @IdempotentWrite}, which the architecture reserves to the edge. The invoice controller
+ * binds it for the same reason: the key of an issuance is stored permanently on the invoice (V52 {@code request_key},
+ * docs/cortes/invoicing-invoice-issuance.md). They reach
      * no type of {@code shared.security} for it: the allowlist of dependencies above still applies to them.
      */
     private static final Set<String> HEADER_LITERAL_ALSO_ALLOWED = Set.of("com.confia.charges.web.AccrualController",
@@ -59,7 +61,8 @@ class IdempotencyScopeExclusionInventoryTest {
             "com.confia.payments.web.CreditApplicationController", "com.confia.payments.web.CreditTransferController",
             "com.confia.payments.web.CreditRefundController",
             "com.confia.scholarships.web.ScholarshipAwardController",
-            "com.confia.scholarships.web.DiscountAssignmentController", "com.confia.scholarships.web.DiscountController");
+            "com.confia.scholarships.web.DiscountAssignmentController", "com.confia.scholarships.web.DiscountController",
+            "com.confia.invoicing.web.InvoiceController");
 
     /**
      * The only types of {@code com.confia.shared.security} that a class in a {@code ..web..} package

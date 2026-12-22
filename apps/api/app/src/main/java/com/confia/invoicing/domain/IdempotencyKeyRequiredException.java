@@ -8,6 +8,6 @@ public final class IdempotencyKeyRequiredException extends DomainException {
     public static final String CODE = "idempotency-key-missing";
 
     public IdempotencyKeyRequiredException() {
-        super(CODE, "the Idempotency-Key header is required");
+        super(CODE, "a request that issues an invoice carries an idempotency key");
     }
 }
