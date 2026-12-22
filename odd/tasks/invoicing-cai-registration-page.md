@@ -1,0 +1,22 @@
+Objective: the CAI range registration gets its own screen (a route of the invoicing area) instead of a side panel; the list's «Registrar rango» leads to it.
+Branch: feat/invoicing-cai-registration-page (from main b6313bfa). Delivery: ask-on-risk, forecast about 500 authored lines, one PR to main (repo limit 800). Runners: Vitest (admin-web), eslint, tsc; Playwright e2e and the axe gate run in CI.
+
+## Specs
+
+- S1. A registration screen. Owner request (2026-12-21, after seeing the inline panel): "veo el formulario grande, mejor , en lugar de ese panel hagamos una nueva pantalla para la reacion." Acceptance:
+  - «Registrar rango» on the CAI ranges list navigates to a new route, `/invoicing/cai-ranges/new`, reachable only with `invoicing:configure` (the same permission as the button today); a person without it who types the URL gets the area's usual forbidden handling.
+  - The screen has the page title «Registrar un rango CAI», a way back to the list, and the same form: the eight fields with their visible rules and InfoTip notes, the error summary, the field errors, the overlap error, «Registrar» and «Cancelar».
+  - «Cancelar» and the way back return to the list (keeping its filter if it is in the URL). Assumption (not stated by the owner): a successful registration opens the detail of the new range, where its next step (activation) lives; the detail shows that it was registered.
+  - The form uses the width of a page (it may lay fields in two columns where it reads well), not the narrow column of the panel.
+  - The modal `ResourceFormSheet` is no longer used by the CAI registration; remove it if nothing else uses it. The `Sheet` of packages/ui stays in the catalog.
+- S2. Quality: i18n texts in es-HN catalogs; AA (one h1 per page per the shell's convention, focus on arrival as other routes of the app do, labels, error summary behaviour as in the existing forms); route, container and view tests; e2e journeys and the axe gate matrix reach the registration screen states (form, error summary, overlap, info note open) as a route, not a dialog; the CAI slice note and docs/ui-ux/02 record what was built (dated note).
+
+## Tasks
+
+- [x] T1 (S1, S2) admin-web: the registration route and screen, the list's button as a link to it, navigation after success and cancel, removal of the unused sheet form, tests, e2e and gate, docs. Route: delegated (context backstop: long parent session). Risk: none (UI only).
+
+## Log
+
+- L1 (2026-12-21): "veo el formulario grande, mejor , en lugar de ese panel hagamos una nueva pantalla para la reacion."
+- L2 (2026-12-21): history. The modal side panel (#429, odd/tasks/invoicing-cai-registration-sheet.md) was replaced at the owner's request ("mi idea no es que sobre salga de l pantalla, ni oscuresca el fondo como los modal, sino que se muestre el panel al mismo nivel de la tabla...") by an inline panel beside the table (commit d5de9c41 on the local branch feat/invoicing-cai-registration-inline-panel, never pushed). Seeing it, the owner chose a dedicated screen (L1). This feature starts again from main; the inline panel branch is abandoned.
+- L3 (2026-12-21): T1 by confia-frontend-dev. Route `/invoicing/cai-ranges/new` (static segment before `$caiRangeId`, routePermissions entry `invoicing:configure`, the shell shows «Sin acceso» otherwise); CaiRangeRegistrationContainer + CaiRangeRegistrationView (back link, card form in two columns from `md`, max-w-4xl, reusing ResourceFormBody, the field definitions and the mutation); the list's «Registrar rango» is a link styled as the button carrying the list's search, so Cancelar and back return with the filter; success opens the detail, which shows «Se registró el rango «…»» from a one-shot history state flag cleared after reading (no search param, so a shared link never repeats it); ResourceFormSheet removed; gate states on the new route (`form`, `info-open`, `error-summary`, `overlap`) without `opensDialog`; journeys use the page; slice note and docs/ui-ux/02 dated note. Focus on arrival unchanged (the area focuses its h1 only on mount, like the detail). RED: 21 tests failed before the implementation. GREEN (writer): typecheck and lint exit 0, `vitest run src/features/invoicing src/shared src/i18n src/app e2e` 1859 passed. Parent: tooling 301 passed, `vitest run src/features/invoicing src/shared/resource-screen src/app e2e` 1148 passed. Playwright journeys and the gate run in CI.

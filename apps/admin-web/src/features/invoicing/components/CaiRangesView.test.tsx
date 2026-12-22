@@ -81,15 +81,18 @@ describe("CaiRangesView", () => {
     expect(filters.status.onChange).toHaveBeenCalledWith("expired");
   });
 
-  it("draws the register action only when the container passes it", async () => {
+  it("draws the register action as a link to the registration screen, only when the container passes it", async () => {
     const user = userEvent.setup();
     const onCreate = vi.fn();
-    const { rerender } = renderWithAdminI18n(<CaiRangesView {...props({ onCreate })} />);
+    const { rerender } = renderWithAdminI18n(<CaiRangesView {...props({ onCreate, createHref: "/invoicing/cai-ranges/new?status=active" })} />);
 
-    await user.click(screen.getByRole("button", { name: "Registrar rango" }));
+    const link = screen.getByRole("link", { name: "Registrar rango" });
+    expect(link).toHaveAttribute("href", "/invoicing/cai-ranges/new?status=active");
+    await user.click(link);
     expect(onCreate).toHaveBeenCalledTimes(1);
 
-    rerender(<CaiRangesView {...props({ onCreate: undefined })} />);
+    rerender(<CaiRangesView {...props({ onCreate: undefined, createHref: undefined })} />);
+    expect(screen.queryByRole("link", { name: "Registrar rango" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Registrar rango" })).not.toBeInTheDocument();
   });
 
@@ -104,9 +107,4 @@ describe("CaiRangesView", () => {
     expect(screen.getByText("vacío")).toBeInTheDocument();
   });
 
-  it("tells the result of the last action", () => {
-    renderWithAdminI18n(<CaiRangesView {...props({ notice: { tone: "success", message: "Se registró el rango «AAAA11-BBBB22»." } })} />);
-
-    expect(screen.getByText("Se registró el rango «AAAA11-BBBB22».")).toBeInTheDocument();
-  });
 });

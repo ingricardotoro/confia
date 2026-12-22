@@ -6,7 +6,6 @@ import { OptionField, type Option } from "../../../shared/resource-screen/compon
 import {
   ResourceScreen,
   type ListTableState,
-  type ResourceNotice,
   type ResourcePagination,
 } from "../../../shared/resource-screen/components/ResourceScreen.tsx";
 import { formatCount } from "../format-count.ts";
@@ -18,14 +17,15 @@ export interface CaiRangesViewProps {
   readonly rows: readonly CaiRange[];
   readonly table: ListTableState;
   readonly pagination: ResourcePagination;
-  readonly notice?: ResourceNotice | undefined;
   /** The one filter. An empty value means "all". */
   readonly filters: { readonly status: { readonly value: string; readonly onChange: (status: string) => void } };
   /** The address of a range, so a link opens in a new tab and a plain click is a navigation of the router. */
   readonly hrefOf: (row: CaiRange) => string;
   readonly onOpen: (row: CaiRange) => void;
-  /** Absent when the person cannot register: the button is not drawn. */
+  /** Absent when the person cannot register: the action is not drawn. */
   readonly onCreate?: (() => void) | undefined;
+  /** The address of the registration screen: the action is a link to it, and a plain click is `onCreate`. */
+  readonly createHref?: string | undefined;
 }
 
 /**
@@ -33,7 +33,7 @@ export interface CaiRangesViewProps {
  * numbers, the status, the consumption bar with the percentage the server sent, the deadline with the days remaining, and the alert level
  * in text. Everything shown is what the server computed (as of today in Honduras): the browser sorts, filters and computes nothing.
  */
-export function CaiRangesView({ rows, table, pagination, notice, filters, hrefOf, onOpen, onCreate }: CaiRangesViewProps) {
+export function CaiRangesView({ rows, table, pagination, filters, hrefOf, onOpen, onCreate, createHref }: CaiRangesViewProps) {
   const { t } = useAdminText();
   const statusOptions: readonly Option[] = CAI_RANGE_STATUSES.map((status) => ({ value: status, label: t(`invoicing.caiRanges.statuses.${status}`) }));
   const columns: readonly TableColumn<CaiRange>[] = [
@@ -83,7 +83,7 @@ export function CaiRangesView({ rows, table, pagination, notice, filters, hrefOf
       description={t("invoicing.caiRanges.description")}
       createLabel={t("invoicing.caiRanges.create")}
       onCreate={onCreate}
-      notice={notice}
+      createHref={createHref}
       filters={
         <OptionField
           label={t("invoicing.caiRanges.filterStatus")}

@@ -40,7 +40,7 @@ export async function checkCombination(
       `The expected content of ${combination.route} [${combination.state}] did not appear within ${String(timeout)} ms; the gate does not analyze a state it did not reach.`,
     );
   }
-  if (combination.opensDialog === true) await isolateDialogFromPage(page);
+  if (combination.opensDialog === true || combination.opensPopover === true) await isolateDialogFromPage(page);
   const outcome = await new AxeBuilder({ page }).withTags([...A11Y_TAGS]).analyze();
   return { route: combination.route, state: combination.state, theme, ...partitionViolations(outcome.violations, outcome.incomplete) };
 }
@@ -53,7 +53,9 @@ export async function checkCombination(
  * makes the page behind inert and hidden from assistive technology while the dialog is open, so the gate hides it from the
  * visual stack the same way (CSSOM, which the CSP allows). The dialog content is analyzed in full, and the same route has its
  * own non-dialog states that analyze the page. A popover opened from the dialog (the information note of a field, InfoTip) lives in
- * its own portal outside the dialog and paints over it, so it stays visible and axe analyzes it with the dialog.
+ * its own portal outside the dialog and paints over it, so it stays visible and axe analyzes it with the dialog. A popover opened from a page
+ * (`opensPopover`) meets the same answer over the fields behind it, although its panel is opaque too (`--color-bg-surface-elevated`): the
+ * gate keeps only the note, its contrast in both themes is analyzed here and in the Storybook gate, and the page is analyzed in its own states.
  */
 export async function isolateDialogFromPage(page: Page): Promise<void> {
   await page.evaluate(() => {

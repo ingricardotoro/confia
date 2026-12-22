@@ -1,4 +1,4 @@
-import { Alert, Button, PageHeader, Pagination, Table, type TableProps } from "@confia/ui";
+import { Alert, Button, buttonVariants, PageHeader, Pagination, Table, type TableProps } from "@confia/ui";
 import type { ReactNode } from "react";
 import { useAdminText } from "../../../i18n/use-admin-text.ts";
 
@@ -30,6 +30,11 @@ export interface ResourceScreenProps<Row> {
   readonly createLabel: string;
   /** Absent when the person cannot create: the heading carries no action. */
   readonly onCreate?: (() => void) | undefined;
+  /**
+   * The address the primary action leads to, when it is a page of its own: the action is then a link styled as the button, so it opens in a new tab
+   * like any link, and a plain click is still `onCreate` (a navigation of the router). Ignored when `onCreate` is absent.
+   */
+  readonly createHref?: string | undefined;
   /** The filter controls of the view, if it has any. */
   readonly filters?: ReactNode;
   readonly notice?: ResourceNotice | undefined;
@@ -44,7 +49,7 @@ export interface ResourceScreenProps<Row> {
  * of the last action, and the table with its pages. The rows arrive already paged, ordered and filtered by the
  * server. The region is always in the document, so a message put in it is announced.
  */
-export function ResourceScreen<Row>({ heading, description, createLabel, onCreate, filters, notice, lookupFailure, table, pagination }: ResourceScreenProps<Row>) {
+export function ResourceScreen<Row>({ heading, description, createLabel, onCreate, createHref, filters, notice, lookupFailure, table, pagination }: ResourceScreenProps<Row>) {
   const { t } = useAdminText();
 
   return (
@@ -54,7 +59,28 @@ export function ResourceScreen<Row>({ heading, description, createLabel, onCreat
         headingLevel={2}
         headingId="organization-view-heading"
         {...(description === undefined ? {} : { description })}
-        {...(onCreate === undefined ? {} : { actions: <Button size="sm" onClick={onCreate}>{createLabel}</Button> })}
+        {...(onCreate === undefined
+          ? {}
+          : {
+              actions:
+                createHref === undefined ? (
+                  <Button size="sm" onClick={onCreate}>
+                    {createLabel}
+                  </Button>
+                ) : (
+                  <a
+                    href={createHref}
+                    className={buttonVariants({ size: "sm" })}
+                    onClick={(event) => {
+                      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                      event.preventDefault();
+                      onCreate();
+                    }}
+                  >
+                    {createLabel}
+                  </a>
+                ),
+            })}
       />
       {filters === undefined ? null : (
         <div role="group" aria-label={t("resource.filters")} className="flex flex-wrap items-end gap-x-3 gap-y-2 rounded-lg border border-border-subtle bg-bg-surface px-3 py-2">

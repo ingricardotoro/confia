@@ -192,6 +192,13 @@ Prioridad: **P0** necesario para la fase F0 a F4, **P1** para F5 a F8, **P2** po
 > `aria-describedby`) y la explicación de qué es el valor y dónde aparece va dentro de la nota. La nota nunca es el único
 > portador de información esencial.
 
+> **Nota fechada 2026-12-21 — el registro de un rango CAI es una pantalla propia.** Decisión del propietario, al ver el formulario en el panel: «veo el
+> formulario grande, mejor , en lugar de ese panel hagamos una nueva pantalla para la reacion.» El registro de un rango CAI deja de abrirse en `Sheet` y pasa a la
+> ruta `/invoicing/cai-ranges/new`: ocho campos con su regla visible y su nota piden más espacio que un panel, y una pantalla propia tiene dirección
+> compartible y vuelve al listado con su filtro. El patrón general no cambia: `Sheet` sigue en el catálogo para el detalle sin perder contexto y para los
+> formularios cortos que lo justifiquen, y `ResourceFormDialog` sigue siendo el patrón de los formularios de pocos campos. Un formulario de muchos campos con
+> ayuda por campo es un candidato a pantalla propia.
+
 ## 5. Especificación de los componentes de dominio
 
 ### 5.1 `MoneyAmount`

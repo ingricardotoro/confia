@@ -20,6 +20,8 @@ export interface GateCombination extends CombinationId {
   readonly preset?: string;
   /** The state opens a modal dialog, whose scroll lock raises the one known CSP report (organization.ts); the gate drops it and no other. */
   readonly opensDialog?: boolean;
+  /** The state opens a popover over a page (an information note, InfoTip): the gate analyzes the note alone, as it does a dialog (a11y-gate.ts). */
+  readonly opensPopover?: boolean;
   arrange(page: Page): Promise<void>;
   expected(page: Page): Locator;
 }
