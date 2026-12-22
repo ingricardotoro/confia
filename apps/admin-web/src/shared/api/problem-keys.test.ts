@@ -115,6 +115,14 @@ describe("PROBLEM_KEYS", () => {
     ["cai-range-active-exists", "problem.caiRangeActiveExists"],
     ["cai-range-expired", "problem.caiRangeExpired"],
     ["invalid-cai-range-state", "problem.invalidCaiRangeState"],
+    ["payment-not-invoiceable", "problem.paymentNotInvoiceable"],
+    ["payment-already-invoiced", "problem.paymentAlreadyInvoiced"],
+    ["no-active-cai-range", "problem.noActiveCaiRange"],
+    ["cai-range-exhausted", "problem.caiRangeExhausted"],
+    ["cai-range-deadline-passed", "problem.caiRangeDeadlinePassed"],
+    ["invoice-receiver-missing", "problem.invoiceReceiverMissing"],
+    ["payment-nothing-to-invoice", "problem.paymentNothingToInvoice"],
+    ["payment-invoiced", "problem.paymentInvoiced"],
   ] as const)("maps %s to %s", (code, key) => {
     expect(PROBLEM_KEYS[code]).toBe(key);
   });

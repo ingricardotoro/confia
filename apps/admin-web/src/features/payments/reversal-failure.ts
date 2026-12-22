@@ -4,8 +4,8 @@ import type { AccessFailure } from "../../shared/forms/access-failure.ts";
 import type { DecisionFailure } from "../../shared/forms/use-decision-intent.ts";
 import { classifyOrganizationFailure } from "../../shared/resource-screen/resource-failure.ts";
 
-/** The business codes of the reversals that have the text of their own code in the shared catalog. */
-const OWN_CODES = ["payment-not-reversible", "payment-reversal-pending", "payment-reversal-already-decided", "credit-transferred", "credit-refunded"] as const;
+/** The business codes of the reversals that have the text of their own code in the shared catalog (`payment-invoiced`: a payment with an issued invoice is not reversed while voids and credit notes do not exist). */
+const OWN_CODES = ["payment-not-reversible", "payment-reversal-pending", "payment-reversal-already-decided", "credit-transferred", "credit-refunded", "payment-invoiced"] as const;
 
 /** The codes whose general text speaks of another thing (the cashbox, a charge, a payment), so the reversal says it its own way. */
 const REVERSAL_MESSAGES = {

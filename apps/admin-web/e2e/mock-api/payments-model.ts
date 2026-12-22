@@ -87,13 +87,15 @@ export interface PaymentsOptions {
    * person, when there is one), for whose reversal another person asked an hour ago.
    * `credit`: the same as `mixed`, and a confirmed transfer of L 2,000.00 of the first student that no charge received (the student had nothing open when it
    * came), so the student has credit and open charges: the action to apply it appears.
+   * `invoiceable` (invoicing-invoice-issuance cut): the same as `mixed`, and a confirmed cash payment of L 1,500.00 that the person registered over two charges of the first
+   * student with no request of reversal, so its invoice can be issued from its detail.
    * `credit-transfer`: the same as `credit`, and a request of another person, an hour ago, to transfer L 300.00 of that credit to the sibling of the student (the
    * second student, who shares their surname and has open charges), so the requests list one the person can decide.
    * `credit-refund`: the same as `credit`, a request of another person, an hour ago, to refund L 300.00 of that credit to a guardian by bank transfer, and one that
    * another person approved two hours ago to refund L 100.00 in cash (its amount is reserved, so the credit shows L 100.00 less), so the requests list one the
    * person can decide and one the person can cancel or deliver.
    */
-  readonly seed: "none" | "mixed" | "reversal" | "credit" | "credit-transfer" | "credit-refund";
+  readonly seed: "none" | "mixed" | "reversal" | "credit" | "credit-transfer" | "credit-refund" | "invoiceable";
   /** `forbidden`: the person lacks the permission, so every operation answers 403. */
   readonly access: "allowed" | "forbidden";
   /** `failing-first`: the first reads answer 500, then they recover. */
@@ -121,7 +123,18 @@ export interface RecordedPaymentWrite {
   readonly idempotencyKey: string;
 }
 
+/** What the simulated invoicing needs of a payment to issue its invoice: the status and what each charge received, in cents. */
+export interface InvoiceablePayment {
+  readonly id: string;
+  readonly status: (typeof STATUSES)[number];
+  readonly studentId: string;
+  readonly cents: number;
+  readonly allocations: readonly { readonly chargeId: string; readonly conceptName: string; readonly periodLabel: string; readonly cents: number }[];
+}
+
 export interface PaymentsModel {
+  /** A payment as the simulated invoicing reads it, or \`undefined\` when there is none with that id. */
+  invoiceable(id: string): InvoiceablePayment | undefined;
   /** The answer to a request of the cut, or \`undefined\` when the path is not one of its operations. */
   handle(request: PaymentsRequest): ModelResponse | undefined;
   /** The writes that took effect, in order. */
@@ -245,6 +258,8 @@ export function createPaymentsModel(
     readonly charges: ChargeVoidModel;
     readonly statement: StatementModel;
     readonly cashbox: CashboxModel;
+    /** Whether the payment has an issued invoice (the simulated invoicing answers): such a payment is not reversed while voids and credit notes do not exist. */
+    readonly invoiced?: (paymentId: string) => boolean;
   },
   now: () => Date = () => new Date(),
 ): PaymentsModel {
@@ -456,6 +471,7 @@ export function createPaymentsModel(
     const previous = done.get(key);
     if (previous !== undefined) return previous.fingerprint === fingerprint ? wrap(previous.response) : failure("idempotency-payload-mismatch", 422);
     if (payment.status !== "confirmed") return failure("payment-not-reversible", 409);
+    if (dependencies.invoiced?.(id) === true) return failure("payment-invoiced", 409);
     if (inForce(id) !== undefined) return failure("payment-reversal-pending", 409);
     if (payment.method === "CASH" && !dependencies.cashbox.hasOpenSession()) return failure("cash-session-not-open", 409);
 
@@ -490,6 +506,7 @@ export function createPaymentsModel(
     if (row.requestedBy === ME) return failure("self-approval-forbidden", 403);
     const payment = payments.find((candidate) => candidate.id === row.paymentId) as Payment;
     if (payment.status !== "confirmed") return failure("payment-not-reversible", 409);
+    if (kind === "approve" && dependencies.invoiced?.(payment.id) === true) return failure("payment-invoiced", 409);
 
     if (kind === "approve") {
       if (payment.method === "CASH") {
@@ -685,6 +702,25 @@ export function createPaymentsModel(
     });
   }
 
+  if (options.seed === "invoiceable") {
+    // A cash payment of the person over two charges of the first student, with no request of reversal: the invoice of this payment is the one a journey issues.
+    const covered: Payment = {
+      id: paymentId(4),
+      studentId: studentId(1),
+      method: "CASH",
+      status: "confirmed",
+      cents: 150_000,
+      receivedOn: "2026-11-19",
+      registeredAt: "2026-11-19T10:00:00Z",
+      registeredBy: ME,
+      allocations: [],
+      unallocatedCents: 0,
+    };
+    payments.push(covered);
+    post(covered, covered.receivedOn);
+    dependencies.cashbox.recordPaymentIn(covered.cents);
+  }
+
   if (options.seed === "credit" || options.seed === "credit-transfer" || options.seed === "credit-refund") {
     // A confirmed transfer of the first student that no charge received: the whole of it is credit, and the statement already shows the payment.
     payments.push({
@@ -748,6 +784,17 @@ export function createPaymentsModel(
   }
 
   return {
+    invoiceable(id) {
+      const found = payments.find((row) => row.id === id);
+      if (found === undefined) return undefined;
+      return {
+        id: found.id,
+        status: found.status,
+        studentId: found.studentId,
+        cents: found.cents,
+        allocations: found.allocations.map((allocation) => ({ chargeId: allocation.chargeId, conceptName: allocation.conceptName, periodLabel: allocation.periodLabel, cents: allocation.cents })),
+      };
+    },
     handle(request) {
       const { method, path } = request;
       const patterns = PAYMENT_PATH_PATTERNS;

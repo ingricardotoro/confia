@@ -236,6 +236,16 @@ const PRESETS: Readonly<Record<string, PresetDefinition>> = {
   "invoicing-empty": { login: "authenticated", enrolled: false, invoicing: { ...DEFAULT_INVOICING, seed: "empty" } },
   "invoicing-forbidden": { login: "authenticated", enrolled: false, invoicing: { ...DEFAULT_INVOICING, writes: "forbidden" } },
   "invoicing-server-error": { login: "authenticated", enrolled: false, invoicing: { ...DEFAULT_INVOICING, reads: "failing-first" } },
+  // The invoice of a confirmed payment (invoicing-invoice-issuance cut). `invoicing-issue`: a confirmed cash payment of L 1,500.00 over two charges, with no invoice, and the
+  // seeded active range of invoices (001-002), so the invoice can be issued from its detail. `invoicing-issue-no-range`: the same payment and no CAI range at all.
+  // `invoicing-issue-exhausted`: the same, and the server refuses the issuance because the range has no number left. `invoicing-issued`: the invoice already issued for the confirmed
+  // cash payment of the first scenario (so its detail opens, its payment offers «Ver factura», and that payment is not reversed). `invoicing-issue-forbidden`: the person can read
+  // but the server refuses every write.
+  "invoicing-issue": { login: "authenticated", enrolled: false, payments: { ...DEFAULT_PAYMENTS, seed: "invoiceable" } },
+  "invoicing-issue-no-range": { login: "authenticated", enrolled: false, payments: { ...DEFAULT_PAYMENTS, seed: "invoiceable" }, invoicing: { ...DEFAULT_INVOICING, seed: "empty" } },
+  "invoicing-issue-exhausted": { login: "authenticated", enrolled: false, payments: { ...DEFAULT_PAYMENTS, seed: "invoiceable" }, invoicing: { ...DEFAULT_INVOICING, issuance: "exhausted" } },
+  "invoicing-issued": { login: "authenticated", enrolled: false, invoicing: { ...DEFAULT_INVOICING, invoices: "issued" } },
+  "invoicing-issue-forbidden": { login: "authenticated", enrolled: false, payments: { ...DEFAULT_PAYMENTS, seed: "invoiceable" }, invoicing: { ...DEFAULT_INVOICING, writes: "forbidden" } },
   "contract-violation": {
     login: "second-factor-enrollment-required",
     enrolled: false,
@@ -310,6 +320,18 @@ function build(preset: string, definition: PresetDefinition): Scenario {
   const manualCharges = createManualChargesModel(definition.manualCharges ?? DEFAULT_MANUAL_CHARGES, { students, concepts: () => catalog.rows(), charges: chargeVoid });
   const adjustments = createAdjustmentsModel(definition.adjustments ?? DEFAULT_ADJUSTMENTS, { students, charges: chargeVoid, statement }, () => new Date());
   const cashbox = createCashboxModel(definition.cashbox ?? DEFAULT_CASHBOX);
+  // The payments ask the invoicing whether a payment has an invoice (a payment with one is not reversed), and the invoicing reads the payments to issue
+  // one, so each is given the other through a closure that is read only when a request arrives.
+  const invoicingRef: { current?: InvoicingModel } = {};
+  const payments = createPaymentsModel(definition.payments ?? DEFAULT_PAYMENTS, {
+    students,
+    charges: chargeVoid,
+    statement,
+    cashbox,
+    invoiced: (paymentId) => invoicingRef.current?.hasInvoice(paymentId) === true,
+  });
+  const invoicing = createInvoicingModel(definition.invoicing ?? DEFAULT_INVOICING, () => new Date(), { payments });
+  invoicingRef.current = invoicing;
   return {
     preset,
     model,
@@ -326,10 +348,10 @@ function build(preset: string, definition: PresetDefinition): Scenario {
     manualCharges,
     adjustments,
     cashbox,
-    payments: createPaymentsModel(definition.payments ?? DEFAULT_PAYMENTS, { students, charges: chargeVoid, statement, cashbox }),
+    payments,
     scholarships,
     discounts,
-    invoicing: createInvoicingModel(definition.invoicing ?? DEFAULT_INVOICING),
+    invoicing,
     calls: [],
     tamper: definition.tamper,
     async signIn(sleep) {

@@ -91,6 +91,7 @@ describe("the seven journeys of access", () => {
       "imports-states.e2e.ts",
       "invoicing-cai-ranges-dual-control.e2e.ts",
       "invoicing-cai-ranges-states.e2e.ts",
+      "invoicing-invoice-issuance.e2e.ts",
       "keyboard.e2e.ts",
       "launcher.e2e.ts",
       "organization-crud.e2e.ts",

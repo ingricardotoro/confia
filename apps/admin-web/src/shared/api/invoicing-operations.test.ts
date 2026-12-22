@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { CAI_REGISTRANT, caiRange, caiRangePage, caiRangeRecord, problem } from "../../test/contract-responses.ts";
 import { installMswServer, requests, route } from "../../test/msw-server.ts";
-import { activateCaiRange, getCaiRange, listCaiRanges, registerCaiRange, suspendCaiRange } from "./invoicing-operations.ts";
+import { invoiceBody, invoicePage, invoiceRecord, invoiceSummary } from "../test-support/invoice-responses.ts";
+import { activateCaiRange, getCaiRange, getInvoice, issueInvoice, listCaiRanges, listInvoices, registerCaiRange, suspendCaiRange } from "./invoicing-operations.ts";
 
 // The five operations of /api/v1/invoicing/cai-ranges over the real transport and the test server: the path, the query, the
 // bearer token and the body of each, and the schema each answer must meet. None moves money (a CAI range is configuration), so
@@ -111,5 +112,76 @@ describe("the writes", () => {
     const result = await activateCaiRange("tok", ID);
 
     expect(result.kind === "problem" && result.problem.code).toBe("cai-range-active-exists");
+  });
+});
+
+// The three operations of /api/v1/invoicing/invoices (invoicing-invoice-issuance cut). Issuing takes a correlative that is never given back, so it
+// is the one operation of the invoicing that sends the Idempotency-Key of the person's intent; the two reads send none.
+const INVOICES = "/api/v1/invoicing/invoices";
+const INVOICE_ID = "00000000-0000-4000-8000-0000000e0001";
+const PAYMENT_ID = "00000000-0000-4000-8000-0000000d0001";
+const KEY = "key-0001-issue";
+const ISSUE = { paymentId: PAYMENT_ID, establishmentCode: "001", emissionPointCode: "002" } as const;
+
+describe("the invoices", () => {
+  it("lists the invoice of a payment with the paging and the payment as the only query, and the bearer token", async () => {
+    route("get", INVOICES, invoicePage([invoiceSummary({ paymentId: PAYMENT_ID })]));
+
+    const result = await listInvoices("tok-3", { page: 0, size: 1, paymentId: PAYMENT_ID });
+
+    expect(result.kind === "ok" && result.data.items).toHaveLength(1);
+    const [sent] = requests();
+    expect(sent?.method).toBe("GET");
+    expect(sent?.path).toBe(INVOICES);
+    expect(Object.fromEntries(new URLSearchParams(sent?.search))).toEqual({ page: "0", size: "1", paymentId: PAYMENT_ID });
+    expect(sent?.headers.get("Authorization")).toBe("Bearer tok-3");
+    expect(sent?.headers.has("Idempotency-Key")).toBe(false);
+  });
+
+  it("reads one invoice by its encoded id, with its lines and totals as the server sent them", async () => {
+    route("get", `${INVOICES}/${INVOICE_ID}`, invoiceRecord(invoiceBody({ id: INVOICE_ID })));
+
+    const result = await getInvoice("tok", INVOICE_ID);
+
+    expect(result.kind === "ok" && result.data.grandTotal).toEqual({ amount: "1150.00", currency: "HNL" });
+    expect(requests()[0]?.path).toBe(`${INVOICES}/${INVOICE_ID}`);
+    expect(requests()[0]?.headers.has("Idempotency-Key")).toBe(false);
+  });
+
+  it("answers an invoice that breaks the contract as an unexpected response", async () => {
+    route("get", `${INVOICES}/${INVOICE_ID}`, { status: 200, body: { id: INVOICE_ID }, contentType: "application/json" });
+
+    expect((await getInvoice("tok", INVOICE_ID)).kind).toBe("unexpected-response");
+  });
+
+  it("issues with the body as given and the Idempotency-Key of the intent, and reads the 201", async () => {
+    route("post", INVOICES, invoiceRecord(invoiceBody({ id: INVOICE_ID, paymentId: PAYMENT_ID }), 201));
+
+    const result = await issueInvoice("tok-4", ISSUE, KEY);
+
+    expect(result.kind === "ok" && result.data.number).toBe("001-002-01-00000001");
+    const [sent] = requests();
+    expect(sent?.method).toBe("POST");
+    expect(sent?.path).toBe(INVOICES);
+    expect(JSON.parse(sent?.body ?? "{}")).toEqual(ISSUE);
+    expect(sent?.headers.get("Idempotency-Key")).toBe(KEY);
+    expect(sent?.headers.get("Authorization")).toBe("Bearer tok-4");
+  });
+
+  it.each([
+    ["payment-not-invoiceable", 409],
+    ["payment-already-invoiced", 409],
+    ["no-active-cai-range", 409],
+    ["cai-range-exhausted", 409],
+    ["cai-range-deadline-passed", 409],
+    ["invoice-receiver-missing", 422],
+    ["payment-nothing-to-invoice", 422],
+    ["idempotency-payload-mismatch", 422],
+  ] as const)("answers %s as the problem code the server sent", async (code, status) => {
+    route("post", INVOICES, problem(code, status));
+
+    const result = await issueInvoice("tok", ISSUE, KEY);
+
+    expect(result.kind === "problem" && result.problem.code).toBe(code);
   });
 });
