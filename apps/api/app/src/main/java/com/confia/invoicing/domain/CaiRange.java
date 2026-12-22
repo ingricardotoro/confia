@@ -17,8 +17,8 @@ import java.util.regex.Pattern;
  *
  * <p>Life cycle of this cut: a range is registered {@code PENDING}; somebody other than the registrant activates it;
  * either of the two non-final states can be suspended; there is no reactivation. {@code EXHAUSTED} and the stored {@code
- * EXPIRED} belong to the issuance cut, which also advances {@code currentNumber}; here an overdue range is only
- * <em>displayed</em> as expired ({@link #displayStatus}) and cannot be activated.
+ * EXPIRED} belong to the issuance cut: {@link #allocate} advances {@code currentNumber} and exhausts the range with its last
+ * number; an overdue range is only <em>displayed</em> as expired ({@link #displayStatus}) and cannot be activated.
  *
  * <p>PENDING VALIDATION WITH THE ACCOUNTANT (docs/04, sections 2 and 3, risk R02): the alphabet and length of the CAI and of
  * the codes, and the document type names, are provisional. Overlap between ranges and the single active range are rules of
@@ -131,6 +131,40 @@ public record CaiRange(UUID id, String cai, FiscalDocumentType documentType, Str
         return new CaiRange(id, cai, documentType, establishmentCode, emissionPointCode, rangeFrom, rangeTo,
                 currentNumber, authorizedOn, issuanceDeadline, CaiRangeStatus.SUSPENDED, registeredBy, activatedBy,
                 activatedAt, actor, now, stripped, version + 1, createdAt, lastChangeAt(now));
+    }
+
+    /**
+     * Takes the next correlative (INV-26, INV-27). The caller holds the lock of this row and persists the returned range with
+     * the document in one transaction, so a failure leaves no gap. The checks run in this order: the status (an exhausted
+     * range answers {@link CaiRangeExhaustedException}, any other status that is not active {@link
+     * CaiRangeNotActiveException}), the end of the range, and the issuance deadline (the deadline day itself is valid).
+     * Taking the last number moves the range to {@code EXHAUSTED}.
+     *
+     * @param today the day of Honduras, from {@link FiscalCalendar#today}
+     * @throws CaiRangeExhaustedException when the range is exhausted or no number is left
+     * @throws CaiRangeNotActiveException when the range is pending, suspended or expired
+     * @throws CaiRangeDeadlinePassedException when today is after the issuance deadline
+     */
+    public CaiRangeAllocation allocate(LocalDate today, Instant now) {
+        Objects.requireNonNull(today, "today");
+        Objects.requireNonNull(now, "now");
+        if (status == CaiRangeStatus.EXHAUSTED) {
+            throw new CaiRangeExhaustedException();
+        }
+        if (status != CaiRangeStatus.ACTIVE) {
+            throw new CaiRangeNotActiveException();
+        }
+        if (currentNumber >= rangeTo) {
+            throw new CaiRangeExhaustedException();
+        }
+        if (today.isAfter(issuanceDeadline)) {
+            throw new CaiRangeDeadlinePassedException();
+        }
+        long number = currentNumber + 1;
+        CaiRangeStatus next = number == rangeTo ? CaiRangeStatus.EXHAUSTED : CaiRangeStatus.ACTIVE;
+        return new CaiRangeAllocation(number, new CaiRange(id, cai, documentType, establishmentCode, emissionPointCode,
+                rangeFrom, rangeTo, number, authorizedOn, issuanceDeadline, next, registeredBy, activatedBy, activatedAt,
+                suspendedBy, suspendedAt, suspensionReason, version + 1, createdAt, lastChangeAt(now)));
     }
 
     /**

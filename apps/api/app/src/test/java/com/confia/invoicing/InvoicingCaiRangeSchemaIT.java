@@ -259,9 +259,14 @@ class InvoicingCaiRangeSchemaIT extends CommittingPostgresIntegrationTest {
             }
             SQLException delete = rejected(owner, () -> owner.createStatement().execute("delete from invoicing_cai_range"));
             assertThat(delete.getSQLState()).isEqualTo("23001");
-            SQLException truncate = rejected(owner,
+            // Since V52 the documents reference the ranges, so a plain TRUNCATE is refused by PostgreSQL itself (0A000);
+            // with CASCADE the guard of the table answers.
+            SQLException plainTruncate = rejected(owner,
                     () -> owner.createStatement().execute("truncate invoicing_cai_range"));
-            assertThat(truncate.getSQLState()).as("TRUNCATE by the schema owner").isEqualTo("23001");
+            assertThat(plainTruncate.getSQLState()).as("plain TRUNCATE by the schema owner").isEqualTo("0A000");
+            SQLException truncate = rejected(owner,
+                    () -> owner.createStatement().execute("truncate invoicing_cai_range cascade"));
+            assertThat(truncate.getSQLState()).as("TRUNCATE CASCADE by the schema owner").isEqualTo("23001");
             assertThat(count(owner, "select count(*) from invoicing_cai_range")).isEqualTo(1);
 
             update(owner, "update invoicing_cai_range set current_number = 10 where id = ?", id);
@@ -353,7 +358,7 @@ class InvoicingCaiRangeSchemaIT extends CommittingPostgresIntegrationTest {
     // --- Privileges and row-level security ---
 
     @Test
-    void theApplicationRoleRegistersAndMovesTheLifeCycleButCannotTouchWhatTheSarAuthorizedTheCurrentNumberNorDelete()
+    void theApplicationRoleRegistersAndMovesTheLifeCycleButCannotTouchWhatTheSarAuthorizedNorDelete()
             throws SQLException {
         UUID institution = UUID.randomUUID();
         UUID id;
@@ -366,7 +371,7 @@ class InvoicingCaiRangeSchemaIT extends CommittingPostgresIntegrationTest {
             StaffRoleFixtures.fixInstitution(admin, institution);
 
             for (String change : List.of("cai = 'OTRO'", "range_to = 99", "issuance_deadline = date '2027-12-31'",
-                    "registered_by = gen_random_uuid()", "current_number = 5", "created_at = clock_timestamp()",
+                    "registered_by = gen_random_uuid()", "created_at = clock_timestamp()",
                     "institution_id = gen_random_uuid()")) {
                 SQLException e = rejected(admin,
                         () -> update(admin, "update invoicing_cai_range set " + change + " where id = ?", id));
