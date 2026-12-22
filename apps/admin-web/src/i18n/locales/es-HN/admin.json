@@ -157,7 +157,15 @@
     "caiRangeOverlap": "Los números de este rango se traslapan con los de otro rango registrado para el mismo establecimiento, punto de emisión y tipo de documento, así que no se registró. Revise los números autorizados.",
     "caiRangeActiveExists": "Ya hay otro rango activo para el mismo establecimiento, punto de emisión y tipo de documento, así que no se activó. Suspenda el rango activo si debe dejar de usarse y vuelva a intentar.",
     "caiRangeExpired": "La fecha límite de emisión de este rango ya pasó, así que no se puede activar. Los datos ya se actualizaron.",
-    "invalidCaiRangeState": "El rango ya no está en un estado que admita este cambio, así que no se hizo ningún cambio. Los datos ya se actualizaron: revise el estado actual."
+    "invalidCaiRangeState": "El rango ya no está en un estado que admita este cambio, así que no se hizo ningún cambio. Los datos ya se actualizaron: revise el estado actual.",
+    "paymentNotInvoiceable": "Solo se factura un pago confirmado, así que no se emitió la factura y no se consumió ningún número. Los datos ya se actualizaron: revise el estado del pago.",
+    "paymentAlreadyInvoiced": "Este pago ya tiene una factura, así que no se emitió otra y no se consumió ningún número. Los datos ya se actualizaron: abra la factura que ya existe.",
+    "noActiveCaiRange": "No hay un rango CAI activo de facturas para el establecimiento y el punto de emisión elegidos, así que no se emitió la factura y no se consumió ningún número. Pida que se active un rango o elija otro punto de emisión.",
+    "caiRangeExhausted": "El rango CAI de este punto de emisión ya no tiene números disponibles, así que no se emitió la factura y no se consumió ningún número. Registre y active un rango nuevo autorizado por el SAR.",
+    "caiRangeDeadlinePassed": "La fecha límite de emisión del rango CAI de este punto de emisión ya pasó, así que no se emitió la factura y no se consumió ningún número. Registre y active un rango nuevo autorizado por el SAR.",
+    "invoiceReceiverMissing": "El pago no tiene un encargado y el estudiante no tiene un responsable de facturación vigente, así que no hay a quién dirigir la factura y no se emitió. Registre el responsable de facturación del estudiante y vuelva a intentar.",
+    "paymentNothingToInvoice": "Este pago no se aplicó a ningún cargo, así que no hay nada que facturar y no se emitió la factura.",
+    "paymentInvoiced": "Este pago ya tiene una factura emitida, así que no se puede reversar. Mientras no exista la anulación de facturas ni la nota de crédito, un pago facturado se queda como está. Consulte a un administrador."
   },
   "field": {
     "required": "Este dato es obligatorio.",
@@ -2888,6 +2896,34 @@
       "noValue": "—",
       "viewStatement": "Ver el estado de cuenta"
     },
+    "invoice": {
+      "issue": "Emitir factura",
+      "view": "Ver factura",
+      "viewFor": "Ver la factura {number}",
+      "checking": "Comprobando si el pago ya tiene factura.",
+      "lookupFailedTitle": "No se pudo comprobar si el pago tiene factura",
+      "lookupFailedDescription": "Hasta que se compruebe no se ofrece emitir la factura, para no emitir dos veces.",
+      "rangesFailedTitle": "No se pudieron cargar los puntos de emisión",
+      "rangesFailedDescription": "Hasta que se carguen no se puede elegir dónde emitir la factura.",
+      "retry": "Reintentar",
+      "noRangeTitle": "No hay un rango CAI activo para facturas",
+      "noRangeDescription": "No se puede emitir la factura de este pago hasta que Contabilidad o un Super Administrador registre y active un rango CAI de facturas.",
+      "issueDialog": {
+        "title": "Emitir la factura del pago",
+        "description": "La factura es un documento fiscal: toma el siguiente número del rango CAI activo y no se puede editar, borrar ni reemplazar. Revise los datos antes de emitirla.",
+        "student": "Estudiante",
+        "amount": "Importe del pago",
+        "receivedOn": "Fecha de recepción",
+        "emissionPoint": "Punto de emisión",
+        "emissionPointHelp": "El establecimiento y el punto de emisión cuyo rango CAI activo numera la factura.",
+        "choose": "Elija un punto de emisión",
+        "option": "Establecimiento {establishment}, punto de emisión {emissionPoint} (CAI {cai})",
+        "consequence": "Se toma el siguiente número del rango y la factura se emite por lo que el pago aplicó a sus cargos; lo que quedó a favor del estudiante no se factura. Emitir la factura no cambia el saldo del estudiante.",
+        "provisional": "Los valores fiscales de la factura (receptor, líneas, impuesto y formato del número) son provisionales hasta que el contador los valide.",
+        "submit": "Emitir factura",
+        "sending": "Emitiendo la factura."
+      }
+    },
     "allocations": {
       "caption": "Cargos a los que se aplicó el pago",
       "columns": {
@@ -3167,6 +3203,76 @@
         "sending": "Suspendiendo el rango.",
         "reason": "Motivo de la suspensión",
         "reasonHelp": "Obligatorio, hasta 500 caracteres y sin saltos de línea. No escriba datos personales."
+      }
+    },
+    "invoices": {
+      "heading": "Factura",
+      "detail": {
+        "back": "Volver a los pagos",
+        "loading": "Cargando la factura.",
+        "loadFailed": "No se pudo cargar la factura",
+        "notFoundTitle": "No encontramos esta factura",
+        "notFoundDescription": "La factura no existe, es de otra institución o no está entre las que puede consultar. Vuelva a los pagos para buscar el pago de origen.",
+        "forbiddenTitle": "No tiene acceso a las facturas",
+        "forbiddenDescription": "Su cuenta no tiene permiso para consultar facturas. Si lo necesita para su trabajo, solicítelo a un administrador de su institución.",
+        "issuedNotice": "Se emitió la factura {number}. Quedó registrada con su número y ya no se puede editar ni borrar.",
+        "provisionalTitle": "Formato fiscal provisional",
+        "provisionalNote": "El formato de esta factura (numeración, receptor, líneas, impuesto y leyendas) es provisional hasta que el contador lo valide. Todavía no es un documento fiscal definitivo.",
+        "paymentCrumb": "Pago de origen",
+        "summaryHeading": "Datos de la factura",
+        "summary": "Datos de la factura",
+        "issuerHeading": "Emisor",
+        "issuer": "Datos del emisor",
+        "receiverHeading": "Receptor",
+        "receiver": "Datos del receptor",
+        "linesHeading": "Líneas",
+        "linesCaption": "Líneas de la factura",
+        "linesEmptyTitle": "Esta factura no tiene líneas",
+        "linesEmptyDescription": "Una factura emitida siempre tiene al menos una línea. Si ve este mensaje, avise a soporte con el número de la factura.",
+        "totalsHeading": "Totales",
+        "totals": "Totales de la factura",
+        "viewPayment": "Ver el pago de origen",
+        "noValue": "Sin dato",
+        "fields": {
+          "number": "Número",
+          "cai": "CAI",
+          "status": "Estado",
+          "issuedAt": "Emitida el",
+          "authorizedRange": "Rango autorizado",
+          "issuanceDeadline": "Fecha límite de emisión",
+          "contentHash": "Huella del contenido (SHA-256)",
+          "payment": "Pago de origen",
+          "issuerName": "Nombre",
+          "issuerRtn": "RTN",
+          "issuerAddress": "Dirección",
+          "receiverName": "Nombre",
+          "receiverRtn": "RTN",
+          "subtotal": "Subtotal",
+          "discountTotal": "Descuento",
+          "taxTotal": "Impuesto",
+          "grandTotal": "Total"
+        },
+        "receiverRtnValues": {
+          "present": "Registrado en la factura (no se muestra aquí)",
+          "absent": "Sin RTN"
+        },
+        "columns": {
+          "description": "Descripción",
+          "quantity": "Cantidad",
+          "unitPrice": "Precio unitario",
+          "discount": "Descuento",
+          "taxRate": "Tasa de impuesto",
+          "tax": "Impuesto",
+          "total": "Total de la línea"
+        },
+        "taxRateValue": "{rate} %",
+        "taxExempt": "Exento",
+        "rangeValue": "{from} a {to}"
+      },
+      "statuses": {
+        "issued": "Emitida",
+        "voided": "Anulada",
+        "credited": "Acreditada"
       }
     },
     "errors": {

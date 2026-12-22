@@ -1,0 +1,80 @@
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { invoiceBody, invoiceLine } from "../../../shared/test-support/invoice-responses.ts";
+import { renderWithAdminI18n } from "../../../test/render.tsx";
+import { InvoiceDetailView, type InvoiceDetailViewProps } from "./InvoiceDetailView.tsx";
+
+// States. AW57, AW58: one invoice rendered with props alone. Loading: a skeleton with the shape of the page and a polite status. Error: title, description
+// and a retry. Blocked: an invoice that is not in this institution or not the person, or a missing permission, with the way back and no retry. Empty does
+// not apply: an invoice always has at least one line and its totals. Success: an invoice with a taxed line and an exempt one, the just-issued notice, and the
+// fiscal format said to be provisional.
+function props(override: Partial<InvoiceDetailViewProps> = {}): InvoiceDetailViewProps {
+  return { state: { kind: "ready", invoice: invoiceBody() }, backHref: "/payments", onBack: vi.fn(), onViewPayment: vi.fn(), ...override };
+}
+
+describe("InvoiceDetailView", () => {
+  it("AW57: shows the number as the title, the status in text and the provisional note", () => {
+    renderWithAdminI18n(<InvoiceDetailView {...props()} />);
+
+    expect(screen.getByRole("heading", { level: 2, name: "001-002-01-00000001" })).toBeInTheDocument();
+    expect(screen.getAllByText("Emitida").length).toBeGreaterThan(0);
+    expect(screen.getByText("Formato fiscal provisional")).toBeInTheDocument();
+  });
+
+  it("AW57: shows an exempt line as Exento and a taxed one with its rate", () => {
+    const lines = [invoiceLine(), invoiceLine({ lineNumber: 2, chargeId: "00000000-0000-4000-8000-000000c10002", description: "Matrícula", taxRatePercent: null })];
+    renderWithAdminI18n(<InvoiceDetailView {...props({ state: { kind: "ready", invoice: invoiceBody({ lines }) } })} />);
+
+    const table = screen.getByRole("table", { name: "Líneas de la factura" });
+    expect(within(table).getByText("Exento")).toBeInTheDocument();
+    expect(within(table).getByText("15.0000 %")).toBeInTheDocument();
+  });
+
+  it("AW57: shows the notice of an invoice just issued in a polite region", () => {
+    renderWithAdminI18n(<InvoiceDetailView {...props({ notice: { tone: "success", message: "Se emitió la factura 001-002-01-00000001." } })} />);
+
+    expect(screen.getByText("Se emitió la factura 001-002-01-00000001.").closest("[aria-live='polite']")).not.toBeNull();
+  });
+
+  it("AW57: says that the receiver has an RTN without showing it", () => {
+    renderWithAdminI18n(<InvoiceDetailView {...props({ state: { kind: "ready", invoice: invoiceBody({ receiverHasRtn: true }) } })} />);
+
+    expect(screen.getByText("Registrado en la factura (no se muestra aquí)")).toBeInTheDocument();
+  });
+
+  it("AW57: opens the payment it came from", async () => {
+    const user = userEvent.setup();
+    const onViewPayment = vi.fn();
+    renderWithAdminI18n(<InvoiceDetailView {...props({ onViewPayment })} />);
+
+    await user.click(screen.getByRole("button", { name: "Ver el pago de origen" }));
+
+    expect(onViewPayment).toHaveBeenCalledWith("00000000-0000-4000-8000-0000000d0001");
+  });
+
+  it("AW57: shows the loading state as a skeleton with a polite status", () => {
+    renderWithAdminI18n(<InvoiceDetailView {...props({ state: { kind: "loading" } })} />);
+
+    expect(screen.getByRole("region", { name: "Factura" })).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("status")).toHaveTextContent("Cargando la factura.");
+  });
+
+  it("AW57: shows the error state with its retry", async () => {
+    const user = userEvent.setup();
+    const onRetry = vi.fn();
+    renderWithAdminI18n(<InvoiceDetailView {...props({ state: { kind: "error", title: "No se pudo cargar la factura", description: "Intente de nuevo.", onRetry } })} />);
+
+    await user.click(screen.getByRole("button", { name: "Reintentar" }));
+
+    expect(onRetry).toHaveBeenCalled();
+  });
+
+  it("AW57: shows a blocked state with the way back and no retry", () => {
+    renderWithAdminI18n(<InvoiceDetailView {...props({ state: { kind: "blocked", title: "No encontramos esta factura", description: "No existe." } })} />);
+
+    expect(screen.getByText("No encontramos esta factura")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Volver a los pagos" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reintentar" })).not.toBeInTheDocument();
+  });
+});

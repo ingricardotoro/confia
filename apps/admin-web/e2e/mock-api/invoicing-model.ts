@@ -1,13 +1,19 @@
-import { RegisterCaiRangeRequest, SuspendCaiRangeRequest } from "@confia/contracts/admin";
+import { createHash } from "node:crypto";
+import { IssueInvoiceRequest, RegisterCaiRangeRequest, SuspendCaiRangeRequest } from "@confia/contracts/admin";
+import { invoiceBody, invoicePage, invoiceRecord, invoiceSummary } from "../../src/shared/test-support/invoice-responses.ts";
 import { caiRangePage, caiRangeRecord, problem, type ContractResponse } from "../../src/test/contract-responses.ts";
 import {
   emptyCaiRanges,
   ME,
   NEW_RANGE_FIXTURE,
   seededCaiRanges,
+  seededInvoices,
   type CaiRangeRow,
   type CaiStatus,
+  type InvoiceLineRow,
+  type InvoiceRow,
 } from "./invoicing-seed.ts";
+import type { InvoiceablePayment } from "./payments-model.ts";
 import type { ModelResponse } from "./session-model.ts";
 
 /**
@@ -38,6 +44,10 @@ const WINDOW_TO = "2100-12-31";
 export interface InvoicingOptions {
   /** The ranges the scenario starts with. */
   readonly seed: "empty" | "seeded";
+  /** The invoices the scenario starts with: none, or the one issued for the confirmed cash payment of the first scenario of the payments. */
+  readonly invoices?: "none" | "issued";
+  /** `exhausted`: the active range of invoices has no number left, so an issuance is refused (409 `cai-range-exhausted`). */
+  readonly issuance?: "ok" | "exhausted";
   /** `forbidden`: a read answers, every write is refused with 403 and changes nothing. */
   readonly writes: "allowed" | "forbidden";
   /** `failing-first`: the first reads answer 500, then they recover. */
@@ -52,6 +62,12 @@ export interface InvoicingRequest {
   readonly query: URLSearchParams;
   /** The parsed JSON body, or `undefined` when there was none or it was not JSON. */
   readonly body: unknown;
+  readonly headers?: { readonly "idempotency-key": string | undefined };
+}
+
+/** What the simulated invoicing needs of the payments: a payment as it is, so an invoice can be issued for it. */
+export interface InvoicingDependencies {
+  readonly payments: { invoiceable(id: string): InvoiceablePayment | undefined };
 }
 
 export interface InvoicingModel {
@@ -59,6 +75,10 @@ export interface InvoicingModel {
   handle(request: InvoicingRequest): ModelResponse | undefined;
   /** What the scenario holds now, for a unit test; never the page. */
   ranges(): readonly CaiRangeRow[];
+  /** The invoices of the scenario, in order of issue, for a unit test; never the page. */
+  invoices(): readonly InvoiceRow[];
+  /** Whether the payment has an issued invoice, which the simulated payments ask before they reverse one. */
+  hasInvoice(paymentId: string): boolean;
 }
 
 const wrap = (response: ContractResponse): ModelResponse => ({ ...response, headers: {}, setCookies: [] });
@@ -114,8 +134,66 @@ function bodyOf(row: CaiRangeRow) {
   };
 }
 
-export function createInvoicingModel(options: InvoicingOptions = DEFAULT_INVOICING, now: () => Date = () => new Date()): InvoicingModel {
+const centsOf = (cents: number): { amount: string; currency: "HNL" } => ({
+  amount: `${String(Math.floor(cents / 100))}.${String(cents % 100).padStart(2, "0")}`,
+  currency: "HNL",
+});
+
+/** The invoice as the server answers it: the amounts read from the cents the simulator keeps, the totals the sums of the lines. */
+function invoiceOf(row: InvoiceRow, ranges: readonly CaiRangeRow[]) {
+  const sum = (pick: (line: InvoiceLineRow) => number): number => row.lines.reduce((total, line) => total + pick(line), 0);
+  const range = ranges.find((candidate) => candidate.id === row.caiRangeId);
+  return invoiceBody({
+    id: row.id,
+    number: `${row.establishmentCode}-${row.emissionPointCode}-01-${String(row.sequenceNumber).padStart(8, "0")}`,
+    establishmentCode: row.establishmentCode,
+    emissionPointCode: row.emissionPointCode,
+    sequenceNumber: row.sequenceNumber,
+    caiRangeId: row.caiRangeId,
+    cai: row.cai,
+    authorizedFrom: row.authorizedFrom,
+    authorizedTo: row.authorizedTo,
+    issuanceDeadline: range?.issuanceDeadline ?? row.issuanceDeadline,
+    issuedAt: row.issuedAt,
+    issuedBy: row.issuedBy,
+    paymentId: row.paymentId,
+    receiverName: row.receiverName,
+    receiverHasRtn: row.receiverHasRtn,
+    lines: row.lines.map((line, index) => ({
+      chargeId: line.chargeId,
+      lineNumber: index + 1,
+      description: line.description,
+      quantity: line.quantity,
+      unitPrice: centsOf(line.unitCents),
+      discountAmount: centsOf(line.discountCents),
+      taxRatePercent: line.taxRatePercent,
+      taxAmount: centsOf(line.taxCents),
+      lineTotal: centsOf(line.totalCents),
+    })),
+    subtotal: centsOf(sum((line) => line.unitCents * line.quantity)),
+    discountTotal: centsOf(sum((line) => line.discountCents)),
+    taxTotal: centsOf(sum((line) => line.taxCents)),
+    grandTotal: centsOf(sum((line) => line.totalCents)),
+    contentHash: row.contentHash,
+  });
+}
+
+const summaryOf = (row: InvoiceRow, ranges: readonly CaiRangeRow[]) => {
+  const full = invoiceOf(row, ranges);
+  return invoiceSummary({ id: full.id, number: full.number, issuedAt: full.issuedAt, paymentId: full.paymentId, receiverName: full.receiverName, grandTotal: full.grandTotal });
+};
+
+/** The hash of what the simulator issued: a stand-in for the provisional SHA-256 of the canonical content the server stores. */
+const hashOf = (parts: readonly unknown[]): string => createHash("sha256").update(JSON.stringify(parts)).digest("hex");
+
+export function createInvoicingModel(
+  options: InvoicingOptions = DEFAULT_INVOICING,
+  now: () => Date = () => new Date(),
+  dependencies?: InvoicingDependencies,
+): InvoicingModel {
   const rows = options.seed === "seeded" ? seededCaiRanges() : emptyCaiRanges();
+  const invoices: InvoiceRow[] = options.invoices === "issued" ? seededInvoices() : [];
+  const done = new Map<string, { readonly fingerprint: string; readonly response: ContractResponse }>();
   let reads = 0;
   let sequence = 100;
 
@@ -238,9 +316,100 @@ export function createInvoicingModel(options: InvoicingOptions = DEFAULT_INVOICI
     return wrap(caiRangeRecord(bodyOf(row)));
   }
 
+  function listInvoices(query: URLSearchParams): ModelResponse {
+    const failed = readFailure();
+    if (failed !== undefined) return failed;
+    const page = Number(query.get("page") ?? "0");
+    const size = Number(query.get("size") ?? String(DEFAULT_SIZE));
+    if (!Number.isInteger(page) || page < 0) return invalid([{ field: "page", reason: "invalid" }]);
+    if (!Number.isInteger(size) || size < 1 || size > MAX_SIZE) return invalid([{ field: "size", reason: "invalid" }]);
+    const paymentId = query.get("paymentId");
+    if (paymentId !== null && paymentId !== "" && !UUID.test(paymentId)) return invalid([{ field: "paymentId", reason: "invalid" }]);
+    const matching = invoices.filter((row) => paymentId === null || paymentId === "" || row.paymentId === paymentId);
+    // Newest issued first, the order of the server when none is asked.
+    const ordered = [...matching].sort((a, b) => (a.issuedAt < b.issuedAt ? 1 : a.issuedAt > b.issuedAt ? -1 : a.id < b.id ? 1 : -1));
+    return wrap(invoicePage(ordered.slice(page * size, (page + 1) * size).map((row) => summaryOf(row, rows)), { page, size, total: ordered.length }));
+  }
+
+  function invoiceDetail(id: string): ModelResponse {
+    const failed = readFailure();
+    if (failed !== undefined) return failed;
+    if (!UUID.test(id)) return invalid([{ field: "id", reason: "invalid" }]);
+    const found = invoices.find((row) => row.id === id);
+    return found === undefined ? failure("resource-not-found", 404) : wrap(invoiceRecord(invoiceOf(found, rows)));
+  }
+
+  function issue(body: unknown, key: string | undefined): ModelResponse {
+    if (options.writes === "forbidden") return failure("forbidden", 403);
+    if (key === undefined || key === "") return failure("idempotency-key-missing", 400);
+    const parsed = IssueInvoiceRequest.safeParse(body);
+    if (!parsed.success) return schemaFailure(parsed.error.issues);
+    const input = parsed.data;
+    const fingerprint = JSON.stringify([ME, input.paymentId, input.establishmentCode, input.emissionPointCode]);
+    const previous = done.get(key);
+    if (previous !== undefined) return previous.fingerprint === fingerprint ? wrap(previous.response) : failure("idempotency-payload-mismatch", 422);
+    const payment = dependencies?.payments.invoiceable(input.paymentId);
+    if (payment === undefined) return failure("resource-not-found", 404);
+    if (payment.status !== "confirmed") return failure("payment-not-invoiceable", 409);
+    if (invoices.some((row) => row.paymentId === payment.id)) return failure("payment-already-invoiced", 409);
+    const range = rows.find(
+      (row) => row.status === "active" && row.documentType === "invoice" && row.establishmentCode === input.establishmentCode && row.emissionPointCode === input.emissionPointCode,
+    );
+    if (range === undefined) return failure("no-active-cai-range", 409);
+    if (options.issuance === "exhausted" || range.currentNumber >= range.rangeTo) return failure("cai-range-exhausted", 409);
+    if (payment.allocations.length === 0) return failure("payment-nothing-to-invoice", 422);
+
+    const stamp = now().toISOString();
+    range.currentNumber += 1;
+    range.updatedAt = stamp;
+    range.version += 1;
+    if (range.currentNumber === range.rangeTo) range.status = "exhausted";
+    const lines: InvoiceLineRow[] = payment.allocations.map((allocation) => ({
+      chargeId: allocation.chargeId,
+      description: `${allocation.conceptName} ${allocation.periodLabel}`,
+      quantity: 1,
+      unitCents: allocation.cents,
+      discountCents: 0,
+      taxRatePercent: null,
+      taxCents: 0,
+      totalCents: allocation.cents,
+    }));
+    sequence += 1;
+    const row: InvoiceRow = {
+      id: `00000000-0000-4000-8000-0000000e${String(sequence).padStart(4, "0")}`,
+      paymentId: payment.id,
+      caiRangeId: range.id,
+      cai: range.cai,
+      establishmentCode: range.establishmentCode,
+      emissionPointCode: range.emissionPointCode,
+      sequenceNumber: range.currentNumber,
+      authorizedFrom: range.rangeFrom,
+      authorizedTo: range.rangeTo,
+      issuanceDeadline: range.issuanceDeadline,
+      issuedAt: stamp,
+      issuedBy: ME,
+      receiverName: "Rosa Elena Ejemplo Discua",
+      receiverHasRtn: false,
+      lines,
+      contentHash: hashOf([range.cai, range.currentNumber, payment.id, lines]),
+    };
+    invoices.push(row);
+    const response = invoiceRecord(invoiceOf(row, rows), 201);
+    done.set(key, { fingerprint, response });
+    return wrap(response);
+  }
+
   return {
     ranges: () => rows,
-    handle({ method, path, query, body }) {
+    invoices: () => invoices,
+    hasInvoice: (paymentId) => invoices.some((row) => row.paymentId === paymentId),
+    handle({ method, path, query, body, headers }) {
+      if (path === `${INVOICING_BASE}/invoices`) {
+        if (method === "GET") return listInvoices(query);
+        return method === "POST" ? issue(body, headers?.["idempotency-key"]) : undefined;
+      }
+      const invoiceMatch = /^\/api\/v1\/invoicing\/invoices\/([^/]+)$/.exec(path);
+      if (invoiceMatch !== null) return method === "GET" ? invoiceDetail(decodeURIComponent(invoiceMatch[1] ?? "")) : undefined;
       if (path === `${INVOICING_BASE}/cai-ranges`) {
         if (method === "GET") return list(query);
         return method === "POST" ? register(body) : undefined;

@@ -102,6 +102,14 @@ export const KNOWN_PROBLEM_CODES = [
   "cai-range-active-exists",
   "cai-range-expired",
   "invalid-cai-range-state",
+  "payment-not-invoiceable",
+  "payment-already-invoiced",
+  "no-active-cai-range",
+  "cai-range-exhausted",
+  "cai-range-deadline-passed",
+  "invoice-receiver-missing",
+  "payment-nothing-to-invoice",
+  "payment-invoiced",
 ] as const;
 
 export type ProblemCode = (typeof KNOWN_PROBLEM_CODES)[number];

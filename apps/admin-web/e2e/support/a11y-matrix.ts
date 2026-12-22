@@ -192,6 +192,15 @@ const CAI_SUSPENDED = `${CAI_RANGES}/00000000-0000-4000-8000-0000000b0004`;
 const CAI_EXPIRED = `${CAI_RANGES}/00000000-0000-4000-8000-0000000b0005`;
 const CAI_CONFLICTING = `${CAI_RANGES}/00000000-0000-4000-8000-0000000b0006`;
 
+/**
+ * The invoice of a confirmed payment (invoicing-invoice-issuance cut): the invoice already issued for the confirmed cash payment of the first scenario of the payments (the preset
+ * `invoicing-issued`), an invoice that does not exist, and the confirmed cash payment of L 1,500.00 over two charges that the preset `invoicing-issue` leaves without an invoice.
+ */
+const INVOICE_ISSUED = "/invoicing/invoices/00000000-0000-4000-8000-0000000e0001";
+const INVOICE_MISSING = "/invoicing/invoices/00000000-0000-4000-8000-0000000e0999";
+const PAYMENT_WITH_INVOICE = PAYMENT_CONFIRMED;
+const PAYMENT_TO_INVOICE = `${PAYMENTS}/00000000-0000-4000-8000-000000600004`;
+
 /** A route of the invoicing with the cookies of a signed in session: the same way in as the catalog's. */
 const openInvoicingRoute = (page: Page, path: string): Promise<void> => openCatalogRoute(page, path);
 
@@ -2498,5 +2507,74 @@ export const MATRIX: readonly GateCombination[] = [
     // The page retries a read twice by itself (1 s and 2 s) and the simulator fails exactly those three reads, so the state shows after about 3 s.
     arrange: (page) => openInvoicingRoute(page, CAI_PENDING),
     expected: (page) => page.getByText("No se pudo cargar el rango CAI"),
+  },
+  // The invoice of a confirmed payment (invoicing-invoice-issuance cut): the invoice with its lines (a taxed one and an exempt one), its totals and its provisional note; an
+  // invoice that does not exist; and one that fails to load. And the payment: with its invoice (Ver factura), without one and with the dialog of the issuance (and the refusal
+  // of a range with no number left inside it), and with no active range of invoices.
+  {
+    route: INVOICE_ISSUED,
+    state: "ready",
+    preset: "invoicing-issued",
+    arrange: (page) => openInvoicingRoute(page, INVOICE_ISSUED),
+    expected: (page) => page.getByRole("heading", { level: 2, name: "001-002-01-00000700" }),
+  },
+  {
+    route: INVOICE_MISSING,
+    state: "not-found",
+    preset: "invoicing-issued",
+    arrange: (page) => openInvoicingRoute(page, INVOICE_MISSING),
+    expected: (page) => page.getByText("No encontramos esta factura"),
+  },
+  {
+    route: INVOICE_ISSUED,
+    state: "load-error",
+    preset: "invoicing-server-error",
+    // The page retries a read twice by itself (1 s and 2 s) and the simulator fails exactly those three reads, so the state shows after about 3 s.
+    arrange: (page) => openInvoicingRoute(page, INVOICE_ISSUED),
+    expected: (page) => page.getByText("No se pudo cargar la factura"),
+  },
+  {
+    route: PAYMENT_WITH_INVOICE,
+    state: "invoice-issued",
+    preset: "invoicing-issued",
+    arrange: (page) => openPaymentsRoute(page, PAYMENT_WITH_INVOICE),
+    expected: (page) => page.getByRole("button", { name: "Ver la factura 001-002-01-00000700" }),
+  },
+  {
+    route: PAYMENT_TO_INVOICE,
+    state: "invoice-to-issue",
+    preset: "invoicing-issue",
+    arrange: (page) => openPaymentsRoute(page, PAYMENT_TO_INVOICE),
+    expected: (page) => page.getByRole("button", { name: "Emitir factura" }),
+  },
+  {
+    route: PAYMENT_TO_INVOICE,
+    state: "issue-dialog",
+    preset: "invoicing-issue",
+    opensDialog: true,
+    arrange: async (page) => {
+      await openPaymentsRoute(page, PAYMENT_TO_INVOICE);
+      await page.getByRole("button", { name: "Emitir factura" }).click();
+    },
+    expected: (page) => page.getByRole("dialog", { name: "Emitir la factura del pago" }),
+  },
+  {
+    route: PAYMENT_TO_INVOICE,
+    state: "issue-dialog-refused",
+    preset: "invoicing-issue-exhausted",
+    opensDialog: true,
+    arrange: async (page) => {
+      await openPaymentsRoute(page, PAYMENT_TO_INVOICE);
+      await page.getByRole("button", { name: "Emitir factura" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Emitir factura" }).click();
+    },
+    expected: (page) => page.getByRole("dialog").getByRole("alert").filter({ hasText: "ya no tiene números disponibles" }),
+  },
+  {
+    route: PAYMENT_TO_INVOICE,
+    state: "invoice-no-range",
+    preset: "invoicing-issue-no-range",
+    arrange: (page) => openPaymentsRoute(page, PAYMENT_TO_INVOICE),
+    expected: (page) => page.getByText("No hay un rango CAI activo para facturas"),
   },
 ];

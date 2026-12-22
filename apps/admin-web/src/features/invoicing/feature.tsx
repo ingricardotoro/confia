@@ -4,10 +4,12 @@ import { z } from "zod";
 import type { FeatureModule } from "../../shared/navigation/navigation-entry.ts";
 import { DEFAULT_PAGE_SIZE } from "../../shared/resource-screen/list-search.ts";
 import { useListSearch } from "../../shared/resource-screen/use-list-search.ts";
+import { InvoiceDetailContainer } from "./InvoiceDetailContainer.tsx";
 import { CaiRangeDetailContainer } from "./CaiRangeDetailContainer.tsx";
 import { CaiRangeRegistrationContainer } from "./CaiRangeRegistrationContainer.tsx";
 import { CaiRangesContainer } from "./CaiRangesContainer.tsx";
 import { InvoicingContainer } from "./InvoicingContainer.tsx";
+import { INVOICE_ISSUED_STATE, INVOICES_PATH, invoicePath } from "../../shared/navigation/invoice-paths.ts";
 import { caiRangePath, INVOICING_PATH, INVOICING_PATHS } from "./invoicing-paths.ts";
 import { caiRangesSearch, type CaiRangesSearch } from "./invoicing-search.ts";
 
@@ -38,6 +40,22 @@ function CaiRangeDetailRoute() {
     if (arrived && caiRangeId !== undefined) void navigate({ to: caiRangePath(caiRangeId), replace: true });
   }, [arrived, caiRangeId, navigate]);
   return caiRangeId === undefined ? null : <CaiRangeDetailContainer key={caiRangeId} caiRangeId={caiRangeId} registered={registered} />;
+}
+
+const issuedState = z.object({ invoiceIssued: z.literal(true).optional().catch(undefined) });
+
+function InvoiceDetailRoute() {
+  const params: unknown = useParams({ strict: false });
+  const { invoiceId } = z.object({ invoiceId: z.string().optional() }).parse(params);
+  const navigate = useNavigate();
+  const state: unknown = useLocation({ select: (location) => location.state });
+  const arrived = issuedState.parse(state ?? {}).invoiceIssued === INVOICE_ISSUED_STATE.invoiceIssued;
+  // The announcement belongs to the arrival: it is read once, and the entry of the history is replaced without it, so a reload does not repeat it.
+  const [issued] = useState(arrived);
+  useEffect(() => {
+    if (arrived && invoiceId !== undefined) void navigate({ to: invoicePath(invoiceId), replace: true });
+  }, [arrived, invoiceId, navigate]);
+  return invoiceId === undefined ? null : <InvoiceDetailContainer key={invoiceId} invoiceId={invoiceId} issued={issued} />;
 }
 
 /** The part of the address after the area, which is how a child route names itself. */
@@ -85,6 +103,8 @@ export const invoicingFeature: FeatureModule = {
           component: CaiRangeRegistrationRoute,
         }),
         createRoute({ getParentRoute: () => area, path: `${below(INVOICING_PATHS.caiRanges)}/$caiRangeId`, component: CaiRangeDetailRoute }),
+        // An invoice is reached from the payment it was issued for (or by its address) and has no list of its own yet: the route is the detail alone.
+        createRoute({ getParentRoute: () => area, path: `${below(INVOICES_PATH)}/$invoiceId`, component: InvoiceDetailRoute }),
       ]),
     ];
   },

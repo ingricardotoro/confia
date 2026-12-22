@@ -253,7 +253,13 @@ export function createMockServer(options: MockServerOptions = {}): MockServer {
       if (session.status !== 200) { deliver(res, scenario, "invoicing", session); return; }
       const url = new URL(req.url ?? "/", "http://localhost");
       const body = method === "POST" ? await readBody(req) : undefined;
-      const answer = scenario.invoicing.handle({ method, path, query: url.searchParams, body });
+      const answer = scenario.invoicing.handle({
+        method,
+        path,
+        query: url.searchParams,
+        body,
+        headers: { "idempotency-key": typeof req.headers["idempotency-key"] === "string" ? req.headers["idempotency-key"] : undefined },
+      });
       if (answer !== undefined) { deliver(res, scenario, "invoicing", answer); return; }
     }
     // The chart of accounts, and the map of posting accounts (a route below the charges that the ledger model owns, so it goes first).

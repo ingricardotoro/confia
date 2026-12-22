@@ -603,6 +603,8 @@ la entidad de punto de emisión, la alerta configurable por institución y el bl
 correlativos. Los formatos y los umbrales siguen **pendientes de validación** con el contador (riesgo R02): no se emite ningún
 documento fiscal real hasta validarlos.
 
+**Avance (2026-12-22).** Entregables 2, 3 y 4 construidos en el corte `invoicing-invoice-issuance` (PR #432 y #433, y el de las pantallas): la factura de un pago confirmado se emite a mano desde el detalle del pago («Emitir factura», con el permiso nuevo `invoicing:create` de Caja, Contabilidad y Super Administrador) con el siguiente correlativo del rango CAI activo del punto de emisión, bajo bloqueo de fila y sin reutilizar ni dejar huecos (50 emisiones simultáneas dan 50 correlativos consecutivos), con `Idempotency-Key` y una sola factura por pago. El documento es inmutable (la base lo rechaza), guarda el emisor, el receptor (sin su RTN en la API), las líneas, el impuesto y los totales exactos y una huella SHA-256 de su contenido, y el panel lo muestra en el área de facturación con su número completo, CAI, rango autorizado y fecha límite. Un pago con factura emitida no se reversa mientras no existan la anulación y la nota de crédito. **Todos los valores fiscales son provisionales, pendientes del contador (riesgo R02)**: formato del número, receptor, prorrateo de líneas e impuesto, leyendas y la obligatoriedad del RTN; no se emite ningún documento fiscal real hasta validarlos. Quedan para cortes siguientes el PDF fiscal y su archivado, la anulación, las notas de crédito, el reporte de continuidad y el libro de ventas.
+
 **Criterios de salida:**
 
 - [ ] Un documento emitido no puede modificarse ni borrarse. La base de datos lo rechaza (INV-25).

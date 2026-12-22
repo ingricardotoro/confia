@@ -134,6 +134,48 @@ reverso. Todo lo **PENDIENTE DE VALIDACIÓN** sigue marcado como provisional.
   consecutivos, sin colisión ni hueco, y varias emisiones simultáneas del mismo pago dan una sola factura (prueba
   `IssueInvoiceIT`). **Hallazgo y decisión (2026-12-21):** con `SERIALIZABLE` cada emisión que esperaba el bloqueo del rango fallaba con `40001` cuando la que lo tenía confirmaba, y una ráfaga de cincuenta agotaba los tres reintentos de ADR-0010. El propietario decidió emitir con `READ COMMITTED` y bloqueos de fila (nota fechada en ADR-0010): quien espera relee la fila confirmada, así que las cincuenta emisiones tienen éxito en la primera petición, sin reintentos del cliente; los guardas de V52 siguen como respaldo.
 
+## Construido (admin-web, T3)
+
+Dos pantallas en `apps/admin-web`, sobre el contrato generado. Lo **PENDIENTE DE VALIDACIÓN** sigue dicho en pantalla (texto del catálogo).
+
+- **Detalle del pago** (`features/payments`). Para un pago `confirmed`, y con `invoicing:read`, la pantalla busca la factura del pago
+  (`GET /invoices?paymentId=…`, una fila). Si existe ofrece «Ver factura» (a quien tiene `invoicing:read`, aunque no pueda emitir). Si no
+  existe y la sesión tiene además `invoicing:create`, lee los rangos activos (`GET /cai-ranges?status=active`, hasta 200 en una página) y
+  ofrece «Emitir factura»; mientras no se sabe si el pago ya tiene factura (lectura en curso o fallida, con reintento) **no ofrece emitir**.
+  La API no filtra los rangos por tipo de documento: los de tipo factura se distinguen en el navegador de lo que el servidor envió (no se
+  calcula nada). Sin rango activo de facturas dice «No hay un rango CAI activo para facturas» y no ofrece la acción. Un solo punto de
+  emisión se muestra como texto y va preseleccionado; con varios hay que elegir (empieza sin elegir).
+- **Confirmar y emitir.** Diálogo explícito (F2 de `docs/ui-ux/04` §8): replantea estudiante, importe y fecha del pago y el punto de
+  emisión, y dice que la factura toma el siguiente número, no se puede editar, borrar ni reemplazar y que sus valores son provisionales. La
+  `Idempotency-Key` se genera una vez por intento y viaja igual mientras el resultado es incierto (red, respuesta ilegible, 5xx); se renueva
+  tras un rechazo definitivo o si cambia lo enviado. Nada es optimista. Al confirmar el servidor se vuelven a leer los pagos (detalle,
+  listas y reversos), las facturas y los rangos CAI (su consumo), y se abre la factura con el aviso «Se emitió la factura …» que viaja en el
+  historial y no en la dirección (un enlace compartido o una recarga no lo repiten). No hay saldo ni libro mayor que releer: emitir no los toca.
+- **Rechazos.** Cada código tiene su mensaje en el diálogo, con el identificador de soporte y sin cerrarlo: `payment-not-invoiceable`,
+  `payment-already-invoiced` (además relee y aparece «Ver factura»), `no-active-cai-range`, `cai-range-exhausted`,
+  `cai-range-deadline-passed`, `invoice-receiver-missing`, `payment-nothing-to-invoice` e `idempotency-payload-mismatch`. En la solicitud de
+  reverso de un pago facturado se muestra `payment-invoiced` con su mensaje (la acción sigue ofrecida: decide el servidor).
+- **Detalle de la factura** (`/invoicing/invoices/$invoiceId`, `invoicing:read` por el prefijo `/invoicing`, solo lectura). Número completo,
+  estado, hora de emisión en Honduras, CAI, rango autorizado, fecha límite, huella SHA-256, emisor (nombre, RTN, dirección), receptor
+  (nombre y solo si **tiene** RTN: el RTN nunca llega), líneas (descripción, cantidad, precio unitario, descuento, tasa o «Exento», impuesto,
+  total), subtotal, descuento, impuesto y total general con moneda, y enlace al pago de origen. Los importes son los del servidor con
+  `MoneyAmount` (`Intl.NumberFormat`, tabulares, a la derecha, dos decimales): el navegador no suma ni prorratea. Dice con un aviso
+  «Formato fiscal provisional» que el contador aún no lo valida. Carga con esqueleto, no encontrada o sin acceso (404 y 403, sin reintento),
+  error con reintento e identificador de soporte. No hay lista de facturas en este corte.
+- **Piezas compartidas** (porque una funcionalidad no importa otra): claves de consulta de facturas y rangos, direcciones de la factura y del
+  pago y el estado del aviso en `shared`; el permiso `invoicing:create` en el catálogo de permisos de la interfaz; ocho códigos de problema
+  nuevos y sus textos.
+- **Simulador de la API de las pruebas de extremo a extremo.** `invoicing-model.ts` sirve las tres rutas de facturas (emisión con su
+  `Idempotency-Key`, lista paginada por pago y detalle) y mueve el rango; el de pagos rechaza el reverso de un pago facturado
+  (`payment-invoiced`). Presets `invoicing-issue`, `invoicing-issue-no-range`, `invoicing-issue-exhausted`, `invoicing-issued` e
+  `invoicing-issue-forbidden`. Recorridos en `invoicing-invoice-issuance.e2e.ts` y ocho combinaciones nuevas de la puerta de axe (factura lista,
+  no encontrada, error de carga; pago con factura, por facturar, diálogo, diálogo con rechazo, sin rango).
+
+**Decisiones de pantalla a revisar:** (1) emitir exige además `invoicing:read` (hace falta para saber si ya hay factura y para listar los
+puntos de emisión; los tres roles que emiten lo tienen); (2) la acción de reverso sigue ofrecida en un pago facturado para que se vea el
+rechazo del servidor; (3) los rangos activos se leen en una página de 200 y se filtran por tipo de documento en el navegador porque la API
+no tiene ese filtro (un `documentType` en el endpoint lo evitaría).
+
 ## Endpoints (borrador)
 
 - `POST /api/v1/invoicing/invoices` (`paymentId`, establecimiento y punto de emisión; `Idempotency-Key`) → la factura emitida.

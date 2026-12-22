@@ -69,4 +69,66 @@ describe("PaymentDetailView", () => {
     expect(screen.getByText("No encontramos este pago")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Reintentar/ })).not.toBeInTheDocument();
   });
+
+  it("AW57: offers Emitir factura on a confirmed payment when the state says it may be issued, and reports the press", async () => {
+    const user = userEvent.setup();
+    const onIssue = vi.fn();
+    renderWithAdminI18n(<PaymentDetailView {...props({ invoice: { kind: "issue", onIssue } })} />);
+
+    await user.click(screen.getByRole("button", { name: "Emitir factura" }));
+
+    expect(onIssue).toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: /^Ver la factura/ })).not.toBeInTheDocument();
+  });
+
+  it("AW57: offers Ver factura, naming the invoice, when the payment has one, and not Emitir factura", async () => {
+    const user = userEvent.setup();
+    const onView = vi.fn();
+    renderWithAdminI18n(<PaymentDetailView {...props({ invoice: { kind: "view", number: "001-002-01-00000001", onView } })} />);
+
+    await user.click(screen.getByRole("button", { name: "Ver la factura 001-002-01-00000001" }));
+
+    expect(onView).toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Ver la factura 001-002-01-00000001" })).toHaveTextContent("Ver factura");
+    expect(screen.queryByRole("button", { name: "Emitir factura" })).not.toBeInTheDocument();
+  });
+
+  it("AW57: says that there is no active range of invoices, in the page, and offers no action", () => {
+    renderWithAdminI18n(<PaymentDetailView {...props({ invoice: { kind: "no-range" } })} />);
+
+    expect(screen.getByText("No hay un rango CAI activo para facturas")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Emitir factura" })).not.toBeInTheDocument();
+  });
+
+  it("AW58: says it is checking whether the payment has an invoice, with a polite status and no action", () => {
+    renderWithAdminI18n(<PaymentDetailView {...props({ invoice: { kind: "checking" } })} />);
+
+    expect(screen.getByText("Comprobando si el pago ya tiene factura.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Emitir factura" })).not.toBeInTheDocument();
+  });
+
+  it("AW58: tells that the lookup or the emission points failed, with a retry each, and offers no issuance", async () => {
+    const user = userEvent.setup();
+    const onRetry = vi.fn();
+    const { unmount } = renderWithAdminI18n(<PaymentDetailView {...props({ invoice: { kind: "lookup-failed", onRetry } })} />);
+
+    expect(screen.getByText("No se pudo comprobar si el pago tiene factura")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    unmount();
+
+    renderWithAdminI18n(<PaymentDetailView {...props({ invoice: { kind: "ranges-failed", onRetry } })} />);
+    expect(screen.getByText("No se pudieron cargar los puntos de emisión")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(onRetry).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("button", { name: "Emitir factura" })).not.toBeInTheDocument();
+  });
+
+  it("AW57: shows nothing about invoices when the container gives no invoice state", () => {
+    renderWithAdminI18n(<PaymentDetailView {...props()} />);
+
+    expect(screen.queryByRole("button", { name: "Emitir factura" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /factura/i })).not.toBeInTheDocument();
+    expect(screen.queryByText("Comprobando si el pago ya tiene factura.")).not.toBeInTheDocument();
+  });
 });

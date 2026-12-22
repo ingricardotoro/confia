@@ -1,8 +1,13 @@
 import {
   CaiRangePageResponse,
   CaiRangeResponse,
+  InvoicePageResponse,
+  InvoiceResponse,
   type CaiRangePageResponseOutput,
   type CaiRangeResponseOutput,
+  type InvoicePageResponseOutput,
+  type InvoiceResponseOutput,
+  type IssueInvoiceRequest,
   type RegisterCaiRangeRequest,
   type SuspendCaiRangeRequest,
 } from "@confia/contracts/admin";
@@ -10,10 +15,12 @@ import { request, type ApiResult } from "./http.ts";
 import { resourceClient, type PageParams } from "./resource-client.ts";
 
 /**
- * The operations of `/api/v1/invoicing/cai-ranges` (invoicing-cai-ranges cut). Each takes the access token as a parameter: this
- * module knows no session. A CAI range is fiscal configuration and books nothing in the ledger, so none sends an
- * `Idempotency-Key`: repeating a registration, an activation or a suspension is refused by the overlap or by the state of the
- * range. The consumption, the days remaining and the alert level are the server's: nothing here computes them. Paging, order and
+ * The operations of `/api/v1/invoicing/cai-ranges` (invoicing-cai-ranges cut) and of `/api/v1/invoicing/invoices` (invoicing-invoice-issuance
+ * cut). Each takes the access token as a parameter: this module knows no session. A CAI range is fiscal configuration and books nothing in
+ * the ledger, so none of its operations sends an `Idempotency-Key`: repeating a registration, an activation or a suspension is refused by the
+ * overlap or by the state of the range. Issuing an invoice takes a correlative that is never given back, so it does carry the `Idempotency-Key`
+ * of the person's intent. Every amount of an invoice is the server's, as `{ amount, currency }` strings: nothing here, or after it, adds, rounds
+ * or converts one, and the RTN of the receiver is never in the answer. The consumption, the days remaining and the alert level are the server's: nothing here computes them. Paging, order and
  * the status filter are the server's too, and travel as query parameters.
  */
 const BASE = "/api/v1/invoicing";
@@ -52,3 +59,29 @@ export const activateCaiRange = (token: string, id: string): Promise<ApiResult<C
 /** Suspends a pending or an active range, with the reason. There is no reactivation. */
 export const suspendCaiRange = (token: string, id: string, body: SuspendCaiRangeRequest): Promise<ApiResult<CaiRange>> =>
   request({ method: "POST", path: `${rangePath(id)}/suspension`, headers: bearer(token), body, schema: CaiRangeResponse });
+
+export type Invoice = InvoiceResponseOutput;
+export type InvoicePage = InvoicePageResponseOutput;
+export type InvoiceStatus = Invoice["status"];
+
+export interface InvoiceListParams extends PageParams {
+  /** Only the invoice of this payment (a payment has at most one). */
+  readonly paymentId?: string | undefined;
+}
+
+const invoicePath = (id: string): string => `${BASE}/invoices/${encodeURIComponent(id)}`;
+
+/** One page of invoices, as the server pages them (newest issued first when no order is asked). The cashier is shown only the invoices of the payments it registered. */
+export const listInvoices = (token: string, params: InvoiceListParams): Promise<ApiResult<InvoicePage>> =>
+  list("invoices", InvoicePageResponse, token, params);
+
+/** One invoice with its lines, issuer, receiver (without the RTN), totals, CAI and content hash. */
+export const getInvoice = (token: string, id: string): Promise<ApiResult<Invoice>> =>
+  request({ method: "GET", path: invoicePath(id), headers: bearer(token), schema: InvoiceResponse });
+
+/**
+ * Issues the invoice of a confirmed payment with the next correlative of the active CAI range of the establishment and emission point. The
+ * `Idempotency-Key` is the person's intent: the same key and the same request answer the invoice that exists, never a second one.
+ */
+export const issueInvoice = (token: string, body: IssueInvoiceRequest, idempotencyKey: string): Promise<ApiResult<Invoice>> =>
+  request({ method: "POST", path: `${BASE}/invoices`, headers: { ...bearer(token), "Idempotency-Key": idempotencyKey }, body, schema: InvoiceResponse });

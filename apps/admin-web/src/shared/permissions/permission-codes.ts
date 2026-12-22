@@ -22,6 +22,7 @@ export const PERMISSION_CODES = [
   "guardians:create",
   "guardians:update",
   "invoicing:read",
+  "invoicing:create",
   "invoicing:configure",
   "invoicing:approve",
   "invoicing:approve-configuration",
