@@ -1,0 +1,58 @@
+package com.confia.invoicing.domain;
+
+import java.util.regex.Pattern;
+
+/**
+ * The number of a fiscal document in its four segments, copied from the range that authorized it: the establishment, the
+ * emission point, the type and the correlative (docs/04-cumplimiento-fiscal-sar.md, section 2). Displayed as
+ * {@code EEE-PPP-TT-CCCCCCCC}.
+ *
+ * <p>PENDING VALIDATION WITH THE ACCOUNTANT (docs/04, section 2, risk R02): the type code {@value #INVOICE_TYPE_CODE} of the
+ * invoice (the one of the document's illustrative example), the separator, and the lengths of the segments: here the codes
+ * are padded on the left with zeros to three characters and the correlative to eight digits, and a longer value is never
+ * truncated.
+ *
+ * @param typeCode two digits
+ */
+public record FiscalDocumentNumber(String establishmentCode, String emissionPointCode, String typeCode,
+        long sequenceNumber) {
+
+    /** PROVISIONAL: the code of the invoice in the number. */
+    public static final String INVOICE_TYPE_CODE = "01";
+
+    private static final Pattern CODE = Pattern.compile("[A-Za-z0-9]{1,10}");
+    private static final Pattern TYPE = Pattern.compile("[0-9]{2}");
+    private static final int CODE_WIDTH = 3;
+    private static final int SEQUENCE_WIDTH = 8;
+
+    public FiscalDocumentNumber {
+        if (establishmentCode == null || !CODE.matcher(establishmentCode).matches()
+                || emissionPointCode == null || !CODE.matcher(emissionPointCode).matches()
+                || typeCode == null || !TYPE.matcher(typeCode).matches()
+                || sequenceNumber < 1 || sequenceNumber > CaiRange.MAX_NUMBER) {
+            throw new InvalidFiscalDocumentException();
+        }
+    }
+
+    /**
+     * @throws InvalidFiscalDocumentException when the type is missing or is not the invoice (the only type with a code in this
+     *         cut), or a segment is malformed
+     */
+    public static FiscalDocumentNumber of(FiscalDocumentType type, String establishmentCode, String emissionPointCode,
+            long sequenceNumber) {
+        if (type != FiscalDocumentType.INVOICE) {
+            throw new InvalidFiscalDocumentException();
+        }
+        return new FiscalDocumentNumber(establishmentCode, emissionPointCode, INVOICE_TYPE_CODE, sequenceNumber);
+    }
+
+    /** {@code EEE-PPP-TT-CCCCCCCC}. */
+    public String format() {
+        return pad(establishmentCode, CODE_WIDTH) + "-" + pad(emissionPointCode, CODE_WIDTH) + "-" + typeCode + "-"
+                + pad(Long.toString(sequenceNumber), SEQUENCE_WIDTH);
+    }
+
+    private static String pad(String value, int width) {
+        return "0".repeat(Math.max(0, width - value.length())) + value;
+    }
+}
