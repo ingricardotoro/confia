@@ -13,7 +13,9 @@
  * to a year and may belong to a modality or a grade, and which must prove that they are of the institution of the
  * session through {@code AcademicStructureDirectory} (docs/cortes/catalog-price-lists.md). The third consumer is {@code
  * charges}, whose plans belong to a year and target a modality, a grade or a section of the institution of the session,
- * proven through the same directory (docs/cortes/charges-plans.md). The interface is this nested package and not {@code
+ * proven through the same directory (docs/cortes/charges-plans.md). The fourth consumer is {@code invoicing}, whose issuance of an
+ * invoice copies the legal name, the RTN and the address of the institution into the issuer of the document, read through {@code
+ * InstitutionIdentityDirectory} (docs/cortes/invoicing-invoice-issuance.md). The interface is this nested package and not {@code
  * organization.application} itself, so the use cases and the repositories of the structure stay internal to
  * the module.
  */

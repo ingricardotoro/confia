@@ -1,13 +1,16 @@
 package com.confia.invoicing.web.wiring;
 
+import com.confia.invoicing.application.IssueInvoice;
 import com.confia.invoicing.application.ManageCaiRanges;
+import com.confia.invoicing.application.ViewInvoices;
 import com.confia.invoicing.web.CaiRangeController;
+import com.confia.invoicing.web.InvoiceController;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
  * The public configuration of the web layer of {@code invoicing} for the administrative process (ADR-0024): it registers
- * the controller of the CAI ranges and nothing else. The use case it takes comes from {@code InvoicingConfiguration}; the
+ * the controllers of the CAI ranges and of the invoices and nothing else. The use case it takes comes from {@code InvoicingConfiguration}; the
  * controller is registered here and not there because a controller is a class of the {@code web} layer, and an {@code
  * infrastructure} package must not depend on it.
  *
@@ -20,5 +23,10 @@ public class InvoicingWebConfiguration {
     @Bean
     CaiRangeController caiRangeController(ManageCaiRanges caiRanges) {
         return new CaiRangeController(caiRanges);
+    }
+
+    @Bean
+    InvoiceController invoiceController(IssueInvoice issueInvoice, ViewInvoices viewInvoices) {
+        return new InvoiceController(issueInvoice, viewInvoices);
     }
 }

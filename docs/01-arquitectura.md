@@ -407,6 +407,9 @@ financiero serio de un CRUD de pagos.
   dos veces.
 - **Bloqueo explícito** de la cuenta del estudiante al aplicar pagos.
 - **Aislamiento serializable** para cierre de caja y emisión de correlativo fiscal.
+
+  > **Nota fechada 2026-12-21 (decisión del propietario, corte `invoicing-invoice-issuance`): la emisión de un documento fiscal usa `READ COMMITTED` con bloqueos de fila, primero la fila del pago y después la fila del `CaiRange` (`SELECT ... FOR UPDATE`), y no `SERIALIZABLE`. Bajo `SERIALIZABLE`, cada transacción que espera el bloqueo del rango falla con `40001` cuando la que lo tenía confirma, de modo que una ráfaga agota el reintento acotado de tres. Con `READ COMMITTED` quien espera vuelve a leer la fila confirmada al liberarse el bloqueo. El cierre de caja no cambia. Los guardas de la migración V52 siguen sosteniendo INV-26 e INV-27 en la base de datos.**
+
 - **Correlativos fiscales** asignados por una secuencia con bloqueo, nunca calculados con un
   máximo más uno, nunca reutilizados. Un hueco en el correlativo debe corresponder a una
   anulación registrada.

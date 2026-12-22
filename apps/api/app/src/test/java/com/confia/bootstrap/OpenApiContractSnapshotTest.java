@@ -262,6 +262,7 @@ class OpenApiContractSnapshotTest {
                 "/api/v1/ledger/accounts", "/api/v1/ledger/accounts/{id}",
                 "/api/v1/invoicing/cai-ranges", "/api/v1/invoicing/cai-ranges/{id}",
                 "/api/v1/invoicing/cai-ranges/{id}/activation", "/api/v1/invoicing/cai-ranges/{id}/suspension",
+                "/api/v1/invoicing/invoices", "/api/v1/invoicing/invoices/{id}",
                 "/api/v1/students", "/api/v1/students/{id}",
                 "/api/v1/enrollments", "/api/v1/enrollments/{id}", "/api/v1/enrollments/{id}/transfer",
                 "/api/v1/enrollments/{id}/exit", "/api/v1/enrollments/{id}/booklet-number", "/api/v1/students/{studentId}/enrollments", "/api/v1/guardians",
@@ -449,7 +450,7 @@ class OpenApiContractSnapshotTest {
             }
         }
 
-        assertThat(operations).isEqualTo(164);
+        assertThat(operations).isEqualTo(167);
         List<String> expected = new ArrayList<>(List.of("get " + ROLES_PATH,
                 "get /api/v1/catalog/payment-concepts", "post /api/v1/catalog/payment-concepts",
                 "put /api/v1/catalog/payment-concepts/{id}", "get /api/v1/catalog/price-lists",
@@ -495,7 +496,8 @@ class OpenApiContractSnapshotTest {
                 "put /api/v1/ledger/accounts/{id}",
                 "get /api/v1/invoicing/cai-ranges", "post /api/v1/invoicing/cai-ranges",
                 "get /api/v1/invoicing/cai-ranges/{id}", "post /api/v1/invoicing/cai-ranges/{id}/activation",
-                "post /api/v1/invoicing/cai-ranges/{id}/suspension"));
+                "post /api/v1/invoicing/cai-ranges/{id}/suspension",
+                "get /api/v1/invoicing/invoices", "post /api/v1/invoicing/invoices", "get /api/v1/invoicing/invoices/{id}"));
         for (String resource : List.of("academic-years", "modalities", "grades", "sections")) {
             String collection = "/api/v1/organization/" + resource;
             expected.addAll(List.of("get " + collection, "post " + collection,

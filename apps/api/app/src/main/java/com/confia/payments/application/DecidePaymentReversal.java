@@ -3,10 +3,12 @@ package com.confia.payments.application;
 import com.confia.cashbox.application.api.CashPaymentReversals;
 import com.confia.kernel.InstitutionId;
 import com.confia.ledger.application.api.LedgerPostingApi;
+import com.confia.payments.application.api.InvoicedPayments;
 import com.confia.payments.domain.CashSessionNotOpenException;
 import com.confia.payments.domain.CreditRefundedException;
 import com.confia.payments.domain.CreditTransferredException;
 import com.confia.payments.domain.Payment;
+import com.confia.payments.domain.PaymentInvoicedException;
 import com.confia.payments.domain.PaymentMethod;
 import com.confia.payments.domain.PaymentNotReversibleException;
 import com.confia.payments.domain.PaymentReversalDecision;
@@ -61,6 +63,7 @@ public final class DecidePaymentReversal {
     private final CreditTransferRepository transfers;
     private final CreditRefundRepository refunds;
     private final CashPaymentReversals cash;
+    private final InvoicedPayments invoiced;
     private final LedgerPostingApi ledger;
     private final PaymentReversalViews views;
     private final AuditLogWriter auditLogWriter;
@@ -69,7 +72,8 @@ public final class DecidePaymentReversal {
     public DecidePaymentReversal(TransactionRunner transactionRunner, PaymentRepository payments,
             PaymentDecisionRepository transferDecisions, PaymentReversalRepository reversals,
             CreditTransferRepository transfers, CreditRefundRepository refunds, StudentDirectory students,
-            CashPaymentReversals cash, LedgerPostingApi ledger, PaymentScope scope, AuditLogWriter auditLogWriter, Clock clock) {
+            CashPaymentReversals cash, InvoicedPayments invoiced, LedgerPostingApi ledger, PaymentScope scope,
+            AuditLogWriter auditLogWriter, Clock clock) {
         this.transactionRunner = Objects.requireNonNull(transactionRunner, "transactionRunner");
         this.payments = Objects.requireNonNull(payments, "payments");
         this.scoped = new ScopedPayments(payments, scope);
@@ -78,6 +82,7 @@ public final class DecidePaymentReversal {
         this.transfers = Objects.requireNonNull(transfers, "transfers");
         this.refunds = Objects.requireNonNull(refunds, "refunds");
         this.cash = Objects.requireNonNull(cash, "cash");
+        this.invoiced = Objects.requireNonNull(invoiced, "invoiced");
         this.ledger = Objects.requireNonNull(ledger, "ledger");
         this.views = new PaymentReversalViews(students);
         this.auditLogWriter = Objects.requireNonNull(auditLogWriter, "auditLogWriter");
@@ -94,6 +99,7 @@ public final class DecidePaymentReversal {
      * @throws com.confia.payments.domain.PaymentReversalAlreadyDecidedException when it was approved or rejected before
      * @throws com.confia.payments.domain.ApprovalExpiredException when more than 72 hours passed since the request
      * @throws PaymentNotReversibleException when the payment is no longer confirmed or the ledger refuses the reversal
+     * @throws PaymentInvoicedException when an invoice was issued for the payment after the request was made
      * @throws CashSessionNotOpenException when the payment is cash and its session is no longer open
      */
     public PaymentReversalView approve(AuthenticatedActor actor, String requestId, String idempotencyKey, UUID reversalId) {
@@ -178,6 +184,10 @@ public final class DecidePaymentReversal {
         Payment payment = payments.findForUpdate(institution, request.paymentId()).orElseThrow(ResourceNotFoundException::new);
         request.requireDecidable(existing, actor.accountId(), now);
         payment.requireReversible();
+        if (invoiced.hasInvoice(institution, payment.id())) {
+            // An invoice issued after the request was made: the payment row is locked, and the issuance locks it too.
+            throw new PaymentInvoicedException();
+        }
         if (transfers.paymentHasTransfers(institution, payment.id())) {
             // Read under the lock of the student sub-account, which a transfer approval takes too: one of the two goes first.
             throw new CreditTransferredException();

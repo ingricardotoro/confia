@@ -3,6 +3,7 @@ package com.confia.payments.application;
 import com.confia.kernel.InstitutionId;
 import com.confia.payments.domain.Payment;
 import com.confia.payments.domain.PaymentStatus;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -22,6 +23,9 @@ public interface PaymentRepository {
 
     /** Reads the payment and takes {@code FOR UPDATE}, so that a confirmation and a rejection of it take turns. */
     Optional<Payment> findForUpdate(InstitutionId institution, UUID id);
+
+    /** The identifiers of the payments registered by this staff account: the reach of a cashier. */
+    List<UUID> findIdsRegisteredBy(InstitutionId institution, UUID accountId);
 
     Optional<Payment> findByRequestKey(InstitutionId institution, String requestKey);
 

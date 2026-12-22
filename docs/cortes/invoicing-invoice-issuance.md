@@ -26,8 +26,8 @@ configurables y bloqueo previo al agotamiento, facturación por cargo, de antici
 
 ## Reglas (`docs/04` §3 a §9; INV-25 a INV-28 e INV-30 de `docs/02` §5; `docs/01` y ADR-0010)
 
-- **Correlativo.** Dentro de una transacción serializable (con el reintento de `TransactionRunner`) se bloquea la fila del rango
-  (`SELECT ... FOR UPDATE`), se toma `current_number + 1` y se guarda el documento. Nunca `MAX(...) + 1` ni una secuencia de
+- **Correlativo.** Dentro de una transacción `READ COMMITTED` (decisión del propietario, 2026-12-21; ver la nota fechada de ADR-0010) se
+  bloquea la fila del pago y después la del rango (`SELECT ... FOR UPDATE`), se lee `current_number` ya con el bloqueo, se toma `current_number + 1` y se guarda el documento. Nunca `MAX(...) + 1` ni una secuencia de
   PostgreSQL: si la transacción se revierte, el número no se consume y no queda hueco. Único por rango y número (INV-26).
 - **Rechazos explícitos (INV-27, `docs/04` §4.5).** Sin rango `active` del tipo factura para el establecimiento y punto de
   emisión elegidos, número siguiente mayor que `range_to`, o hoy en Honduras posterior a la fecha límite: se rechaza con un
@@ -94,6 +94,45 @@ válido; el estado se revisa antes que el final del rango y este antes que la fe
 `InvoiceSourceLine` → `FiscalDocumentLine` prorratea el impuesto y el descuento del cargo al importe aplicado y redondea **una
 sola vez** a dos decimales `HALF_UP` desde el cociente exacto; los totales de `FiscalDocument` son las sumas exactas de las
 líneas y el total general es lo pagado. `FiscalDocument.canonicalContent()` es un texto canónico de orden fijo (una línea `nombre=longitud:valor` por campo, no JSON); su SHA-256 se calcula fuera del dominio con el puerto `ContentHasher` (`application`), implementado en `infrastructure` con `Digests.sha256`. `CaiRangeAllocation` solo puede construirla `CaiRange.allocate`.
+
+## Construido (backend, T2)
+
+Caso de uso `IssueInvoice` y `ViewInvoices` en `invoicing.application`, las tres rutas de `/api/v1/invoicing/invoices` y el bloqueo del
+reverso. Todo lo **PENDIENTE DE VALIDACIÓN** sigue marcado como provisional.
+
+- **Emisión (`POST /api/v1/invoicing/invoices`, `invoicing:create`; cuerpo `paymentId`, `establishmentCode`, `emissionPointCode`;
+  `Idempotency-Key` obligatoria → `201`).** Una transacción `READ COMMITTED` de `TransactionRunner` (decisión del propietario, 2026-12-21; orden de bloqueos fijo: pago y después rango): se busca la
+  clave (réplica), se lee el pago y se **bloquea su fila** (la misma que bloquea el reverso), se vuelve a leer la clave y se rechaza el
+  pago que ya tiene factura con otra clave, que no está `confirmed` o que no se aplicó a ningún cargo; se leen líneas, receptor y emisor
+  por la API pública de los otros módulos; se **bloquea la fila del rango activo** del punto (`FOR UPDATE`; si no hay activo, el último
+  agotado, para decir «sin números»), `CaiRange.allocate` con el día de Honduras, se **escribe primero el contador** (número, estado,
+  versión) y después el documento con sus líneas, el hash (`ContentHasher`) y el RTN cifrado; una sola fila de auditoría
+  `invoicing.invoice.issued` en la misma transacción. Si algo falla, todo se revierte: el número no se consume y no queda hueco (A3).
+  Emitir no mueve el libro mayor.
+- **Idempotencia.** La clave se guarda en el documento (`request_key`, `request_hash` con el actor, el pago, el establecimiento y el
+  punto): misma clave y misma solicitud devuelven la factura existente (`201`); misma clave y otra solicitud, `422
+  idempotency-payload-mismatch`; otra clave para un pago ya facturado, `409 payment-already-invoiced`.
+- **Rechazos con problema propio** (nunca un error genérico, `docs/04` §4.5; un rango pendiente, suspendido o vencido no se selecciona, así que responde `no-active-cai-range`; `CaiRangeNotActiveException` queda como defensa del dominio): `409 no-active-cai-range`, `409 cai-range-exhausted`, `409
+  cai-range-deadline-passed`, `409 payment-not-invoiceable`, `409 payment-already-invoiced`, `422
+  invoice-receiver-missing`, `422 payment-nothing-to-invoice`; un pago de otra institución o fuera del alcance del cajero (solo ve los
+  que registró), `404`.
+- **Lectura** (`GET /invoices/{id}` y `GET /invoices?paymentId=…&page&size&sort=issuedAt`, `invoicing:read`; paginada en el servidor,
+  máximo 200). **Alcance (decisión del propietario, 2026-12-22):** un cajero ve solo las facturas de los pagos que registró (el mismo alcance que sus pagos; la factura de otro cajero responde `404 resource-not-found`, y la lista se filtra en el servidor con el total contado después del filtro); Contabilidad y Super Administrador ven todas las de la institución. El RTN del receptor **no se devuelve** (el registro de encargados tampoco lo muestra): la respuesta dice solo
+  `receiverHasRtn`. Importes como `{ amount, currency }` con dos decimales.
+- **Qué se factura.** Una línea por cargo aplicado en el pago, con lo que el cargo congeló al devengar (nombre del concepto y período,
+  total, descuento, impuesto, tasa); lo pagado de más (crédito a favor) **queda fuera** de la factura (la factura de anticipos está fuera
+  de alcance). Receptor: el encargado del pago o, si no tiene, el responsable de facturación vigente del estudiante; sin ninguno, se
+  rechaza (**regla provisional**, pendiente del contador).
+- **Lecturas entre módulos** (sin importar el dominio ajeno; interfaces con nombre de Spring Modulith): `payments.application.api`
+  (`InvoiceablePayments`, pago y asignaciones con el bloqueo de la fila y el alcance del actor; `InvoicedPayments`, el puerto que
+  implementa `invoicing`), `charges.application.api.ChargeFiscalSnapshots`, `guardians.application.billing.GuardianBillingDirectory`
+  (único lugar que descifra el RTN del encargado) y `organization.application.directory.InstitutionIdentityDirectory`.
+- **Reverso (S3).** `RequestPaymentReversal` y `DecidePaymentReversal` rechazan un pago con factura emitida: `409 payment-invoiced`, al
+  solicitar y al aprobar (bajo el bloqueo del pago, así una emisión y un reverso se turnan). `payments` define la pregunta
+  (`InvoicedPayments`) e `invoicing` la responde: sin ciclo de módulos.
+- **Concurrencia (docs/09, F5).** Cincuenta emisiones simultáneas de cincuenta pagos distintos sobre un rango dan cincuenta correlativos
+  consecutivos, sin colisión ni hueco, y varias emisiones simultáneas del mismo pago dan una sola factura (prueba
+  `IssueInvoiceIT`). **Hallazgo y decisión (2026-12-21):** con `SERIALIZABLE` cada emisión que esperaba el bloqueo del rango fallaba con `40001` cuando la que lo tenía confirmaba, y una ráfaga de cincuenta agotaba los tres reintentos de ADR-0010. El propietario decidió emitir con `READ COMMITTED` y bloqueos de fila (nota fechada en ADR-0010): quien espera relee la fila confirmada, así que las cincuenta emisiones tienen éxito en la primera petición, sin reintentos del cliente; los guardas de V52 siguen como respaldo.
 
 ## Endpoints (borrador)
 

@@ -27,6 +27,7 @@ import com.confia.charges.infrastructure.JooqChargePlanRepository;
 import com.confia.charges.infrastructure.JooqChargeRepository;
 import com.confia.charges.infrastructure.JooqChargeVoidRepository;
 import com.confia.guardians.infrastructure.JooqStudentSiblings;
+import com.confia.invoicing.infrastructure.InvoicedPaymentsAdapter;
 import com.confia.identity.application.AccountOwnRecordPolicy;
 import com.confia.identity.infrastructure.JooqStaffRoleAssignmentRepository;
 import com.confia.payments.application.ApplyStudentCredit;
@@ -49,6 +50,7 @@ import com.confia.payments.application.ViewCreditSiblings;
 import com.confia.payments.application.ViewCreditTransfers;
 import com.confia.payments.application.ViewPaymentReversals;
 import com.confia.payments.application.ViewStudentCredit;
+import com.confia.payments.application.api.InvoicedPayments;
 import com.confia.payments.infrastructure.AllocationChargePayments;
 import com.confia.payments.infrastructure.JooqCreditApplicationRepository;
 import com.confia.payments.infrastructure.JooqCreditRefundRepository;
@@ -167,6 +169,11 @@ public abstract class PaymentsFixture extends ChargesLedgerFixture {
                 new JooqCashMovementRepository(dsl), new JooqAuditLogWriter(dsl), NOW);
     }
 
+    /** The real answer of invoicing to the question of payments: whether a payment has an issued invoice. */
+    protected InvoicedPayments invoicedPayments() {
+        return new InvoicedPaymentsAdapter(dsl);
+    }
+
     protected RequestPaymentReversal requestReversal() {
         return requestReversal(NOW);
     }
@@ -174,7 +181,8 @@ public abstract class PaymentsFixture extends ChargesLedgerFixture {
     protected RequestPaymentReversal requestReversal(Clock clock) {
         return new RequestPaymentReversal(transactionRunner(), new JooqPaymentRepository(dsl),
                 new JooqPaymentReversalRepository(dsl), new JooqCreditTransferRepository(dsl), new JooqCreditRefundRepository(dsl),
-                new JooqStudentDirectory(dsl), cashPaymentReversals(), paymentScope(), new JooqAuditLogWriter(dsl), clock);
+                new JooqStudentDirectory(dsl), cashPaymentReversals(), invoicedPayments(), paymentScope(), new JooqAuditLogWriter(dsl),
+                clock);
     }
 
     protected DecidePaymentReversal decideReversal() {
@@ -184,8 +192,8 @@ public abstract class PaymentsFixture extends ChargesLedgerFixture {
     protected DecidePaymentReversal decideReversal(Clock clock) {
         return new DecidePaymentReversal(transactionRunner(), new JooqPaymentRepository(dsl),
                 new JooqPaymentDecisionRepository(dsl), new JooqPaymentReversalRepository(dsl), new JooqCreditTransferRepository(dsl),
-                new JooqCreditRefundRepository(dsl), new JooqStudentDirectory(dsl), cashPaymentReversals(), ledger(),
-                paymentScope(), new JooqAuditLogWriter(dsl), clock);
+                new JooqCreditRefundRepository(dsl), new JooqStudentDirectory(dsl), cashPaymentReversals(), invoicedPayments(),
+                ledger(), paymentScope(), new JooqAuditLogWriter(dsl), clock);
     }
 
     protected ViewPaymentReversals viewReversals() {

@@ -6,9 +6,16 @@
  * ManageCaiRanges} and its five routes under {@code /api/v1/invoicing/cai-ranges}. What the SAR authorized never changes
  * and a range is never deleted: the database refuses both.
  *
- * <p>Out of scope of this cut: the issuance of documents and the assignment of correlatives (INV-26, INV-27), the alert
- * thresholds per institution and the {@code CaiRangeThresholdReached} event, and the expiry of a pending approval. Every
- * format and threshold that docs/04 marks as PENDING VALIDATION is provisional here, and no real fiscal document is issued
- * until the accountant validates them (risk R02).
+ * <p>Its second cut is the issuance of the invoice of a confirmed payment (docs/cortes/invoicing-invoice-issuance.md): the use case
+ * {@code IssueInvoice} takes the next correlative of the active range of an establishment and emission point (INV-26, INV-27) and
+ * stores an immutable document with its lines and exact totals (INV-25, INV-30), and {@code ViewInvoices} reads them, under {@code
+ * /api/v1/invoicing/invoices}. It reads the payment, the charges, the receiver and the issuer through the public API of {@code
+ * payments}, {@code charges}, {@code guardians} and {@code organization}, and implements {@code payments.application.api.InvoicedPayments},
+ * the answer that stops the reversal of an invoiced payment.
+ *
+ * <p>Out of scope of this cut: the void and the credit note, the continuity report and the sales book, the fiscal PDF, the automatic
+ * issuance, the alert thresholds per institution and the {@code CaiRangeThresholdReached} event, and the expiry of a pending
+ * approval. Every format and threshold that docs/04 marks as PENDING VALIDATION is provisional here, and no real fiscal document is
+ * issued until the accountant validates them (risk R02).
  */
 package com.confia.invoicing;

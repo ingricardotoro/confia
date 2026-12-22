@@ -481,7 +481,8 @@ class PublicRouteAllowListTest {
             "GET /api/v1/imports", "POST /api/v1/imports/reconciliations",
             "GET /api/v1/imports/reconciliations/preview", "GET /api/v1/imports/reconciliations",
             "GET /api/v1/invoicing/cai-ranges", "POST /api/v1/invoicing/cai-ranges", "GET /api/v1/invoicing/cai-ranges/{id}",
-            "POST /api/v1/invoicing/cai-ranges/{id}/activation", "POST /api/v1/invoicing/cai-ranges/{id}/suspension");
+            "POST /api/v1/invoicing/cai-ranges/{id}/activation", "POST /api/v1/invoicing/cai-ranges/{id}/suspension",
+            "POST /api/v1/invoicing/invoices", "GET /api/v1/invoicing/invoices", "GET /api/v1/invoicing/invoices/{id}");
 
     /** WE96, WE99: the two health routes admit GET only, so every other method is denied with 401. */
     @ParameterizedTest

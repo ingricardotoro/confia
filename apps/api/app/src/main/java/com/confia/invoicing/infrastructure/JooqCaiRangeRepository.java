@@ -59,6 +59,39 @@ public final class JooqCaiRangeRepository implements CaiRangeRepository {
     }
 
     @Override
+    public Optional<CaiRange> lockForIssuing(InstitutionId institutionId, FiscalDocumentType documentType,
+            String establishmentCode, String emissionPointCode) {
+        // An active range first; with none, the last one that ran out, so that the refusal says "no numbers left".
+        return dsl.selectFrom(INVOICING_CAI_RANGE)
+                .where(INVOICING_CAI_RANGE.INSTITUTION_ID.eq(institutionId.value()))
+                .and(INVOICING_CAI_RANGE.DOCUMENT_TYPE.eq(documentType.code()))
+                .and(INVOICING_CAI_RANGE.ESTABLISHMENT_CODE.eq(establishmentCode))
+                .and(INVOICING_CAI_RANGE.EMISSION_POINT_CODE.eq(emissionPointCode))
+                .and(INVOICING_CAI_RANGE.STATUS.in(CaiRangeStatus.ACTIVE.code(), CaiRangeStatus.EXHAUSTED.code()))
+                .orderBy(DSL.when(INVOICING_CAI_RANGE.STATUS.eq(CaiRangeStatus.ACTIVE.code()), 0).else_(1).asc(),
+                        INVOICING_CAI_RANGE.RANGE_TO.desc())
+                .limit(1)
+                .forUpdate()
+                .fetchOptional().map(JooqCaiRangeRepository::toDomain);
+    }
+
+    @Override
+    public void advance(InstitutionId institutionId, CaiRange range) {
+        // Only the counter and what moves with it: the columns the SAR authorized are not in this statement.
+        int rows = dsl.update(INVOICING_CAI_RANGE)
+                .set(INVOICING_CAI_RANGE.CURRENT_NUMBER, range.currentNumber())
+                .set(INVOICING_CAI_RANGE.STATUS, range.status().code())
+                .set(INVOICING_CAI_RANGE.VERSION, range.version())
+                .set(INVOICING_CAI_RANGE.UPDATED_AT, InvoicingWrites.toDatabase(range.updatedAt()))
+                .where(INVOICING_CAI_RANGE.INSTITUTION_ID.eq(institutionId.value()))
+                .and(INVOICING_CAI_RANGE.ID.eq(range.id()))
+                .execute();
+        if (rows == 0) {
+            throw new ResourceNotFoundException();
+        }
+    }
+
+    @Override
     public void insert(InstitutionId institutionId, CaiRange range) {
         InvoicingWrites.translating(() -> dsl.insertInto(INVOICING_CAI_RANGE)
                 .set(INVOICING_CAI_RANGE.INSTITUTION_ID, institutionId.value())

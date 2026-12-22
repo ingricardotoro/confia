@@ -1,7 +1,9 @@
 package com.confia.invoicing.infrastructure;
 
+import com.confia.invoicing.application.RequestKeyTakenException;
 import com.confia.invoicing.domain.CaiRangeActiveExistsException;
 import com.confia.invoicing.domain.CaiRangeOverlapException;
+import com.confia.invoicing.domain.PaymentAlreadyInvoicedException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -23,6 +25,8 @@ final class InvoicingWrites {
     private static final String EXCLUSION_VIOLATION = "23P01";
     private static final String ONE_ACTIVE_UNIQUE_INDEX = "invoicing_cai_range_one_active_uq";
     private static final String OVERLAP_EXCLUSION = "invoicing_cai_range_overlap_excl";
+    private static final String ONE_INVOICE_PER_PAYMENT_UNIQUE_INDEX = "invoicing_fiscal_document_payment_uq";
+    private static final String REQUEST_KEY_UNIQUE = "invoicing_fiscal_document_key_uq";
 
     private InvoicingWrites() {
     }
@@ -32,8 +36,15 @@ final class InvoicingWrites {
         try {
             write.run();
         } catch (DataAccessException e) {
-            if (ONE_ACTIVE_UNIQUE_INDEX.equals(violatedConstraint(e, UNIQUE_VIOLATION))) {
+            String unique = violatedConstraint(e, UNIQUE_VIOLATION);
+            if (ONE_ACTIVE_UNIQUE_INDEX.equals(unique)) {
                 throw new CaiRangeActiveExistsException();
+            }
+            if (ONE_INVOICE_PER_PAYMENT_UNIQUE_INDEX.equals(unique)) {
+                throw new PaymentAlreadyInvoicedException();
+            }
+            if (REQUEST_KEY_UNIQUE.equals(unique)) {
+                throw new RequestKeyTakenException();
             }
             if (OVERLAP_EXCLUSION.equals(violatedConstraint(e, EXCLUSION_VIOLATION))) {
                 throw new CaiRangeOverlapException();

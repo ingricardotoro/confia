@@ -204,6 +204,8 @@ Una transacción serializable puede abortar con error de serialización. El serv
 forma automática hasta tres veces con retroceso, y solo después devuelve error al cliente. El
 reintento es seguro precisamente porque la operación es idempotente.
 
+> **Nota fechada 2026-12-21 (decisión del propietario, corte `invoicing-invoice-issuance`): la emisión de un documento fiscal usa `READ COMMITTED` con bloqueos de fila, primero la fila del pago y después la fila del `CaiRange` (`SELECT ... FOR UPDATE`), y no `SERIALIZABLE`. Bajo `SERIALIZABLE`, cada transacción que espera el bloqueo del rango falla con `40001` cuando la que lo tenía confirma, de modo que una ráfaga agota el reintento acotado de tres. Con `READ COMMITTED` quien espera vuelve a leer la fila confirmada al liberarse el bloqueo. El cierre de caja no cambia. Los guardas de la migración V52 siguen sosteniendo INV-26 e INV-27 en la base de datos. La fila «Emisión de documento fiscal» de la tabla anterior queda sustituida por esta nota; el texto original se conserva.**
+
 ## Control cuatro: secuencia de correlativo fiscal
 
 El correlativo **nunca** se calcula con un máximo más uno. Se obtiene de una fila de contador
