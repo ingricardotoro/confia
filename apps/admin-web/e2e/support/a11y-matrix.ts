@@ -2538,7 +2538,7 @@ export const MATRIX: readonly GateCombination[] = [
     state: "invoice-issued",
     preset: "invoicing-issued",
     arrange: (page) => openPaymentsRoute(page, PAYMENT_WITH_INVOICE),
-    expected: (page) => page.getByRole("button", { name: "Ver la factura 001-002-01-00000700" }),
+    expected: (page) => page.getByRole("button", { name: "Ver factura 001-002-01-00000700" }),
   },
   {
     route: PAYMENT_TO_INVOICE,
