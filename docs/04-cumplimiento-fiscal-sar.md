@@ -127,6 +127,8 @@ de `FiscalDocument`.
    sobre la fila del `CaiRange` (`SELECT ... FOR UPDATE`) antes de leer `current_number`,
    incrementarlo y escribir el `FiscalDocument`. Aislamiento `SERIALIZABLE` en esa transacción,
    igual que el cierre de caja (`docs/01-arquitectura.md`, sección 6).
+
+   > **Nota fechada 2026-12-21:** la emisión usa `READ COMMITTED` con bloqueo de fila (pago y después `CaiRange`) y no `SERIALIZABLE`, porque bajo `SERIALIZABLE` todo el que espera el bloqueo del rango falla con `40001` cuando el titular confirma y una ráfaga agota el reintento acotado. El bloqueo, la lectura de `current_number` después de tenerlo y los guardas de V52 se mantienen. Ver la nota de ADR-0010.
 2. **Prohibida la reutilización.** Un `sequence_number` ya asignado, sea al documento que
    termine `issued`, `voided` o corregido por nota de crédito, no vuelve a asignarse jamás.
    Índice único sobre `(cai_range_id, sequence_number)`.

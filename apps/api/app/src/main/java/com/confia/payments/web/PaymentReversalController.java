@@ -94,7 +94,8 @@ public class PaymentReversalController {
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM_DETAIL_REF)))
     @ApiResponse(responseCode = "409",
             description = "The payment is not confirmed or was reversed (payment-not-reversible), it already has a pending request "
-                    + "(payment-reversal-pending) or its cash session is not open (cash-session-not-open)",
+                    + "(payment-reversal-pending), its cash session is not open (cash-session-not-open) or an invoice was issued for it "
+                    + "(payment-invoiced: it is not reversed until the void and the credit note exist)",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM_DETAIL_REF)))
     @ApiResponse(responseCode = "422", description = "The Idempotency-Key was used for another request (idempotency-payload-mismatch)",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM_DETAIL_REF)))
@@ -198,7 +199,8 @@ public class PaymentReversalController {
     @ApiResponse(responseCode = "409",
             description = "The request was already decided (payment-reversal-already-decided), expired (approval-expired), the "
                     + "payment is no longer reversible (payment-not-reversible), its cash session is not open "
-                    + "(cash-session-not-open) or the expected cash would end below zero (cash-expected-negative)",
+                    + "(cash-session-not-open), the expected cash would end below zero (cash-expected-negative) or an invoice was issued for "
+                    + "the payment after the request (payment-invoiced)",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM_DETAIL_REF)))
     @ApiResponse(responseCode = "422", description = "The Idempotency-Key was used for another request (idempotency-payload-mismatch)",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM_DETAIL_REF)))

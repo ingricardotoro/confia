@@ -328,6 +328,14 @@ public final class PermissionedEndpoints {
                 Permission.INVOICING_APPROVE_CONFIGURATION));
         endpoints.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/invoicing/cai-ranges/{id}/suspension",
                 Permission.INVOICING_APPROVE));
+        // The invoices of invoicing (docs/cortes/invoicing-invoice-issuance.md): issuing one is the work of cashier, accounting and
+        // the Super Administrator (invoicing:create); reading them needs invoicing:read.
+        endpoints.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/invoicing/invoices",
+                Permission.INVOICING_CREATE));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/invoicing/invoices",
+                Permission.INVOICING_READ));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/invoicing/invoices/{id}",
+                Permission.INVOICING_READ));
         return new PermissionedEndpoints(endpoints);
     }
 

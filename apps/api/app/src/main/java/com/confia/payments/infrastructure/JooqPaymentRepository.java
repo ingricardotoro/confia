@@ -74,6 +74,13 @@ public final class JooqPaymentRepository implements PaymentRepository {
     }
 
     @Override
+    public java.util.List<UUID> findIdsRegisteredBy(InstitutionId institution, UUID accountId) {
+        return dsl.select(PAYMENTS_PAYMENT.ID).from(PAYMENTS_PAYMENT)
+                .where(PAYMENTS_PAYMENT.INSTITUTION_ID.eq(institution.value()))
+                .and(PAYMENTS_PAYMENT.REGISTERED_BY.eq(accountId)).fetch(PAYMENTS_PAYMENT.ID);
+    }
+
+    @Override
     public Optional<Payment> findByRequestKey(InstitutionId institution, String requestKey) {
         return dsl.selectFrom(PAYMENTS_PAYMENT).where(PAYMENTS_PAYMENT.INSTITUTION_ID.eq(institution.value()))
                 .and(PAYMENTS_PAYMENT.REQUEST_KEY.eq(requestKey)).fetchOptional(JooqPaymentRepository::toPayment);

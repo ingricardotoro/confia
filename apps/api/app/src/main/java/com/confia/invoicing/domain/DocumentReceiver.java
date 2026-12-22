@@ -20,4 +20,10 @@ public record DocumentReceiver(String name, String rtn) {
             throw new InvalidFiscalDocumentException();
         }
     }
+
+    /** Neither the name nor the RTN: the receiver is a person and the RTN a fiscal datum, and neither reaches a log. */
+    @Override
+    public String toString() {
+        return "DocumentReceiver[rtn=" + (rtn == null ? "absent" : "present") + "]";
+    }
 }

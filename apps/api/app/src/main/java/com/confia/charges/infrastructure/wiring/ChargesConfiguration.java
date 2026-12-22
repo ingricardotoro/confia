@@ -17,8 +17,10 @@ import com.confia.charges.application.ManualChargeRepository;
 import com.confia.charges.application.RequestManualCharge;
 import com.confia.charges.application.ViewManualCharges;
 import com.confia.charges.infrastructure.JooqManualChargeRepository;
+import com.confia.charges.application.ChargeFiscalSnapshotService;
 import com.confia.charges.application.PayableChargesService;
 import com.confia.charges.application.api.ChargePayments;
+import com.confia.charges.application.api.ChargeFiscalSnapshots;
 import com.confia.charges.application.api.PayableCharges;
 import com.confia.charges.application.IntegrityRunRepository;
 import com.confia.charges.application.ListStudentCharges;
@@ -33,6 +35,7 @@ import com.confia.charges.application.PostingAccountRepository;
 import com.confia.charges.infrastructure.JobAccrualRunScheduler;
 import com.confia.charges.infrastructure.JooqAccrualRunItemRepository;
 import com.confia.charges.infrastructure.JooqAccrualRunRepository;
+import com.confia.charges.infrastructure.JooqChargeFiscalSnapshotRepository;
 import com.confia.charges.infrastructure.JooqChargeRepository;
 import com.confia.charges.infrastructure.JooqPostingAccountRepository;
 import com.confia.charges.infrastructure.PostingAccountUsage;
@@ -216,6 +219,12 @@ public class ChargesConfiguration {
     PayableCharges payableCharges(ChargeRepository charges, PostingAccountRepository postingAccounts,
             PaymentConceptDirectory concepts) {
         return new PayableChargesService(charges, postingAccounts, concepts);
+    }
+
+    /** What a charge froze at accrual, for the invoice of a payment applied to it (invoicing). */
+    @Bean
+    ChargeFiscalSnapshots chargeFiscalSnapshots(DSLContext dsl, PaymentConceptDirectory concepts) {
+        return new ChargeFiscalSnapshotService(new JooqChargeFiscalSnapshotRepository(dsl), concepts);
     }
 
     /** The results of the nightly integrity check, which only the worker produces. */

@@ -4,6 +4,7 @@ import com.confia.invoicing.domain.CaiRange;
 import com.confia.invoicing.domain.CaiRangeActiveExistsException;
 import com.confia.invoicing.domain.CaiRangeOverlapException;
 import com.confia.invoicing.domain.CaiRangeStatus;
+import com.confia.invoicing.domain.FiscalDocumentType;
 import com.confia.invoicing.domain.ResourceNotFoundException;
 import com.confia.kernel.InstitutionId;
 import java.util.Comparator;
@@ -34,6 +35,28 @@ final class InMemoryCaiRanges implements CaiRangeRepository {
     public Optional<CaiRange> lockById(InstitutionId institution, UUID id) {
         forUpdateLocks++;
         return findById(institution, id);
+    }
+
+    @Override
+    public Optional<CaiRange> lockForIssuing(InstitutionId institution, FiscalDocumentType type, String establishment,
+            String emissionPoint) {
+        forUpdateLocks++;
+        return rows.entrySet().stream().filter(row -> row.getKey().institution().equals(institution))
+                .map(Map.Entry::getValue)
+                .filter(range -> range.documentType() == type && range.establishmentCode().equals(establishment)
+                        && range.emissionPointCode().equals(emissionPoint))
+                .filter(range -> range.status() == CaiRangeStatus.ACTIVE || range.status() == CaiRangeStatus.EXHAUSTED)
+                .min(Comparator.comparing((CaiRange range) -> range.status() == CaiRangeStatus.ACTIVE ? 0 : 1)
+                        .thenComparing(CaiRange::rangeTo, Comparator.reverseOrder()));
+    }
+
+    @Override
+    public void advance(InstitutionId institution, CaiRange range) {
+        Key key = new Key(institution, range.id());
+        if (!rows.containsKey(key)) {
+            throw new ResourceNotFoundException();
+        }
+        rows.put(key, range);
     }
 
     @Override

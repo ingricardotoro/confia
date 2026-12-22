@@ -2,11 +2,13 @@ package com.confia.payments.application;
 
 import com.confia.cashbox.application.api.CashPaymentReversals;
 import com.confia.kernel.InstitutionId;
+import com.confia.payments.application.api.InvoicedPayments;
 import com.confia.payments.application.PaymentReversalRepository.ReversalFile;
 import com.confia.payments.domain.CashSessionNotOpenException;
 import com.confia.payments.domain.CreditRefundedException;
 import com.confia.payments.domain.CreditTransferredException;
 import com.confia.payments.domain.Payment;
+import com.confia.payments.domain.PaymentInvoicedException;
 import com.confia.payments.domain.PaymentMethod;
 import com.confia.payments.domain.PaymentReversalDecision;
 import com.confia.payments.domain.PaymentReversalPendingException;
@@ -43,14 +45,15 @@ public final class RequestPaymentReversal {
     private final CreditTransferRepository transfers;
     private final CreditRefundRepository refunds;
     private final CashPaymentReversals cash;
+    private final InvoicedPayments invoiced;
     private final PaymentReversalViews views;
     private final AuditLogWriter auditLogWriter;
     private final Clock clock;
 
     public RequestPaymentReversal(TransactionRunner transactionRunner, PaymentRepository payments,
             PaymentReversalRepository reversals, CreditTransferRepository transfers, CreditRefundRepository refunds,
-            StudentDirectory students, CashPaymentReversals cash, PaymentScope scope, AuditLogWriter auditLogWriter,
-            Clock clock) {
+            StudentDirectory students, CashPaymentReversals cash, InvoicedPayments invoiced, PaymentScope scope,
+            AuditLogWriter auditLogWriter, Clock clock) {
         this.transactionRunner = Objects.requireNonNull(transactionRunner, "transactionRunner");
         this.payments = Objects.requireNonNull(payments, "payments");
         this.scoped = new ScopedPayments(payments, scope);
@@ -58,6 +61,7 @@ public final class RequestPaymentReversal {
         this.transfers = Objects.requireNonNull(transfers, "transfers");
         this.refunds = Objects.requireNonNull(refunds, "refunds");
         this.cash = Objects.requireNonNull(cash, "cash");
+        this.invoiced = Objects.requireNonNull(invoiced, "invoiced");
         this.views = new PaymentReversalViews(students);
         this.auditLogWriter = Objects.requireNonNull(auditLogWriter, "auditLogWriter");
         this.clock = Objects.requireNonNull(clock, "clock");
@@ -72,6 +76,8 @@ public final class RequestPaymentReversal {
      * @throws IdempotencyPayloadMismatchException when the key was used for another request
      * @throws ResourceNotFoundException when the payment is not in the institution of the actor
      * @throws com.confia.payments.domain.PaymentNotReversibleException when the payment is not confirmed
+     * @throws PaymentInvoicedException when an invoice was issued for the payment: it is not reversed until the void and the credit
+     *     note exist
      * @throws PaymentReversalPendingException when another request for the payment waits for a decision
      * @throws CashSessionNotOpenException when the payment is cash and its session is no longer open
      * @throws CreditTransferredException when an allocation of the payment pays a charge of a sibling through an approved transfer
@@ -114,6 +120,10 @@ public final class RequestPaymentReversal {
                 return answerReplay(institution, underLock.get(), hash);
             }
             payment.requireReversible();
+            if (invoiced.hasInvoice(institution, paymentId)) {
+                // Read under the lock of the payment row, which the issuance of its invoice takes too: one of the two goes first.
+                throw new PaymentInvoicedException();
+            }
             if (transfers.paymentHasTransfers(institution, paymentId)) {
                 throw new CreditTransferredException();
             }

@@ -623,6 +623,8 @@ base de datos cuando se puede, prueba de dominio siempre.
 | INV-25 | Un `FiscalDocument` con estado `issued` no se modifica ni se borra jamás. La corrección es anulación o nota de crédito | Sin permiso de `UPDATE` sobre columnas de contenido ni `DELETE` para el rol de aplicación. `contentHash` verificable |
 | INV-26 | El par `(issuancePointId, documentType, sequenceNumber)` es único y nunca se reutiliza, ni siquiera tras una anulación | Índice único, más asignación por secuencia con bloqueo, nunca por `MAX(...) + 1` |
 | INV-27 | Un `FiscalDocument` solo se emite si su `CaiRange` está activo, dentro de su rango de correlativos y antes de su fecha límite | Validación transaccional con aislamiento serializable |
+
+> **Nota fechada 2026-12-21 (INV-27):** la emisión no usa aislamiento serializable sino `READ COMMITTED` con bloqueo de la fila del pago y después de la fila del `CaiRange`; los guardas de V52 siguen siendo el respaldo en la base de datos. Ver la nota de ADR-0010.
 | INV-28 | Un hueco en la numeración correlativa solo es válido si existe un `FiscalDocument` con estado `voided` que lo explique | Reporte de continuidad y alerta operativa |
 | INV-29 | Una `CreditNote` no puede acreditar un monto mayor que el saldo no acreditado de la factura original | Validación transaccional sobre la suma de notas previas |
 | INV-30 | La suma de las `FiscalDocumentLine` reproduce exactamente `subtotal`, `taxTotal` y `grandTotal` del documento | `CHECK` más prueba de dominio con casos de redondeo |

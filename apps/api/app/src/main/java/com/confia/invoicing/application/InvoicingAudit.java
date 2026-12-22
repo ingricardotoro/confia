@@ -21,6 +21,8 @@ final class InvoicingAudit {
     static final String REGISTERED = "invoicing.cai-range.registered";
     static final String ACTIVATED = "invoicing.cai-range.activated";
     static final String SUSPENDED = "invoicing.cai-range.suspended";
+    static final String FISCAL_DOCUMENT = "invoicing.fiscal_document";
+    static final String INVOICE_ISSUED = "invoicing.invoice.issued";
 
     private static final String ACTOR_KIND_STAFF = "staff";
     private static final String OUTCOME_SUCCESS = "success";
@@ -49,6 +51,27 @@ final class InvoicingAudit {
                 .text("suspendedBy", after.suspendedBy().toString()).number("version", after.version()).toJson();
         return entry(actor, requestId, SUSPENDED, after.id(), statusJson(before), afterJson, after.suspensionReason(),
                 null);
+    }
+
+    /**
+     * The issuance of an invoice: the number, the range it came from, the payment, the totals and the hash of the content, with the
+     * counter of the range before and after as the audit of the change of the current correlative. Neither the name nor the RTN of the
+     * receiver reach the trail (only whether the document carries an RTN), nor any datum of the student.
+     */
+    static AuditEntry invoiceIssued(AuthenticatedActor actor, UUID requestId, InvoiceView invoice, long counterBefore) {
+        String before = AuditJson.object().text("caiRangeId", invoice.caiRangeId().toString())
+                .number("currentNumber", counterBefore).toJson();
+        String after = AuditJson.object().text("number", invoice.number())
+                .text("caiRangeId", invoice.caiRangeId().toString()).number("currentNumber", invoice.sequenceNumber())
+                .text("paymentId", invoice.paymentId().toString()).text("currency", invoice.grandTotal().currency().name())
+                .text("subtotal", invoice.subtotal().toPlainString())
+                .text("discountTotal", invoice.discountTotal().toPlainString())
+                .text("taxTotal", invoice.taxTotal().toPlainString())
+                .text("grandTotal", invoice.grandTotal().toPlainString()).number("lineCount", invoice.lines().size())
+                .bool("receiverHasRtn", invoice.receiverHasRtn()).text("contentHash", invoice.contentHash()).toJson();
+        return new AuditEntry(actor.institutionId(), actor.accountId(), ACTOR_KIND_STAFF, actor.accountId().toString(), null,
+                null, requestId, null, INVOICE_ISSUED, FISCAL_DOCUMENT, invoice.id().toString(), OUTCOME_SUCCESS, before,
+                after, null, null);
     }
 
     private static String statusJson(CaiRange range) {

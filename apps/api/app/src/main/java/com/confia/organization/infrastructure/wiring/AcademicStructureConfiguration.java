@@ -9,7 +9,9 @@ import com.confia.organization.application.ManageSections;
 import com.confia.organization.application.ModalityRepository;
 import com.confia.organization.application.SectionRepository;
 import com.confia.organization.application.directory.AcademicStructureDirectory;
+import com.confia.organization.application.directory.InstitutionIdentityDirectory;
 import com.confia.organization.application.directory.PlacementDirectory;
+import com.confia.organization.infrastructure.JooqInstitutionIdentityDirectory;
 import com.confia.organization.infrastructure.JooqPlacementDirectory;
 import com.confia.organization.application.directory.SectionDirectory;
 import com.confia.organization.infrastructure.JooqAcademicStructureDirectory;
@@ -65,6 +67,12 @@ public class AcademicStructureConfiguration {
     @Bean
     AcademicStructureDirectory academicStructureDirectory(DSLContext dsl) {
         return new JooqAcademicStructureDirectory(dsl);
+    }
+
+    /** The legal name, RTN and address of the institution, which {@code invoicing} copies into the issuer of a document. */
+    @Bean
+    InstitutionIdentityDirectory institutionIdentityDirectory(DSLContext dsl) {
+        return new JooqInstitutionIdentityDirectory(dsl);
     }
 
     /** Where the students of a charge plan are: sections of a target, grade and modality of a section, time zone (docs/cortes/charges-accrual.md). */

@@ -11,6 +11,9 @@ import com.confia.ledger.application.api.LedgerAccountDirectory;
 import com.confia.ledger.application.api.LedgerAccountUsage;
 import com.confia.ledger.application.api.LedgerPostingApi;
 import com.confia.payments.application.ApplyStudentCredit;
+import com.confia.payments.application.InvoiceablePaymentsService;
+import com.confia.payments.application.api.InvoiceablePayments;
+import com.confia.payments.application.api.InvoicedPayments;
 import com.confia.payments.application.ConfirmPayment;
 import com.confia.payments.application.CreditApplicationRepository;
 import com.confia.payments.application.CreditRefundRepository;
@@ -171,19 +174,26 @@ public class PaymentsConfiguration {
     @Bean
     RequestPaymentReversal requestPaymentReversal(TransactionRunner transactionRunner, PaymentRepository payments,
             PaymentReversalRepository reversals, CreditTransferRepository transfers, CreditRefundRepository refunds,
-            StudentDirectory students, CashPaymentReversals cash, PaymentScope scope, AuditLogWriter auditLogWriter,
-            Clock clock) {
-        return new RequestPaymentReversal(transactionRunner, payments, reversals, transfers, refunds, students, cash, scope,
-                auditLogWriter, clock);
+            StudentDirectory students, CashPaymentReversals cash, InvoicedPayments invoiced, PaymentScope scope,
+            AuditLogWriter auditLogWriter, Clock clock) {
+        return new RequestPaymentReversal(transactionRunner, payments, reversals, transfers, refunds, students, cash, invoiced,
+                scope, auditLogWriter, clock);
+    }
+
+    /** What {@code invoicing} reads of a payment: the facts and the allocations, with the lock of the row. */
+    @Bean
+    InvoiceablePayments invoiceablePayments(PaymentRepository payments, PaymentAllocationRepository allocations,
+            PaymentScope scope) {
+        return new InvoiceablePaymentsService(payments, allocations, scope);
     }
 
     @Bean
     DecidePaymentReversal decidePaymentReversal(TransactionRunner transactionRunner, PaymentRepository payments,
             PaymentDecisionRepository decisions, PaymentReversalRepository reversals, CreditTransferRepository transfers,
-            CreditRefundRepository refunds, StudentDirectory students, CashPaymentReversals cash, LedgerPostingApi ledger,
-            PaymentScope scope, AuditLogWriter auditLogWriter, Clock clock) {
+            CreditRefundRepository refunds, StudentDirectory students, CashPaymentReversals cash, InvoicedPayments invoiced,
+            LedgerPostingApi ledger, PaymentScope scope, AuditLogWriter auditLogWriter, Clock clock) {
         return new DecidePaymentReversal(transactionRunner, payments, decisions, reversals, transfers, refunds, students, cash,
-                ledger, scope, auditLogWriter, clock);
+                invoiced, ledger, scope, auditLogWriter, clock);
     }
 
     @Bean
