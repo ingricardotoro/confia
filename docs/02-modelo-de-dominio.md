@@ -660,7 +660,6 @@ stateDiagram-v2
     pending --> reversed : reverso contable del cargo
     partially_paid --> reversed : reverso contable del cargo
     overdue --> reversed : reverso contable del cargo
-    paid --> reversed : reverso por nota de credito total
     paid --> [*]
     written_off --> [*]
     reversed --> [*]
@@ -668,6 +667,15 @@ stateDiagram-v2
 
 Notas: `written_off` no borra la deuda histórica, la reclasifica contablemente. `reversed` exige
 un asiento de reverso en `Ledger` y motivo registrado en `AuditLog`.
+
+> **Nota fechada 2026-12-23 (corte de notas de crédito, `docs/cortes/invoicing-credit-notes.md`):** la transición
+> `paid --> reversed : reverso por nota de credito total` **no existe**. Una nota de crédito, total o parcial, no cambia el
+> estado del cargo: el cargo sigue `paid` y su saldo no cambia. Revertir el cargo además del ingreso lo contabilizaría dos veces,
+> porque la nota ya revierte el ingreso, el descuento y el impuesto en un asiento `CREDIT_NOTE` armado con las cuentas del asiento
+> original del cargo, y deja lo acreditado como saldo a favor del estudiante (un registro de pago de origen «nota de crédito»,
+> que los flujos existentes pueden aplicar, transferir o reembolsar). `reversed` queda solo para el reverso contable del cargo
+> (`CHARGE` con su `REVERSAL`). Reducir lo que aún se debe de un cargo es un ajuste de cargo, no una nota de crédito. El valor
+> fiscal de la nota (motivos, prorrateo del impuesto, código de tipo `03`) sigue **PENDIENTE DE VALIDACIÓN** con el contador (R02).
 
 ### 6.2 Payment
 

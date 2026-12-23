@@ -5,9 +5,12 @@ import com.confia.guardians.application.billing.GuardianBillingDirectory;
 import com.confia.invoicing.application.CaiRangeRepository;
 import com.confia.invoicing.application.ContentHasher;
 import com.confia.invoicing.application.FiscalDocumentRepository;
+import com.confia.invoicing.application.IssueCreditNote;
 import com.confia.invoicing.application.IssueInvoice;
 import com.confia.invoicing.application.ManageCaiRanges;
 import com.confia.invoicing.application.ReceiverRtnProtector;
+import com.confia.invoicing.application.ReceiverRtnReader;
+import com.confia.invoicing.application.ViewCreditNotes;
 import com.confia.invoicing.application.ViewInvoices;
 import com.confia.invoicing.domain.AlertThresholds;
 import com.confia.invoicing.infrastructure.ColumnEncryptionReceiverRtnProtector;
@@ -15,7 +18,11 @@ import com.confia.invoicing.infrastructure.InvoicedPaymentsAdapter;
 import com.confia.invoicing.infrastructure.JooqCaiRangeRepository;
 import com.confia.invoicing.infrastructure.JooqFiscalDocumentRepository;
 import com.confia.invoicing.infrastructure.Sha256ContentHasher;
+import com.confia.ledger.application.api.LedgerAccountDirectory;
+import com.confia.ledger.application.api.LedgerIntegrityApi;
+import com.confia.ledger.application.api.LedgerPostingApi;
 import com.confia.organization.application.directory.InstitutionIdentityDirectory;
+import com.confia.payments.application.api.CreditNoteCredits;
 import com.confia.payments.application.api.InvoiceablePayments;
 import com.confia.payments.application.api.InvoicedPayments;
 import com.confia.shared.audit.AuditLogWriter;
@@ -60,8 +67,9 @@ public class InvoicingConfiguration {
         return new Sha256ContentHasher();
     }
 
+    /** One adapter, two ports: it protects the RTN of a new document and reads back the one of an invoice, for a credit note. */
     @Bean
-    ReceiverRtnProtector receiverRtnProtector(ColumnEncryptionService encryption) {
+    ColumnEncryptionReceiverRtnProtector receiverRtnProtector(ColumnEncryptionService encryption) {
         return new ColumnEncryptionReceiverRtnProtector(encryption);
     }
 
@@ -76,6 +84,27 @@ public class InvoicingConfiguration {
             ContentHasher hasher, AuditLogWriter auditLogWriter, Clock clock) {
         return new IssueInvoice(transactionRunner, ranges, documents, payments, charges, guardians, institutions,
                 rtnProtector, hasher, auditLogWriter, clock);
+    }
+
+    /**
+     * The issuance of the credit note of an invoice (docs/cortes/invoicing-credit-notes.md): it reads the payment, the postings of the
+     * charges and the accounts of the chart, posts the CREDIT_NOTE transaction and leaves the student the credit, through the public API
+     * of the modules that own them.
+     */
+    @Bean
+    IssueCreditNote issueCreditNote(TransactionRunner transactionRunner, CaiRangeRepository ranges,
+            FiscalDocumentRepository documents, InvoiceablePayments payments, LedgerPostingApi ledger,
+            LedgerIntegrityApi ledgerReads, LedgerAccountDirectory ledgerAccounts, CreditNoteCredits credits,
+            InstitutionIdentityDirectory institutions, ReceiverRtnProtector rtnProtector, ReceiverRtnReader rtnReader,
+            ContentHasher hasher, AuditLogWriter auditLogWriter, Clock clock) {
+        return new IssueCreditNote(transactionRunner, ranges, documents, payments, ledger, ledgerReads, ledgerAccounts, credits,
+                institutions, rtnProtector, rtnReader, hasher, auditLogWriter, clock);
+    }
+
+    @Bean
+    ViewCreditNotes viewCreditNotes(TransactionRunner transactionRunner, FiscalDocumentRepository documents,
+            InvoiceablePayments payments) {
+        return new ViewCreditNotes(transactionRunner, documents, payments);
     }
 
     @Bean

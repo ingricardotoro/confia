@@ -13,7 +13,12 @@
  * payments}, {@code charges}, {@code guardians} and {@code organization}, and implements {@code payments.application.api.InvoicedPayments},
  * the answer that stops the reversal of an invoiced payment.
  *
- * <p>Out of scope of this cut: the void and the credit note, the continuity report and the sales book, the fiscal PDF, the automatic
+ * <p>Its third cut is the credit note (docs/cortes/invoicing-credit-notes.md): the use case {@code IssueCreditNote} corrects an invoice in whole or in part, line by
+ * line, with a new immutable document numbered from a range of credit notes, a {@code CREDIT_NOTE} transaction in the ledger built from the postings the
+ * credited charges made and the credit the student keeps (INV-25, INV-26, INV-29, INV-30), and {@code ViewCreditNotes} reads it. Every fiscal value of the note is
+ * provisional (risk R02).
+ *
+ * <p>Out of scope of the invoice cut: the void, the continuity report and the sales book, the fiscal PDF, the automatic
  * issuance, the alert thresholds per institution and the {@code CaiRangeThresholdReached} event, and the expiry of a pending
  * approval. Every format and threshold that docs/04 marks as PENDING VALIDATION is provisional here, and no real fiscal document is
  * issued until the accountant validates them (risk R02).

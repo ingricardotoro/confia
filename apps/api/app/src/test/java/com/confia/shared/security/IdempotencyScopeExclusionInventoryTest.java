@@ -50,7 +50,8 @@ class IdempotencyScopeExclusionInventoryTest {
      * same for the key of a void, stored permanently on the void (docs/cortes/charges-void-and-integrity.md), while the
      * edge's keys expire; so neither uses {@code @IdempotentWrite}, which the architecture reserves to the edge. The invoice controller
  * binds it for the same reason: the key of an issuance is stored permanently on the invoice (V52 {@code request_key},
- * docs/cortes/invoicing-invoice-issuance.md). They reach
+ * docs/cortes/invoicing-invoice-issuance.md), and so does the credit note controller: the key of a note is stored permanently on the note
+ * (same column, docs/cortes/invoicing-credit-notes.md), so the replay of a note never depends on an expiring key of the edge. They reach
      * no type of {@code shared.security} for it: the allowlist of dependencies above still applies to them.
      */
     private static final Set<String> HEADER_LITERAL_ALSO_ALLOWED = Set.of("com.confia.charges.web.AccrualController",
@@ -62,7 +63,7 @@ class IdempotencyScopeExclusionInventoryTest {
             "com.confia.payments.web.CreditRefundController",
             "com.confia.scholarships.web.ScholarshipAwardController",
             "com.confia.scholarships.web.DiscountAssignmentController", "com.confia.scholarships.web.DiscountController",
-            "com.confia.invoicing.web.InvoiceController");
+            "com.confia.invoicing.web.InvoiceController", "com.confia.invoicing.web.CreditNoteController");
 
     /**
      * The only types of {@code com.confia.shared.security} that a class in a {@code ..web..} package

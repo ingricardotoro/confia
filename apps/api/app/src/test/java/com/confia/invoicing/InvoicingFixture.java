@@ -4,7 +4,9 @@ import com.confia.catalog.infrastructure.JooqPaymentConceptDirectory;
 import com.confia.charges.application.ChargeFiscalSnapshotService;
 import com.confia.charges.infrastructure.JooqChargeFiscalSnapshotRepository;
 import com.confia.guardians.infrastructure.JooqGuardianBillingDirectory;
+import com.confia.invoicing.application.IssueCreditNote;
 import com.confia.invoicing.application.IssueInvoice;
+import com.confia.invoicing.application.ViewCreditNotes;
 import com.confia.invoicing.application.ViewInvoices;
 import com.confia.invoicing.infrastructure.ColumnEncryptionReceiverRtnProtector;
 import com.confia.invoicing.infrastructure.JooqCaiRangeRepository;
@@ -14,6 +16,7 @@ import com.confia.kernel.AesGcmCipher;
 import com.confia.kernel.InstitutionId;
 import com.confia.organization.infrastructure.JooqInstitutionIdentityDirectory;
 import com.confia.payments.PaymentsFixture;
+import com.confia.payments.application.CreditNoteCreditService;
 import com.confia.payments.application.InvoiceablePaymentsService;
 import com.confia.payments.application.PaymentDetail;
 import com.confia.payments.infrastructure.JooqPaymentAllocationRepository;
@@ -81,6 +84,24 @@ public abstract class InvoicingFixture extends PaymentsFixture {
                 new JooqAuditLogWriter(dsl), NOW);
     }
 
+    /** The issuance of credit notes over the real ledger, the real credit of payments and the real column encryption. */
+    protected IssueCreditNote issueCreditNote() {
+        var ledger = ledger();
+        ColumnEncryptionReceiverRtnProtector protector = new ColumnEncryptionReceiverRtnProtector(encryption());
+        return new IssueCreditNote(transactionRunner(), new JooqCaiRangeRepository(dsl), new JooqFiscalDocumentRepository(dsl),
+                new InvoiceablePaymentsService(new JooqPaymentRepository(dsl), new JooqPaymentAllocationRepository(dsl),
+                        paymentScope()),
+                ledger, ledger, ledger, new CreditNoteCreditService(transactionRunner(), new JooqPaymentRepository(dsl), NOW),
+                new JooqInstitutionIdentityDirectory(dsl), protector, protector, new Sha256ContentHasher(),
+                new JooqAuditLogWriter(dsl), NOW);
+    }
+
+    protected ViewCreditNotes viewCreditNotes() {
+        return new ViewCreditNotes(transactionRunner(), new JooqFiscalDocumentRepository(dsl),
+                new InvoiceablePaymentsService(new JooqPaymentRepository(dsl), new JooqPaymentAllocationRepository(dsl),
+                        paymentScope()));
+    }
+
     protected ViewInvoices viewInvoices() {
         return new ViewInvoices(transactionRunner(), new JooqFiscalDocumentRepository(dsl),
                 new InvoiceablePaymentsService(new JooqPaymentRepository(dsl), new JooqPaymentAllocationRepository(dsl),
@@ -127,11 +148,22 @@ public abstract class InvoicingFixture extends PaymentsFixture {
     /** An active range of invoices for the point, unused, activated by another account than the one that registered it. */
     protected UUID activeRange(Pay pay, String establishment, String point, long from, long to, LocalDate deadline)
             throws SQLException {
+        return activeRange(pay, "invoice", establishment, point, from, to, deadline);
+    }
+
+    /** An active range of credit notes for the point, unused, activated by another account than the one that registered it. */
+    protected UUID activeNoteRange(Pay pay, String establishment, String point, long from, long to, LocalDate deadline)
+            throws SQLException {
+        return activeRange(pay, "credit_note", establishment, point, from, to, deadline);
+    }
+
+    private UUID activeRange(Pay pay, String type, String establishment, String point, long from, long to, LocalDate deadline)
+            throws SQLException {
         UUID id = UUID.randomUUID();
         ownerExec(pay, "insert into invoicing_cai_range (institution_id, id, cai, document_type, establishment_code, "
                 + "emission_point_code, range_from, range_to, current_number, authorized_on, issuance_deadline, "
-                + "registered_by) values (?, ?, 'ABC-123-DEF', 'invoice', ?, ?, ?, ?, ? - 1, date '2026-01-01', ?, ?)",
-                pay.institution(), id, establishment, point, from, to, from, deadline, pay.administrator().accountId());
+                + "registered_by) values (?, ?, 'ABC-123-DEF', ?, ?, ?, ?, ?, ? - 1, date '2026-01-01', ?, ?)",
+                pay.institution(), id, type, establishment, point, from, to, from, deadline, pay.administrator().accountId());
         ownerExec(pay, "update invoicing_cai_range set status = 'active', activated_by = ?, "
                 + "activated_at = clock_timestamp() where institution_id = ? and id = ?", pay.accountant().accountId(),
                 pay.institution(), id);

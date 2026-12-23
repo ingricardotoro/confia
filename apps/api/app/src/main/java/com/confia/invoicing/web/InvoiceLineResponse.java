@@ -19,5 +19,9 @@ public record InvoiceLineResponse(
         @Schema(requiredMode = RequiredMode.NOT_REQUIRED, nullable = true,
                 description = "The tax rate in percentage points, as a string; absent for an exempt line") String taxRatePercent,
         @Schema(requiredMode = RequiredMode.REQUIRED) InvoiceMoney taxAmount,
-        @Schema(requiredMode = RequiredMode.REQUIRED) InvoiceMoney lineTotal) {
+        @Schema(requiredMode = RequiredMode.REQUIRED) InvoiceMoney lineTotal,
+        @Schema(requiredMode = RequiredMode.NOT_REQUIRED,
+                description = "What the credit notes issued so far leave of lineTotal to be credited; the whole line while none touched it. "
+                        + "Always sent by the server; optional in the contract so that clients written before the credit notes keep compiling")
+        InvoiceMoney uncreditedTotal) {
 }

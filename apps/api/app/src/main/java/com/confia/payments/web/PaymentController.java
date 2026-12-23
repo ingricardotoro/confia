@@ -163,7 +163,7 @@ public class PaymentController {
             @Parameter(description = "Only payments in this status")
             @RequestParam(name = "status", required = false) @Pattern(regexp = "declared|confirmed|rejected|reversed") String status,
             @Parameter(description = "Only payments of this method")
-            @RequestParam(name = "method", required = false) @Pattern(regexp = "CASH|BANK_TRANSFER") String method,
+            @RequestParam(name = "method", required = false) @Pattern(regexp = "CASH|BANK_TRANSFER|CREDIT_NOTE") String method,
             @Parameter(description = "Received on or after this day (yyyy-MM-dd)")
             @RequestParam(name = "from", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @Parameter(description = "Received on or before this day (yyyy-MM-dd)")

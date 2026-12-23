@@ -42,7 +42,11 @@ public record InvoiceResponse(
         @Schema(requiredMode = RequiredMode.REQUIRED, description = "SHA-256 of the canonical content, 64 hex characters")
         String contentHash,
         @Schema(requiredMode = RequiredMode.REQUIRED, description = "The staff account that issued it") UUID issuedBy,
-        @Schema(requiredMode = RequiredMode.REQUIRED) List<InvoiceLineResponse> lines) {
+        @Schema(requiredMode = RequiredMode.REQUIRED) List<InvoiceLineResponse> lines,
+        @Schema(requiredMode = RequiredMode.NOT_REQUIRED,
+                description = "The credit notes issued for this invoice, the oldest first; empty while it has none. Always sent by the "
+                        + "server; optional in the contract so that clients written before the credit notes keep compiling")
+        List<CreditNoteSummaryResponse> creditNotes) {
 
     /** The issuer as the document copied it: the name, the RTN and the address of the institution. */
     public record IssuerResponse(

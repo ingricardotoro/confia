@@ -58,6 +58,48 @@ final class InMemoryFiscalDocuments implements FiscalDocumentRepository {
     }
 
     @Override
+    public Optional<com.confia.invoicing.domain.CreditableInvoice> lockCreditable(InstitutionId institution, UUID invoiceId) {
+        throw new UnsupportedOperationException("the issuance of an invoice reads no credit note");
+    }
+
+    @Override
+    public Optional<InvoiceBasis> basisOf(InstitutionId institution, UUID invoiceId) {
+        throw new UnsupportedOperationException("the issuance of an invoice reads no credit note");
+    }
+
+    @Override
+    public Map<UUID, com.confia.invoicing.domain.PreviouslyCredited> creditedOfCharges(InstitutionId institution,
+            java.util.Collection<UUID> chargeIds) {
+        throw new UnsupportedOperationException("the issuance of an invoice reads no credit note");
+    }
+
+    @Override
+    public void insertCreditNote(InstitutionId institution, com.confia.invoicing.domain.CreditNote note, String contentHash,
+            String receiverRtnEncrypted, String requestKey, String requestHash) {
+        throw new UnsupportedOperationException("the issuance of an invoice writes no credit note");
+    }
+
+    @Override
+    public void markCredited(InstitutionId institution, UUID invoiceId) {
+        throw new UnsupportedOperationException("the issuance of an invoice writes no credit note");
+    }
+
+    @Override
+    public Optional<CreditNoteView> findCreditNote(InstitutionId institution, UUID id) {
+        return Optional.empty();
+    }
+
+    @Override
+    public Optional<StoredCreditNote> findCreditNoteByRequestKey(InstitutionId institution, String requestKey) {
+        return Optional.empty();
+    }
+
+    @Override
+    public List<CreditNoteSummary> creditNotesOf(InstitutionId institution, UUID invoiceId) {
+        return List.of();
+    }
+
+    @Override
     public Page<InvoiceSummary> list(InstitutionId institution, PageRequest request, InvoiceFilter filter) {
         List<InvoiceSummary> all = new ArrayList<>(rows.values().stream()
                 .filter(row -> row.institution().equals(institution))

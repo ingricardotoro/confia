@@ -76,7 +76,7 @@ public final class LedgerTransaction {
 
     /**
      * The exact mirror of {@code original}: the same accounts, students, amounts and currency on the opposite side. Only
-     * the module of origin reverses (INV-41), a reversal is never reversed, and it is not dated before the original
+     * the module of origin reverses (INV-41), a reversal is never reversed, a credit note is never reversed, and it is not dated before the original
      * (INV-38). The reason is mandatory.
      */
     public static LedgerTransaction mirror(LedgerTransaction original, UUID id, String callerModule,
@@ -84,6 +84,11 @@ public final class LedgerTransaction {
         Objects.requireNonNull(original, "original");
         if (original.kind == TransactionKind.REVERSAL) {
             throw new ReversalNotAllowedException("a reversal is never reversed");
+        }
+        if (original.kind == TransactionKind.CREDIT_NOTE) {
+            // The credit of a credit note is spent, transferred or refunded, never undone: reversing the posting would leave that credit
+            // confirmed and spendable without the document (docs/cortes/invoicing-credit-notes.md). The database refuses it too (V54).
+            throw new ReversalNotAllowedException("a credit note is never reversed");
         }
         if (!original.sourceModule.equals(callerModule)) {
             throw new ReversalNotAllowedException("only the module of origin reverses its transaction");

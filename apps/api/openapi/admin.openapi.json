@@ -2029,6 +2029,197 @@
         "required" : [ "amount", "chargeId", "paymentId" ],
         "type" : "object"
       },
+      "CreditNoteLineResponse" : {
+        "properties" : {
+          "chargeId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "discountAmount" : {
+            "$ref" : "#/components/schemas/InvoiceMoney"
+          },
+          "lineNumber" : {
+            "description" : "Position in the note, from 1",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lineTotal" : {
+            "$ref" : "#/components/schemas/InvoiceMoney"
+          },
+          "originalLineNumber" : {
+            "description" : "Position of the invoice line this line credits",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "quantity" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "taxAmount" : {
+            "$ref" : "#/components/schemas/InvoiceMoney"
+          },
+          "taxRatePercent" : {
+            "description" : "The tax rate in percentage points, as a string; absent for an exempt line",
+            "type" : [ "string", "null" ]
+          },
+          "unitPrice" : {
+            "$ref" : "#/components/schemas/InvoiceMoney"
+          }
+        },
+        "required" : [ "chargeId", "description", "discountAmount", "lineNumber", "lineTotal", "originalLineNumber", "quantity", "taxAmount", "unitPrice" ],
+        "type" : "object"
+      },
+      "CreditNoteResponse" : {
+        "properties" : {
+          "authorizedFrom" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "authorizedTo" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "cai" : {
+            "description" : "The CAI as it was when the document was issued",
+            "type" : "string"
+          },
+          "caiRangeId" : {
+            "description" : "The CAI range that numbered it",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "contentHash" : {
+            "description" : "SHA-256 of the canonical content, 64 hex characters",
+            "type" : "string"
+          },
+          "discountTotal" : {
+            "$ref" : "#/components/schemas/InvoiceMoney"
+          },
+          "documentType" : {
+            "enum" : [ "credit_note" ],
+            "type" : "string"
+          },
+          "emissionPointCode" : {
+            "type" : "string"
+          },
+          "establishmentCode" : {
+            "type" : "string"
+          },
+          "grandTotal" : {
+            "$ref" : "#/components/schemas/InvoiceMoney",
+            "description" : "subtotal - discountTotal + taxTotal, what the note credits and leaves as credit"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "issuanceDeadline" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "issuedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "issuedBy" : {
+            "description" : "The staff account that issued it",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "issuer" : {
+            "$ref" : "#/components/schemas/IssuerResponse"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CreditNoteLineResponse"
+            },
+            "type" : "array"
+          },
+          "number" : {
+            "description" : "Full number, EEE-PPP-TT-CCCCCCCC (provisional format)",
+            "type" : "string"
+          },
+          "originalInvoiceId" : {
+            "description" : "The invoice it corrects",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "originalInvoiceNumber" : {
+            "description" : "The number of the invoice it corrects",
+            "type" : "string"
+          },
+          "paymentId" : {
+            "description" : "The payment the corrected invoice was issued for",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "reason" : {
+            "enum" : [ "amount_error", "concept_error", "later_scholarship_or_discount", "payment_refund", "other" ],
+            "type" : "string"
+          },
+          "reasonText" : {
+            "description" : "The words of the person, when given",
+            "type" : [ "string", "null" ]
+          },
+          "receiverHasRtn" : {
+            "description" : "Whether the receiver has an RTN on the document; the RTN itself is never returned",
+            "type" : "boolean"
+          },
+          "receiverName" : {
+            "type" : "string"
+          },
+          "sequenceNumber" : {
+            "description" : "The correlative within the range",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "status" : {
+            "enum" : [ "issued" ],
+            "type" : "string"
+          },
+          "subtotal" : {
+            "$ref" : "#/components/schemas/InvoiceMoney"
+          },
+          "taxTotal" : {
+            "$ref" : "#/components/schemas/InvoiceMoney"
+          },
+          "typeCode" : {
+            "description" : "Type code of the document (provisional)",
+            "type" : "string"
+          }
+        },
+        "required" : [ "authorizedFrom", "authorizedTo", "cai", "caiRangeId", "contentHash", "discountTotal", "documentType", "emissionPointCode", "establishmentCode", "grandTotal", "id", "issuanceDeadline", "issuedAt", "issuedBy", "issuer", "lines", "number", "originalInvoiceId", "originalInvoiceNumber", "paymentId", "reason", "receiverHasRtn", "receiverName", "sequenceNumber", "status", "subtotal", "taxTotal", "typeCode" ],
+        "type" : "object"
+      },
+      "CreditNoteSummaryResponse" : {
+        "properties" : {
+          "grandTotal" : {
+            "$ref" : "#/components/schemas/InvoiceMoney",
+            "description" : "What the note credited, tax included"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "issuedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "number" : {
+            "description" : "Full number, EEE-PPP-TT-CCCCCCCC (provisional format)",
+            "type" : "string"
+          },
+          "reason" : {
+            "enum" : [ "amount_error", "concept_error", "later_scholarship_or_discount", "payment_refund", "other" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "grandTotal", "id", "issuedAt", "number", "reason" ],
+        "type" : "object"
+      },
       "CreditRefund" : {
         "properties" : {
           "amount" : {
@@ -3376,6 +3567,10 @@
             "description" : "The tax rate in percentage points, as a string; absent for an exempt line",
             "type" : [ "string", "null" ]
           },
+          "uncreditedTotal" : {
+            "$ref" : "#/components/schemas/InvoiceMoney",
+            "description" : "What the credit notes issued so far leave of lineTotal to be credited; the whole line while none touched it. Always sent by the server; optional in the contract so that clients written before the credit notes keep compiling"
+          },
           "unitPrice" : {
             "$ref" : "#/components/schemas/InvoiceMoney"
           }
@@ -3451,6 +3646,13 @@
           "contentHash" : {
             "description" : "SHA-256 of the canonical content, 64 hex characters",
             "type" : "string"
+          },
+          "creditNotes" : {
+            "description" : "The credit notes issued for this invoice, the oldest first; empty while it has none. Always sent by the server; optional in the contract so that clients written before the credit notes keep compiling",
+            "items" : {
+              "$ref" : "#/components/schemas/CreditNoteSummaryResponse"
+            },
+            "type" : "array"
           },
           "discountTotal" : {
             "$ref" : "#/components/schemas/InvoiceMoney"
@@ -3564,6 +3766,36 @@
           }
         },
         "required" : [ "grandTotal", "id", "issuedAt", "number", "paymentId", "receiverName", "status" ],
+        "type" : "object"
+      },
+      "IssueCreditNoteRequest" : {
+        "properties" : {
+          "lines" : {
+            "description" : "The lines to credit: each a line of the invoice, once, with the total to credit of it",
+            "items" : {
+              "$ref" : "#/components/schemas/Line"
+            },
+            "maxItems" : 100,
+            "maxLength" : 100,
+            "minItems" : 0,
+            "minLength" : 1,
+            "type" : "array"
+          },
+          "reason" : {
+            "description" : "The reason, from the provisional catalog",
+            "enum" : [ "amount_error", "concept_error", "later_scholarship_or_discount", "payment_refund", "other" ],
+            "pattern" : "^(amount_error|concept_error|later_scholarship_or_discount|payment_refund|other)$",
+            "type" : "string"
+          },
+          "reasonText" : {
+            "description" : "The words of the person; required when the reason is other",
+            "maxLength" : 500,
+            "minLength" : 0,
+            "pattern" : "^[^\\p{Cc}\\p{Cf}]*$",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "lines", "reason" ],
         "type" : "object"
       },
       "IssueInvoiceRequest" : {
@@ -4407,7 +4639,7 @@
             "type" : [ "string", "null" ]
           },
           "method" : {
-            "enum" : [ "CASH", "BANK_TRANSFER" ],
+            "enum" : [ "CASH", "BANK_TRANSFER", "CREDIT_NOTE" ],
             "type" : "string"
           },
           "notes" : {
@@ -4605,7 +4837,7 @@
             "type" : "string"
           },
           "method" : {
-            "enum" : [ "CASH", "BANK_TRANSFER" ],
+            "enum" : [ "CASH", "BANK_TRANSFER", "CREDIT_NOTE" ],
             "type" : "string"
           },
           "receivedOn" : {
@@ -15979,6 +16211,89 @@
         "x-required-permission" : "invoicing:approve"
       }
     },
+    "/api/v1/invoicing/credit-notes/{id}" : {
+      "get" : {
+        "description" : "The credit note with its issuer, receiver, the invoice it corrects, its reason, lines, totals and the hash of its content. The RTN of the receiver is never returned. The note of a payment another cashier registered is absent for a cashier (resource-not-found). Needs the permission invoicing:read.",
+        "operationId" : "getCreditNote",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreditNoteResponse"
+                }
+              }
+            },
+            "description" : "The credit note"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The identifier is not valid (validation-failed)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No credential (authentication-required), or a credential that cannot be accepted (token-expired, token-invalid)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The account does not hold invoicing:read (forbidden)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The credit note does not exist in the institution of the token (resource-not-found)"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unexpected failure (internal-error)"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Reads a credit note",
+        "tags" : [ "invoicing-credit-notes" ],
+        "x-required-permission" : "invoicing:read"
+      }
+    },
     "/api/v1/invoicing/invoices" : {
       "get" : {
         "description" : "One page of the invoices of the institution of the token, the newest first, optionally of one payment. A cashier sees only the invoices of the payments it registered; accounting and the Super Administrator see all. Needs the permission invoicing:read. page counts from 0, size defaults to 50 and is at most 200, sort is issuedAt optionally followed by ,asc or ,desc.",
@@ -16279,6 +16594,129 @@
         "summary" : "Reads an invoice",
         "tags" : [ "invoicing-invoices" ],
         "x-required-permission" : "invoicing:read"
+      }
+    },
+    "/api/v1/invoicing/invoices/{id}/credit-notes" : {
+      "post" : {
+        "description" : "Credits, in whole or in part and line by line, an issued or already credited invoice with a new immutable document that takes the next correlative of the active credit-note range of the invoice's establishment and emission point. In one transaction it also posts a CREDIT_NOTE transaction in the ledger, built from the accounts the credited charges used when they accrued, and leaves the credited total as credit of the student (a credit row of source credit note that the credit flows can apply, transfer or refund). A line credits an amount above zero and at most what the earlier notes left of it (credit-note-exceeds-uncredited); the one who issued the invoice cannot credit it (credit-note-same-actor); the reason 'other' needs a text (credit-note-reason-required). The Idempotency-Key header is required and stored permanently on the note: the same key and the same request answer the note that exists, the same key and another request is refused (idempotency-payload-mismatch). Every fiscal value is provisional, pending the accountant. Needs the permission invoicing:void.",
+        "operationId" : "issueCreditNote",
+        "parameters" : [ {
+          "description" : "The invoice to credit",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "Unique per intention to issue; 1 to 128 visible characters. Required.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "pattern" : "^[!-~]{1,128}$",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/IssueCreditNoteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreditNoteResponse"
+                }
+              }
+            },
+            "description" : "The credit note issued, or the one this same request already issued"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The body or the Idempotency-Key is not valid (validation-failed, idempotency-key-missing)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No credential (authentication-required), or a credential that cannot be accepted (token-expired, token-invalid)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The account does not hold invoicing:void, the Origin is missing or not allowed (forbidden, csrf-invalid), or the account issued the invoice (credit-note-same-actor)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The invoice does not exist in the institution of the token or is out of the reach of the account (resource-not-found)"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The invoice was voided (credit-note-invoice-voided), the charges would be credited above their ledger posting (credit-note-exceeds-charge-posting), they are not the student's of the payment (credit-note-students-differ), or the range cannot issue: none is active for that point (no-active-cai-range), no numbers are left (cai-range-exhausted) or its deadline passed (cai-range-deadline-passed)"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "A line asks for more than what is left of it (credit-note-exceeds-uncredited), the reason other has no text (credit-note-reason-required), a line or an amount is not valid for the invoice (invalid-fiscal-document), or the Idempotency-Key was used for another request (idempotency-payload-mismatch)"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unexpected failure (internal-error)"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Issues a credit note of an invoice",
+        "tags" : [ "invoicing-credit-notes" ],
+        "x-required-permission" : "invoicing:void"
       }
     },
     "/api/v1/ledger/accounts" : {
@@ -17790,7 +18228,7 @@
           "name" : "method",
           "required" : false,
           "schema" : {
-            "pattern" : "CASH|BANK_TRANSFER",
+            "pattern" : "CASH|BANK_TRANSFER|CREDIT_NOTE",
             "type" : "string"
           }
         }, {

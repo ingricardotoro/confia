@@ -2761,7 +2761,8 @@
     },
     "methods": {
       "CASH": "Efectivo",
-      "BANK_TRANSFER": "Transferencia"
+      "BANK_TRANSFER": "Transferencia",
+      "CREDIT_NOTE": "Nota de crédito"
     },
     "errors": {
       "referenceLength": "La referencia debe tener de 4 a 40 caracteres.",

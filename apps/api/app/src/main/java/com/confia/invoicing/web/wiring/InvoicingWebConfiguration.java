@@ -1,9 +1,12 @@
 package com.confia.invoicing.web.wiring;
 
+import com.confia.invoicing.application.IssueCreditNote;
 import com.confia.invoicing.application.IssueInvoice;
 import com.confia.invoicing.application.ManageCaiRanges;
+import com.confia.invoicing.application.ViewCreditNotes;
 import com.confia.invoicing.application.ViewInvoices;
 import com.confia.invoicing.web.CaiRangeController;
+import com.confia.invoicing.web.CreditNoteController;
 import com.confia.invoicing.web.InvoiceController;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -23,6 +26,11 @@ public class InvoicingWebConfiguration {
     @Bean
     CaiRangeController caiRangeController(ManageCaiRanges caiRanges) {
         return new CaiRangeController(caiRanges);
+    }
+
+    @Bean
+    CreditNoteController creditNoteController(IssueCreditNote issueCreditNote, ViewCreditNotes viewCreditNotes) {
+        return new CreditNoteController(issueCreditNote, viewCreditNotes);
     }
 
     @Bean

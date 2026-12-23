@@ -186,4 +186,72 @@ public final class FiscalDocumentSql {
         update(c, "update invoicing_fiscal_document set status = 'credited' where institution_id = ? and id = ?", institution,
                 original.id());
     }
+
+    /** What a committed credit note needs in the ledger and in payments (V54, V55): a student, accounts and a student sub-account. */
+    public record CreditLedger(UUID student, UUID revenue, UUID receivable, UUID studentAccount) {
+    }
+
+    private static UUID derived(UUID institution, String name) {
+        return UUID.nameUUIDFromBytes((institution + ":" + name).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    /**
+     * The student, the revenue and receivable accounts and the sub-account that the credit of a note is posted on, for the tests that
+     * commit a credit note and care only about the document (V55 refuses a note without its ledger transaction and its credit). Run it
+     * once per institution, as the owner: the rows are the same for every call.
+     */
+    public static CreditLedger seedCreditLedger(Connection c, UUID institution) throws SQLException {
+        CreditLedger ledger = new CreditLedger(derived(institution, "student"), derived(institution, "revenue"),
+                derived(institution, "receivable"), derived(institution, "student-account"));
+        update(c, "insert into students_student (institution_id, id, student_code, first_name, last_name, birth_date, sex) "
+                + "values (?, ?, 'CRED-1', 'Ana', 'Ejemplo', date '2015-01-01', 'F') on conflict do nothing", institution,
+                ledger.student());
+        update(c, "insert into ledger_account (institution_id, id, code, name, account_type, holds_student_balances) "
+                + "values (?, ?, 'CRED-REV', 'Ingresos de prueba', 'INCOME', false) on conflict do nothing", institution,
+                ledger.revenue());
+        update(c, "insert into ledger_account (institution_id, id, code, name, account_type, holds_student_balances) "
+                + "values (?, ?, 'CRED-REC', 'Cuentas por cobrar de prueba', 'ASSET', true) on conflict do nothing", institution,
+                ledger.receivable());
+        update(c, "insert into ledger_student_account (institution_id, id, student_id, currency) values (?, ?, ?, 'HNL') "
+                + "on conflict do nothing", institution, ledger.studentAccount(), ledger.student());
+        return ledger;
+    }
+
+    /**
+     * The CREDIT_NOTE ledger transaction and the credit row of the note, as the use case leaves them, for the amount and the day of
+     * the note (both read from its header, which must already be inserted). The connection fixes the institution; the actor is the
+     * registrant of the fixtures.
+     */
+    public static void leaveCredit(Connection c, UUID institution, UUID note) throws SQLException {
+        CreditLedger ledger = new CreditLedger(derived(institution, "student"), derived(institution, "revenue"),
+                derived(institution, "receivable"), derived(institution, "student-account"));
+        UUID transaction = UUID.randomUUID();
+        update(c, "select set_config('app.actor_id', ?, true)", CREDIT_NOTE_ISSUER.toString());
+        update(c, """
+                insert into ledger_transaction (institution_id, id, kind, effective_on, posting_xid, source_module,
+                    source_ref_id, idempotency_key, payload_hash, created_by)
+                select institution_id, ?, 'CREDIT_NOTE', (issued_at at time zone 'America/Tegucigalpa')::date, 0, 'invoicing',
+                    id, ?, ?, ? from invoicing_fiscal_document where institution_id = ? and id = ?
+                """, transaction, "test:credit-note:" + transaction, "c".repeat(64), CREDIT_NOTE_ISSUER, institution, note);
+        update(c, """
+                insert into ledger_entry (institution_id, id, transaction_id, line_number, account_id, student_account_id, side,
+                    amount, currency)
+                select institution_id, ?, ?, 1, ?, null, 'DEBIT', grand_total, currency
+                from invoicing_fiscal_document where institution_id = ? and id = ?
+                """, UUID.randomUUID(), transaction, ledger.revenue(), institution, note);
+        update(c, """
+                insert into ledger_entry (institution_id, id, transaction_id, line_number, account_id, student_account_id, side,
+                    amount, currency)
+                select institution_id, ?, ?, 2, ?, ?, 'CREDIT', grand_total, currency
+                from invoicing_fiscal_document where institution_id = ? and id = ?
+                """, UUID.randomUUID(), transaction, ledger.receivable(), ledger.studentAccount(), institution, note);
+        update(c, """
+                insert into payments_payment (institution_id, id, student_id, method, status, amount, currency, received_on,
+                    ledger_transaction_id, registered_by, request_key, request_hash, source_kind, credit_note_id)
+                select institution_id, ?, ?, 'CREDIT_NOTE', 'confirmed', grand_total, currency,
+                    (issued_at at time zone 'America/Tegucigalpa')::date, ?, ?, ?, ?, 'credit_note', id
+                from invoicing_fiscal_document where institution_id = ? and id = ?
+                """, UUID.randomUUID(), ledger.student(), transaction, CREDIT_NOTE_ISSUER, "credit-note:" + note, "d".repeat(64),
+                institution, note);
+    }
 }

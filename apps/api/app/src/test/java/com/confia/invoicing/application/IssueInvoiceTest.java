@@ -103,6 +103,11 @@ class IssueInvoiceTest {
                     }
 
                     @Override
+                    public Optional<PaymentFacts> find(AuthenticatedActor actor, InstitutionId inst, UUID paymentId) {
+                        return Optional.ofNullable(payments.get(paymentId));
+                    }
+
+                    @Override
                     public Optional<Set<UUID>> restrictedTo(AuthenticatedActor actor, InstitutionId inst) {
                         return Optional.empty();
                     }

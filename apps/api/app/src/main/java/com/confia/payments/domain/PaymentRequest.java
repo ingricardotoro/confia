@@ -35,7 +35,7 @@ public record PaymentRequest(UUID studentId, UUID guardianId, PaymentMethod meth
      */
     public static PaymentRequest of(UUID studentId, UUID guardianId, String method, String amount, LocalDate receivedOn,
             LocalDate today, String reference, String bankName, String notes) {
-        PaymentMethod paymentMethod = PaymentMethod.ofName(method).orElseThrow(InvalidPaymentsValueException::new);
+        PaymentMethod paymentMethod = PaymentMethod.registrableOfName(method).orElseThrow(InvalidPaymentsValueException::new);
         Money money = PaymentAmounts.parse(amount);
         if (receivedOn == null || studentId == null) {
             throw new InvalidPaymentsValueException();

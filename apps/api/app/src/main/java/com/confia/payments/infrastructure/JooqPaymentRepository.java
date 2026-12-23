@@ -58,6 +58,8 @@ public final class JooqPaymentRepository implements PaymentRepository {
                 .set(PAYMENTS_PAYMENT.REGISTERED_AT, PaymentsWrites.toDatabase(payment.registeredAt()))
                 .set(PAYMENTS_PAYMENT.REQUEST_KEY, payment.requestKey())
                 .set(PAYMENTS_PAYMENT.REQUEST_HASH, payment.requestHash())
+                .set(PAYMENTS_PAYMENT.SOURCE_KIND, payment.creditNoteId() == null ? "payment" : "credit_note")
+                .set(PAYMENTS_PAYMENT.CREDIT_NOTE_ID, payment.creditNoteId())
                 .execute());
     }
 
@@ -159,6 +161,7 @@ public final class JooqPaymentRepository implements PaymentRepository {
                 row.get(PAYMENTS_PAYMENT.CASH_SESSION_ID), row.get(PAYMENTS_PAYMENT.CASH_MOVEMENT_ID),
                 row.get(PAYMENTS_PAYMENT.LEDGER_TRANSACTION_ID), row.get(PAYMENTS_PAYMENT.REGISTERED_BY),
                 PaymentsWrites.fromDatabase(row.get(PAYMENTS_PAYMENT.REGISTERED_AT)),
-                row.get(PAYMENTS_PAYMENT.REQUEST_KEY), row.get(PAYMENTS_PAYMENT.REQUEST_HASH).strip());
+                row.get(PAYMENTS_PAYMENT.REQUEST_KEY), row.get(PAYMENTS_PAYMENT.REQUEST_HASH).strip(),
+                row.get(PAYMENTS_PAYMENT.CREDIT_NOTE_ID));
     }
 }

@@ -23,6 +23,7 @@ final class InvoicingAudit {
     static final String SUSPENDED = "invoicing.cai-range.suspended";
     static final String FISCAL_DOCUMENT = "invoicing.fiscal_document";
     static final String INVOICE_ISSUED = "invoicing.invoice.issued";
+    static final String CREDIT_NOTE_ISSUED = "invoicing.credit-note.issued";
 
     private static final String ACTOR_KIND_STAFF = "staff";
     private static final String OUTCOME_SUCCESS = "success";
@@ -72,6 +73,30 @@ final class InvoicingAudit {
         return new AuditEntry(actor.institutionId(), actor.accountId(), ACTOR_KIND_STAFF, actor.accountId().toString(), null,
                 null, requestId, null, INVOICE_ISSUED, FISCAL_DOCUMENT, invoice.id().toString(), OUTCOME_SUCCESS, before,
                 after, null, null);
+    }
+
+    /**
+     * The issuance of a credit note: its number, the range it came from, the invoice and the payment it corrects, the totals, the code of
+     * the reason (never the free text a person may have typed, which can name someone), the hash of the content and the ledger
+     * transaction and credit row it left, with the counter of the range before and after. Neither the name nor the RTN of the receiver
+     * reach the trail, nor any datum of the student.
+     */
+    static AuditEntry creditNoteIssued(AuthenticatedActor actor, UUID requestId, CreditNoteView note, long counterBefore,
+            UUID ledgerTransactionId, UUID creditPaymentId) {
+        String before = AuditJson.object().text("caiRangeId", note.caiRangeId().toString())
+                .number("currentNumber", counterBefore).toJson();
+        String after = AuditJson.object().text("number", note.number()).text("caiRangeId", note.caiRangeId().toString())
+                .number("currentNumber", note.sequenceNumber()).text("originalInvoiceId", note.originalInvoiceId().toString())
+                .text("originalInvoiceNumber", note.originalInvoiceNumber()).text("paymentId", note.paymentId().toString())
+                .text("reason", note.reason()).text("currency", note.grandTotal().currency().name())
+                .text("subtotal", note.subtotal().toPlainString()).text("discountTotal", note.discountTotal().toPlainString())
+                .text("taxTotal", note.taxTotal().toPlainString()).text("grandTotal", note.grandTotal().toPlainString())
+                .number("lineCount", note.lines().size()).bool("receiverHasRtn", note.receiverHasRtn())
+                .text("ledgerTransactionId", ledgerTransactionId.toString()).text("creditPaymentId", creditPaymentId.toString())
+                .text("contentHash", note.contentHash()).toJson();
+        return new AuditEntry(actor.institutionId(), actor.accountId(), ACTOR_KIND_STAFF, actor.accountId().toString(), null,
+                null, requestId, null, CREDIT_NOTE_ISSUED, FISCAL_DOCUMENT, note.id().toString(), OUTCOME_SUCCESS, before,
+                after, note.reason(), null);
     }
 
     private static String statusJson(CaiRange range) {

@@ -14,6 +14,8 @@ import com.confia.payments.application.ApplyStudentCredit;
 import com.confia.payments.application.InvoiceablePaymentsService;
 import com.confia.payments.application.api.InvoiceablePayments;
 import com.confia.payments.application.api.InvoicedPayments;
+import com.confia.payments.application.CreditNoteCreditService;
+import com.confia.payments.application.api.CreditNoteCredits;
 import com.confia.payments.application.ConfirmPayment;
 import com.confia.payments.application.CreditApplicationRepository;
 import com.confia.payments.application.CreditRefundRepository;
@@ -185,6 +187,12 @@ public class PaymentsConfiguration {
     InvoiceablePayments invoiceablePayments(PaymentRepository payments, PaymentAllocationRepository allocations,
             PaymentScope scope) {
         return new InvoiceablePaymentsService(payments, allocations, scope);
+    }
+
+    /** What {@code invoicing} calls to leave the student the credit of a credit note (docs/cortes/invoicing-credit-notes.md). */
+    @Bean
+    CreditNoteCredits creditNoteCredits(TransactionRunner transactionRunner, PaymentRepository payments, Clock clock) {
+        return new CreditNoteCreditService(transactionRunner, payments, clock);
     }
 
     @Bean

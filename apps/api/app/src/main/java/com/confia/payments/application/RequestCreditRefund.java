@@ -78,7 +78,7 @@ public final class RequestCreditRefund {
         Objects.requireNonNull(guardianId, "guardianId");
         UUID auditRequestId = PaymentRequests.requestId(Objects.requireNonNull(requestId, "requestId"));
         String key = PaymentRequests.key(idempotencyKey);
-        PaymentMethod how = PaymentMethod.ofName(method).orElseThrow(InvalidPaymentsValueException::new);
+        PaymentMethod how = PaymentMethod.registrableOfName(method).orElseThrow(InvalidPaymentsValueException::new);
         Money money = PaymentAmounts.parse(amount);
         RefundReason because = RefundReason.of(reason);
         String hash = PaymentRequests.hash("credit-refund-request", actor.accountId(), studentId, guardianId, how.name(),

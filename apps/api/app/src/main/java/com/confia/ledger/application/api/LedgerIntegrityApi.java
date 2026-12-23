@@ -52,8 +52,30 @@ public interface LedgerIntegrityApi {
         }
     }
 
+    /**
+     * One entry of the transaction a source module posted for one of its records: the account and the student it used (the student only
+     * on an entry of the receivable), its side and its amount. It is what a later correction mirrors with the accounts of THAT posting.
+     */
+    record PostedEntry(UUID transactionId, UUID sourceRefId, UUID accountId, UUID studentId, boolean debit, Money amount) {
+
+        public PostedEntry {
+            Objects.requireNonNull(transactionId, "transactionId");
+            Objects.requireNonNull(sourceRefId, "sourceRefId");
+            Objects.requireNonNull(accountId, "accountId");
+            Objects.requireNonNull(amount, "amount");
+        }
+    }
+
     /** Every transaction of the source module, whatever its kind. */
     List<SourcePosting> postingsOfSource(InstitutionId institutionId, String sourceModule);
+
+    /**
+     * The entries, in the order they were posted, of the transactions of the given kind that the source module posted for these
+     * records (for example the {@code CHARGE} transactions of {@code charges} for some charges); a record with no such transaction has
+     * no entry. It is how invoicing learns the accounts a charge really used when it accrued.
+     */
+    List<PostedEntry> entriesOfSources(InstitutionId institutionId, String sourceModule, String kind,
+            Collection<UUID> sourceRefIds);
 
     /** Every transaction of the institution whose debits differ from its credits; empty when the ledger is sound. */
     List<UnbalancedTransaction> unbalancedTransactions(InstitutionId institutionId);

@@ -4,10 +4,13 @@
  * takes the lock of the payment row, and {@link com.confia.payments.application.api.InvoicedPayments}, the port that {@code
  * invoicing} IMPLEMENTS to tell {@code payments} whether a payment already has an issued invoice
  * (docs/cortes/invoicing-invoice-issuance.md), with the plain types they take and answer (no type of the payments domain crosses the
- * boundary).
+ * boundary), and {@link com.confia.payments.application.api.CreditNoteCredits}, the port that {@code invoicing} CALLS to leave the student the credit of a credit note
+ * (docs/cortes/invoicing-credit-notes.md): a confirmed row of source credit note that the flows that apply, transfer and refund credit read like any other,
+ * with the plain types they take and answer (no type of the payments domain crosses the boundary).
  *
  * <p><b>{@code @NamedInterface("api")}, and who consumes it</b> (ADR-0022: every new named interface names the real consumer that
- * justifies it). The consumer is {@code invoicing}, whose issuance of an invoice reads the confirmed payment and its allocations and
+ * justifies it). The consumer is {@code invoicing}, whose issuance of an invoice reads the confirmed payment and its allocations, whose
+ * issuance of a credit note reads the student of the payment and records its credit through {@code CreditNoteCredits}, and
  * whose adapter implements {@code InvoicedPayments}. The port runs the other way round on purpose: {@code payments} knows this
  * interface and {@code invoicing} implements it, so the module graph has no cycle ({@code invoicing} reads the payments, never the
  * other way round), as {@code ChargePayments} does between {@code charges} and {@code payments}. This package is a nested one so the
