@@ -19,9 +19,9 @@ import tools.jackson.databind.annotation.JsonDeserialize;
  * risk R02). The free text may name a person: it lives only in the credit note and never reaches a log or the audit trail.
  */
 public record IssueCreditNoteRequest(
-        @Schema(requiredMode = RequiredMode.REQUIRED, minLength = 1, maxLength = 100,
+        @Schema(requiredMode = RequiredMode.REQUIRED,
                 description = "The lines to credit: each a line of the invoice, once, with the total to credit of it")
-        @NotEmpty @Size(max = 100) List<@NotNull @Valid Line> lines,
+        @NotEmpty @Size(min = 1, max = 100) List<@NotNull @Valid Line> lines,
         @Schema(requiredMode = RequiredMode.REQUIRED,
                 allowableValues = {"amount_error", "concept_error", "later_scholarship_or_discount", "payment_refund", "other"},
                 description = "The reason, from the provisional catalog")
@@ -32,7 +32,11 @@ public record IssueCreditNoteRequest(
         @Size(max = 500) @Pattern(regexp = "^[^\\p{Cc}\\p{Cf}]*$")
         @JsonDeserialize(using = StrictTextDeserializer.class) String reasonText) {
 
-    /** The line of the invoice (its position, from 1) and the total to credit of it. */
+    /**
+     * The line of the invoice (its position, from 1) and the total to credit of it. Its schema carries an explicit name: springdoc
+     * names schemas by the simple class name, and without it this record collapses into the accrual simulation's {@code Line}.
+     */
+    @Schema(name = "IssueCreditNoteLine", description = "A line of the invoice to credit and the total to credit of it")
     public record Line(
             @Schema(requiredMode = RequiredMode.REQUIRED, minimum = "1", description = "Position of the line in the invoice, from 1")
             @NotNull @Min(1) @Max(1000) @JsonDeserialize(using = StrictWholeNumberDeserializer.class) Long lineNumber,

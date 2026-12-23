@@ -2072,6 +2072,24 @@
         "required" : [ "chargeId", "description", "discountAmount", "lineNumber", "lineTotal", "originalLineNumber", "quantity", "taxAmount", "unitPrice" ],
         "type" : "object"
       },
+      "CreditNoteMoneyRequest" : {
+        "description" : "An amount to credit as it travels over the API: never a JSON number",
+        "properties" : {
+          "amount" : {
+            "description" : "Decimal amount in the minor unit of the currency, as a string",
+            "pattern" : "^\\d{1,10}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "currency" : {
+            "description" : "ISO 4217 currency code of the invoice",
+            "enum" : [ "HNL", "USD" ],
+            "pattern" : "^(HNL|USD)$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "currency" ],
+        "type" : "object"
+      },
       "CreditNoteResponse" : {
         "properties" : {
           "authorizedFrom" : {
@@ -3768,17 +3786,32 @@
         "required" : [ "grandTotal", "id", "issuedAt", "number", "paymentId", "receiverName", "status" ],
         "type" : "object"
       },
+      "IssueCreditNoteLine" : {
+        "description" : "A line of the invoice to credit and the total to credit of it",
+        "properties" : {
+          "amount" : {
+            "$ref" : "#/components/schemas/CreditNoteMoneyRequest"
+          },
+          "lineNumber" : {
+            "description" : "Position of the line in the invoice, from 1",
+            "format" : "int64",
+            "maximum" : 1000,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "amount", "lineNumber" ],
+        "type" : "object"
+      },
       "IssueCreditNoteRequest" : {
         "properties" : {
           "lines" : {
             "description" : "The lines to credit: each a line of the invoice, once, with the total to credit of it",
             "items" : {
-              "$ref" : "#/components/schemas/Line"
+              "$ref" : "#/components/schemas/IssueCreditNoteLine"
             },
             "maxItems" : 100,
-            "maxLength" : 100,
-            "minItems" : 0,
-            "minLength" : 1,
+            "minItems" : 1,
             "type" : "array"
           },
           "reason" : {

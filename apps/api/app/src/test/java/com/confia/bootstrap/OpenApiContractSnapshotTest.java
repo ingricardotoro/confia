@@ -330,6 +330,22 @@ class OpenApiContractSnapshotTest {
     }
 
     @Test
+    void theCreditNoteRequestLinesAreTheirOwnSchemaOfLineNumberAndAmount() {
+        Map<String, Object> document = parse(normalizedDocumentOf("admin"));
+        Map<String, Object> lines = asMap(asMap(schemaOf(document, "IssueCreditNoteRequest")
+                .get("properties")).get("lines"));
+
+        assertThat(lines).containsEntry("type", "array").containsEntry("minItems", 1)
+                .containsEntry("maxItems", 100).doesNotContainKeys("minLength", "maxLength");
+        assertThat(asMap(lines.get("items")))
+                .containsEntry("$ref", "#/components/schemas/IssueCreditNoteLine");
+        Map<String, Object> line = schemaOf(document, "IssueCreditNoteLine");
+        assertThat(asMap(line.get("properties"))).containsOnlyKeys("lineNumber", "amount");
+        assertThat(asList(line.get("required"))).containsExactlyInAnyOrder("lineNumber", "amount");
+        assertThat(asMap(schemaOf(document, "Line").get("properties"))).containsKey("outcome");
+    }
+
+    @Test
     void theDtoSchemaIsTheClosedListOfEightRequiredMembers() {
         Map<String, Object> dto = schemaOf(parse(normalizedDocumentOf("admin")),
                 "CurrentSessionResponse");
