@@ -240,7 +240,7 @@ export const invoiceId = (n: number): string => `00000000-0000-4000-8000-0000000
 /** The confirmed cash payment of the first scenario of the payments, which the seeded invoice was issued for. */
 export const INVOICED_PAYMENT = "00000000-0000-4000-8000-000000600003";
 
-export const seededInvoices = (): InvoiceRow[] => [
+export const seededInvoices = (issuedBy: string = ME): InvoiceRow[] => [
   {
     id: invoiceId(1),
     paymentId: INVOICED_PAYMENT,
@@ -253,7 +253,7 @@ export const seededInvoices = (): InvoiceRow[] => [
     authorizedTo: 1000,
     issuanceDeadline: "2027-03-31",
     issuedAt: "2026-11-19T15:20:00Z",
-    issuedBy: ME,
+    issuedBy,
     receiverName: "Rosa Elena Ejemplo Discua",
     receiverHasRtn: true,
     lines: [

@@ -50,7 +50,8 @@ export function PaymentDetailContainer({ paymentId }: PaymentDetailContainerProp
   // The emission points the dialog was opened with: the dialog keeps its refusal on screen even if the page reads again and the offer changes under it.
   const [issuingFrom, setIssuingFrom] = useState<readonly EmissionPoint[]>();
   const confirmed = detail.data?.status === "confirmed";
-  const lookupEnabled = confirmed && canReadInvoices;
+  // The credit a credit note left is not invoiced (the database refuses it): nothing about invoices is asked or offered for it.
+  const lookupEnabled = confirmed && canReadInvoices && detail.data?.method !== "CREDIT_NOTE";
   const invoiceLookup = usePaymentInvoice(paymentId, lookupEnabled);
   const existingInvoice = invoiceLookup.data?.items[0];
   const rangesEnabled = lookupEnabled && canIssueInvoice && invoiceLookup.isSuccess && existingInvoice === undefined;

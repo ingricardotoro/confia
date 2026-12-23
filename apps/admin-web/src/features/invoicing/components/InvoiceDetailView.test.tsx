@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { invoiceBody, invoiceLine } from "../../../shared/test-support/invoice-responses.ts";
+import { creditNoteSummary, invoiceBody, invoiceLine } from "../../../shared/test-support/invoice-responses.ts";
 import { renderWithAdminI18n } from "../../../test/render.tsx";
 import { InvoiceDetailView, type InvoiceDetailViewProps } from "./InvoiceDetailView.tsx";
 
@@ -10,7 +10,7 @@ import { InvoiceDetailView, type InvoiceDetailViewProps } from "./InvoiceDetailV
 // not apply: an invoice always has at least one line and its totals. Success: an invoice with a taxed line and an exempt one, the just-issued notice, and the
 // fiscal format said to be provisional.
 function props(override: Partial<InvoiceDetailViewProps> = {}): InvoiceDetailViewProps {
-  return { state: { kind: "ready", invoice: invoiceBody() }, backHref: "/payments", onBack: vi.fn(), onViewPayment: vi.fn(), ...override };
+  return { state: { kind: "ready", invoice: invoiceBody() }, backHref: "/payments", onBack: vi.fn(), onViewPayment: vi.fn(), creditNoteHrefOf: (note) => `/invoicing/credit-notes/${note.id}`, onViewCreditNote: vi.fn(), ...override };
 }
 
 describe("InvoiceDetailView", () => {
@@ -77,4 +77,34 @@ describe("InvoiceDetailView", () => {
     expect(screen.getByRole("link", { name: "Volver a los pagos" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Reintentar" })).not.toBeInTheDocument();
   });
+
+  it("offers «Emitir nota de crédito» only when the container passes the action, and calls it", async () => {
+    const user = userEvent.setup();
+    const onIssueCreditNote = vi.fn();
+    const { unmount } = renderWithAdminI18n(<InvoiceDetailView {...props()} />);
+    expect(screen.queryByRole("button", { name: "Emitir nota de crédito" })).not.toBeInTheDocument();
+    unmount();
+
+    renderWithAdminI18n(<InvoiceDetailView {...props({ onIssueCreditNote })} />);
+    await user.click(screen.getByRole("button", { name: "Emitir nota de crédito" }));
+
+    expect(onIssueCreditNote).toHaveBeenCalledOnce();
+  });
+
+  it("shows the empty state of the credit notes, with the way forward, when the invoice has none", () => {
+    renderWithAdminI18n(<InvoiceDetailView {...props({ onIssueCreditNote: vi.fn() })} />);
+
+    expect(screen.getByText("Esta factura no tiene notas de crédito")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Emitir la primera nota de crédito" })).toBeInTheDocument();
+  });
+
+  it("lists the credit notes of the invoice when it has them", () => {
+    const creditNotes = [creditNoteSummary({ number: "001-002-03-00000001" }), creditNoteSummary({ number: "001-002-03-00000002", reason: "other" })];
+    renderWithAdminI18n(<InvoiceDetailView {...props({ state: { kind: "ready", invoice: invoiceBody({ status: "credited", creditNotes }) } })} />);
+
+    const table = screen.getByRole("table", { name: "Notas de crédito de la factura" });
+    expect(within(table).getAllByRole("row")).toHaveLength(3);
+    expect(within(table).getByText("Otro (con explicación)")).toBeInTheDocument();
+  });
+
 });

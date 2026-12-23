@@ -20,9 +20,11 @@ export const reasonLength = (text: string): number => Array.from(text.trim()).le
 
 /**
  * Whether the interface offers the request of a reversal on this payment: it is confirmed and has no request in force (pending or approved). A declared
- * or rejected payment is rejected, never reversed, and a reversed one cannot be reversed again. Display only: the server decides again.
+ * or rejected payment is rejected, never reversed, and a reversed one cannot be reversed again. The credit a credit note left is not a payment someone made:
+ * the database refuses its reversal, so it is not offered. Display only: the server decides again.
  */
-export const mayOfferReversal = (payment: Pick<Payment, "status" | "reversal">): boolean => payment.status === "confirmed" && payment.reversal === undefined;
+export const mayOfferReversal = (payment: Pick<Payment, "status" | "reversal" | "method">): boolean =>
+  payment.status === "confirmed" && payment.reversal === undefined && payment.method !== "CREDIT_NOTE";
 
 /**
  * Whether the interface offers Approve and Reject to this account: the request waits, and it was not the account that made it. Display only: the server

@@ -4,12 +4,13 @@ import { z } from "zod";
 import type { FeatureModule } from "../../shared/navigation/navigation-entry.ts";
 import { DEFAULT_PAGE_SIZE } from "../../shared/resource-screen/list-search.ts";
 import { useListSearch } from "../../shared/resource-screen/use-list-search.ts";
+import { CreditNoteDetailContainer } from "./CreditNoteDetailContainer.tsx";
 import { InvoiceDetailContainer } from "./InvoiceDetailContainer.tsx";
 import { CaiRangeDetailContainer } from "./CaiRangeDetailContainer.tsx";
 import { CaiRangeRegistrationContainer } from "./CaiRangeRegistrationContainer.tsx";
 import { CaiRangesContainer } from "./CaiRangesContainer.tsx";
 import { InvoicingContainer } from "./InvoicingContainer.tsx";
-import { INVOICE_ISSUED_STATE, INVOICES_PATH, invoicePath } from "../../shared/navigation/invoice-paths.ts";
+import { CREDIT_NOTE_ISSUED_STATE, CREDIT_NOTES_PATH, creditNotePath, INVOICE_ISSUED_STATE, INVOICES_PATH, invoicePath } from "../../shared/navigation/invoice-paths.ts";
 import { caiRangePath, INVOICING_PATH, INVOICING_PATHS } from "./invoicing-paths.ts";
 import { caiRangesSearch, type CaiRangesSearch } from "./invoicing-search.ts";
 
@@ -56,6 +57,22 @@ function InvoiceDetailRoute() {
     if (arrived && invoiceId !== undefined) void navigate({ to: invoicePath(invoiceId), replace: true });
   }, [arrived, invoiceId, navigate]);
   return invoiceId === undefined ? null : <InvoiceDetailContainer key={invoiceId} invoiceId={invoiceId} issued={issued} />;
+}
+
+const creditNoteIssuedState = z.object({ creditNoteIssued: z.literal(true).optional().catch(undefined) });
+
+function CreditNoteDetailRoute() {
+  const params: unknown = useParams({ strict: false });
+  const { creditNoteId } = z.object({ creditNoteId: z.string().optional() }).parse(params);
+  const navigate = useNavigate();
+  const state: unknown = useLocation({ select: (location) => location.state });
+  const arrived = creditNoteIssuedState.parse(state ?? {}).creditNoteIssued === CREDIT_NOTE_ISSUED_STATE.creditNoteIssued;
+  // The announcement belongs to the arrival: it is read once, and the entry of the history is replaced without it, so a reload does not repeat it.
+  const [issued] = useState(arrived);
+  useEffect(() => {
+    if (arrived && creditNoteId !== undefined) void navigate({ to: creditNotePath(creditNoteId), replace: true });
+  }, [arrived, creditNoteId, navigate]);
+  return creditNoteId === undefined ? null : <CreditNoteDetailContainer key={creditNoteId} creditNoteId={creditNoteId} issued={issued} />;
 }
 
 /** The part of the address after the area, which is how a child route names itself. */
@@ -105,6 +122,8 @@ export const invoicingFeature: FeatureModule = {
         createRoute({ getParentRoute: () => area, path: `${below(INVOICING_PATHS.caiRanges)}/$caiRangeId`, component: CaiRangeDetailRoute }),
         // An invoice is reached from the payment it was issued for (or by its address) and has no list of its own yet: the route is the detail alone.
         createRoute({ getParentRoute: () => area, path: `${below(INVOICES_PATH)}/$invoiceId`, component: InvoiceDetailRoute }),
+        // A credit note is reached from the invoice it corrects (or by its address) and has no list of its own: the route is the detail alone.
+        createRoute({ getParentRoute: () => area, path: `${below(CREDIT_NOTES_PATH)}/$creditNoteId`, component: CreditNoteDetailRoute }),
       ]),
     ];
   },

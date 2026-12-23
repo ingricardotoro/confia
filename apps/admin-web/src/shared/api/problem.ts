@@ -110,6 +110,13 @@ export const KNOWN_PROBLEM_CODES = [
   "invoice-receiver-missing",
   "payment-nothing-to-invoice",
   "payment-invoiced",
+  "credit-note-exceeds-uncredited",
+  "credit-note-reason-required",
+  "credit-note-same-actor",
+  "credit-note-invoice-voided",
+  "credit-note-exceeds-charge-posting",
+  "credit-note-students-differ",
+  "invalid-fiscal-document",
 ] as const;
 
 export type ProblemCode = (typeof KNOWN_PROBLEM_CODES)[number];

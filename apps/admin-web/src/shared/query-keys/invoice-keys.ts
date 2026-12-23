@@ -19,3 +19,10 @@ export const caiRangeReadKeys = {
   all: ["invoicing", "cai-ranges"] as const,
   list: (params: object) => [...caiRangeReadKeys.all, "list", params] as const,
 };
+
+/** The credit notes, general to specific, like the invoices: everything they show, every detail, one detail. */
+export const creditNoteKeys = {
+  all: ["invoicing", "credit-notes"] as const,
+  details: () => [...creditNoteKeys.all, "detail"] as const,
+  detail: (id: string) => [...creditNoteKeys.details(), id] as const,
+};

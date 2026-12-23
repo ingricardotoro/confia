@@ -9,7 +9,7 @@ import { PROBLEM_KEYS } from "./problem-keys.ts";
 const CATALOG_KEYS = flattenCatalogKeys(admin);
 
 describe("PROBLEM_KEYS", () => {
-  it("names exactly the forty-two codes and the unknown case", () => {
+  it("names exactly the known codes and the unknown case", () => {
     expect(Object.keys(PROBLEM_KEYS).sort()).toEqual([...KNOWN_PROBLEM_CODES, "unknown"].sort());
   });
 
@@ -123,6 +123,13 @@ describe("PROBLEM_KEYS", () => {
     ["invoice-receiver-missing", "problem.invoiceReceiverMissing"],
     ["payment-nothing-to-invoice", "problem.paymentNothingToInvoice"],
     ["payment-invoiced", "problem.paymentInvoiced"],
+    ["credit-note-exceeds-uncredited", "problem.creditNoteExceedsUncredited"],
+    ["credit-note-reason-required", "problem.creditNoteReasonRequired"],
+    ["credit-note-same-actor", "problem.creditNoteSameActor"],
+    ["credit-note-invoice-voided", "problem.creditNoteInvoiceVoided"],
+    ["credit-note-exceeds-charge-posting", "problem.creditNoteExceedsChargePosting"],
+    ["credit-note-students-differ", "problem.creditNoteStudentsDiffer"],
+    ["invalid-fiscal-document", "problem.invalidFiscalDocument"],
   ] as const)("maps %s to %s", (code, key) => {
     expect(PROBLEM_KEYS[code]).toBe(key);
   });

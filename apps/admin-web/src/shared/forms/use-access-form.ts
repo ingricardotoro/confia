@@ -25,6 +25,8 @@ export type FieldReason =
   | "amount-format"
   | "amount-positive"
   | "amount-above-outstanding"
+  | "amount-above-uncredited"
+  | "no-line-credited"
   | "rate-format"
   | "rate-range"
   | "validity-order"

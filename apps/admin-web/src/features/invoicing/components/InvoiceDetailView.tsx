@@ -5,7 +5,8 @@ import { formatInstant, formatIsoDate } from "../../../shared/format/format-date
 import { BackLink } from "../../../shared/layout/components/BackLink.tsx";
 import type { ResourceNotice } from "../../../shared/resource-screen/components/ResourceScreen.tsx";
 import { formatCount } from "../format-count.ts";
-import type { Invoice, InvoiceStatus } from "../invoicing-types.ts";
+import type { CreditNoteSummary, Invoice, InvoiceStatus } from "../invoicing-types.ts";
+import { CreditNotesList } from "./CreditNotesList.tsx";
 import { InvoiceLinesTable } from "./InvoiceLinesTable.tsx";
 
 export type InvoiceDetailState =
@@ -23,6 +24,11 @@ export interface InvoiceDetailViewProps {
   readonly backHref: string;
   readonly onBack: () => void;
   readonly onViewPayment: (paymentId: string) => void;
+  /** Opens the credit note form. Absent when the person may not issue one or the invoice has nothing left to credit: then no action is offered. */
+  readonly onIssueCreditNote?: (() => void) | undefined;
+  /** The address of a credit note of the invoice, and the way to open it. */
+  readonly creditNoteHrefOf: (note: CreditNoteSummary) => string;
+  readonly onViewCreditNote: (note: CreditNoteSummary) => void;
 }
 
 function Item({ term, children }: { readonly term: string; readonly children: ReactNode }) {
@@ -54,7 +60,7 @@ function InvoiceStatusBadge({ status, size = "sm" }: { readonly status: InvoiceS
  * time of Honduras, the issuer, the receiver (whose RTN is never in the answer, so only whether one exists is said), the lines, the totals and the hash of the
  * content. Every amount is the server own, written as it arrived. The page says in words that the fiscal format is provisional until the accountant validates it.
  */
-export function InvoiceDetailView({ state, notice, backHref, onBack, onViewPayment }: InvoiceDetailViewProps) {
+export function InvoiceDetailView({ state, notice, backHref, onBack, onViewPayment, onIssueCreditNote, creditNoteHrefOf, onViewCreditNote }: InvoiceDetailViewProps) {
   const { t } = useAdminText();
   const back = <BackLink href={backHref} label={t("invoicing.invoices.detail.back")} onBack={onBack} />;
 
@@ -113,15 +119,22 @@ export function InvoiceDetailView({ state, notice, backHref, onBack, onViewPayme
         }
         status={<InvoiceStatusBadge status={invoice.status} size="md" />}
         actions={
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              onViewPayment(invoice.paymentId);
-            }}
-          >
-            {t("invoicing.invoices.detail.viewPayment")}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {onIssueCreditNote === undefined ? null : (
+              <Button variant="primary" size="sm" onClick={onIssueCreditNote}>
+                {t("invoicing.creditNotes.issue")}
+              </Button>
+            )}
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                onViewPayment(invoice.paymentId);
+              }}
+            >
+              {t("invoicing.invoices.detail.viewPayment")}
+            </Button>
+          </div>
         }
       />
       <div aria-live="polite" aria-atomic="true" className="empty:hidden">
@@ -213,6 +226,22 @@ export function InvoiceDetailView({ state, notice, backHref, onBack, onViewPayme
           </dd>
         </dl>
       </Card>
+      <h3 className="text-base font-semibold text-text-primary">{t("invoicing.creditNotes.heading")}</h3>
+      <CreditNotesList
+        notes={invoice.creditNotes ?? []}
+        hrefOf={creditNoteHrefOf}
+        onOpen={onViewCreditNote}
+        emptyAction={
+          onIssueCreditNote === undefined
+            ? {
+                label: t("invoicing.creditNotes.emptyViewPayment"),
+                onAction: () => {
+                  onViewPayment(invoice.paymentId);
+                },
+              }
+            : { label: t("invoicing.creditNotes.emptyIssue"), onAction: onIssueCreditNote }
+        }
+      />
     </section>
   );
 }

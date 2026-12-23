@@ -1,10 +1,15 @@
 import { useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 import { useAdminText } from "../../i18n/use-admin-text.ts";
 import { ApiFailure } from "../../shared/api/api-failure.ts";
+import { CREDIT_NOTE_ISSUED_STATE, creditNotePath } from "../../shared/navigation/invoice-paths.ts";
 import { PAYMENTS_PATH, paymentPath } from "../../shared/navigation/payment-paths.ts";
+import { usePermissions } from "../../shared/permissions/permissions.tsx";
 import type { ResourceNotice } from "../../shared/resource-screen/components/ResourceScreen.tsx";
 import { loadFailureOf } from "../../shared/resource-screen/resource-failure.ts";
 import { InvoiceDetailView, type InvoiceDetailState } from "./components/InvoiceDetailView.tsx";
+import { mayOfferCreditNote } from "./credit-note-model.ts";
+import { IssueCreditNoteContainer } from "./IssueCreditNoteContainer.tsx";
 import { useInvoiceDetail } from "./use-invoice-queries.ts";
 
 export interface InvoiceDetailContainerProps {
@@ -14,15 +19,19 @@ export interface InvoiceDetailContainerProps {
 }
 
 /**
- * One invoice, read only. An invoice is never edited, voided or deleted here (voids and credit notes are a later cut), so the screen offers no write:
- * it shows what the server holds, as it holds it, and links back to the payment it came from. A person who arrives from the issuance is told that the
+ * One invoice. An invoice is never edited or deleted, and its void is a later cut. The one write it offers is «Emitir nota de crédito» (invoicing-credit-notes
+ * cut), to a session with `invoicing:void`, on an invoice that is not voided and has something left to credit: an explicit two-step dialog, and the server decides
+ * again (the permission, that the person is not who issued the invoice, what is left of each line, the range of credit notes). Otherwise it shows what the server
+ * holds, as it holds it (with the credit notes of the invoice and what is left of each line), and links back to the payment it came from. A person who arrives from the issuance is told that the
  * invoice was just issued. The interface hides nothing the server would refuse beyond the route guard (`invoicing:read`): the server decides who reads
  * which invoice, and answers 404 for one that is not in reach.
  */
 export function InvoiceDetailContainer({ invoiceId, issued = false }: InvoiceDetailContainerProps) {
   const { t } = useAdminText();
   const navigate = useNavigate();
+  const { can } = usePermissions();
   const detail = useInvoiceDetail(invoiceId);
+  const [crediting, setCrediting] = useState(false);
 
   function stateOf(): InvoiceDetailState {
     if (detail.data !== undefined) return { kind: "ready", invoice: detail.data };
@@ -45,13 +54,40 @@ export function InvoiceDetailContainer({ invoiceId, issued = false }: InvoiceDet
   const notice: ResourceNotice | undefined =
     issued && state.kind === "ready" ? { tone: "success", message: t("invoicing.invoices.detail.issuedNotice", { number: state.invoice.number }) } : undefined;
 
+  const invoice = state.kind === "ready" ? state.invoice : undefined;
+  const mayCredit = invoice !== undefined && can("invoicing:void") && mayOfferCreditNote(invoice);
+
   return (
-    <InvoiceDetailView
-      state={state}
-      notice={notice}
-      backHref={PAYMENTS_PATH}
-      onBack={() => void navigate({ to: PAYMENTS_PATH })}
-      onViewPayment={(paymentId) => void navigate({ to: paymentPath(paymentId) })}
-    />
+    <>
+      <InvoiceDetailView
+        state={state}
+        notice={notice}
+        backHref={PAYMENTS_PATH}
+        onBack={() => void navigate({ to: PAYMENTS_PATH })}
+        onViewPayment={(paymentId) => void navigate({ to: paymentPath(paymentId) })}
+        onIssueCreditNote={
+          mayCredit
+            ? () => {
+                setCrediting(true);
+              }
+            : undefined
+        }
+        creditNoteHrefOf={(note) => creditNotePath(note.id)}
+        onViewCreditNote={(note) => void navigate({ to: creditNotePath(note.id) })}
+      />
+      {invoice === undefined || !crediting ? null : (
+        <IssueCreditNoteContainer
+          invoice={invoice}
+          onClose={() => {
+            setCrediting(false);
+          }}
+          onIssued={(note) => {
+            setCrediting(false);
+            // The router types the history state as an interface the app does not extend, so the state is passed as the router takes it.
+            void navigate({ to: creditNotePath(note.id), state: CREDIT_NOTE_ISSUED_STATE as never });
+          }}
+        />
+      )}
+    </>
   );
 }

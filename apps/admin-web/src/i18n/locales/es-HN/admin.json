@@ -165,7 +165,14 @@
     "caiRangeDeadlinePassed": "La fecha límite de emisión del rango CAI de este punto de emisión ya pasó, así que no se emitió la factura y no se consumió ningún número. Registre y active un rango nuevo autorizado por el SAR.",
     "invoiceReceiverMissing": "El pago no tiene un encargado y el estudiante no tiene un responsable de facturación vigente, así que no hay a quién dirigir la factura y no se emitió. Registre el responsable de facturación del estudiante y vuelva a intentar.",
     "paymentNothingToInvoice": "Este pago no se aplicó a ningún cargo, así que no hay nada que facturar y no se emitió la factura.",
-    "paymentInvoiced": "Este pago ya tiene una factura emitida, así que no se puede reversar. Mientras no exista la anulación de facturas ni la nota de crédito, un pago facturado se queda como está. Consulte a un administrador."
+    "paymentInvoiced": "Este pago ya tiene una factura emitida, así que no se puede reversar. Para devolver el dinero, emita una nota de crédito de la factura: lo acreditado queda como saldo a favor del estudiante y se puede aplicar, transferir o reembolsar.",
+    "creditNoteExceedsUncredited": "Una línea acredita más de lo que le queda por acreditar (otra nota de crédito pudo emitirse mientras tanto), así que no se emitió la nota y no se consumió ningún número. Los datos ya se actualizaron: revise los importes pendientes de cada línea.",
+    "creditNoteReasonRequired": "El motivo «Otro» necesita una explicación escrita, así que no se emitió la nota. Escriba la explicación e intente de nuevo.",
+    "creditNoteSameActor": "Quien emitió la factura no puede emitir su nota de crédito, así que no se emitió. Pida a otra persona con el permiso de anular y acreditar que la emita.",
+    "creditNoteInvoiceVoided": "La factura está anulada y una factura anulada no se acredita, así que no se emitió la nota. Los datos ya se actualizaron.",
+    "creditNoteExceedsChargePosting": "La nota acreditaría más de lo que el libro mayor registró para uno de los cargos de la factura, así que no se emitió y no se consumió ningún número. Consulte a Contabilidad.",
+    "creditNoteStudentsDiffer": "Alguna de las líneas elegidas corresponde a un cargo de otro estudiante distinto del que recibió el pago. Una nota de crédito deja el saldo a favor de un solo estudiante, así que no se emitió. Acredite solo las líneas de un estudiante o consulte a Contabilidad.",
+    "invalidFiscalDocument": "Las líneas o los importes de la nota no son válidos para un documento fiscal, así que no se emitió. Revise los importes e intente de nuevo."
   },
   "field": {
     "required": "Este dato es obligatorio.",
@@ -3264,7 +3271,8 @@
           "discount": "Descuento",
           "taxRate": "Tasa de impuesto",
           "tax": "Impuesto",
-          "total": "Total de la línea"
+          "total": "Total de la línea",
+          "uncredited": "Por acreditar"
         },
         "taxRateValue": "{rate} %",
         "taxExempt": "Exento",
@@ -3281,6 +3289,130 @@
       "rangeOrder": "El último número no puede ser menor que el primero.",
       "deadlineOrder": "La fecha límite de emisión debe ser posterior a la fecha de autorización.",
       "selfApproval": "Quien registró el rango no puede activarlo. Pida a otro Super Administrador que lo active."
+    },
+    "creditNotes": {
+      "heading": "Notas de crédito",
+      "listCaption": "Notas de crédito de la factura",
+      "listEmptyTitle": "Esta factura no tiene notas de crédito",
+      "listEmptyDescription": "Cuando se emita una nota de crédito para corregir esta factura, aparecerá aquí.",
+      "columns": {
+        "number": "Número",
+        "issuedAt": "Emitida el",
+        "reason": "Motivo",
+        "total": "Total acreditado"
+      },
+      "open": "Ver la nota de crédito {number}",
+      "issue": "Emitir nota de crédito",
+      "reasons": {
+        "amount_error": "Error en el monto",
+        "concept_error": "Error en el concepto",
+        "later_scholarship_or_discount": "Beca o descuento posterior",
+        "payment_refund": "Devolución del pago",
+        "other": "Otro (con explicación)"
+      },
+      "form": {
+        "title": "Emitir una nota de crédito",
+        "description": "Elija cuánto se acredita de cada línea de la factura, con un máximo de lo que le queda por acreditar, y el motivo. Antes de emitirla se le pedirá confirmar.",
+        "linesHeading": "Importe a acreditar por línea",
+        "linesHelp": "El importe incluye el impuesto de la línea. Deje vacía la línea que no se acredita.",
+        "lineLabel": "Importe a acreditar de la línea {number}: {description}",
+        "uncredited": "Por acreditar",
+        "creditRest": "Acreditar todo lo pendiente de la línea {number}",
+        "creditRestShort": "Todo lo pendiente",
+        "reason": "Motivo",
+        "reasonPlaceholder": "Elija un motivo",
+        "reasonText": "Explicación",
+        "reasonTextHelp": "Obligatoria cuando el motivo es «Otro». No escriba datos personales del estudiante.",
+        "submit": "Revisar la nota de crédito",
+        "sending": "Preparando la revisión."
+      },
+      "confirm": {
+        "title": "Confirmar la nota de crédito",
+        "description": "Revise lo que se va a emitir. Al confirmar no hay marcha atrás.",
+        "linesHeading": "Líneas que se acreditan",
+        "reason": "Motivo",
+        "reasonText": "Explicación",
+        "consequence": "La nota de crédito es un documento fiscal: toma el siguiente número del rango CAI de notas de crédito y no se puede editar, borrar ni reemplazar. Reversa en el libro mayor lo acreditado y lo deja como saldo a favor del estudiante, que después se puede aplicar, transferir o reembolsar. El total de la nota lo calcula el servidor al emitirla.",
+        "provisional": "Los valores fiscales de la nota (líneas, impuesto y formato del número) son provisionales hasta que el contador los valide.",
+        "submit": "Emitir nota de crédito",
+        "back": "Volver a editar",
+        "sending": "Emitiendo la nota de crédito.",
+        "invoice": "Factura que se corrige",
+        "lineLabel": "Línea {number}: {description}"
+      },
+      "errors": {
+        "amountAboveUncredited": "El importe supera lo que le queda por acreditar a esta línea.",
+        "noLineCredited": "Escriba el importe que se acredita en al menos una línea.",
+        "noActiveRange": "No hay un rango CAI activo de notas de crédito para el establecimiento y el punto de emisión de la factura, así que no se emitió la nota y no se consumió ningún número. Pida que se registre y active un rango de notas de crédito."
+      },
+      "detail": {
+        "back": "Volver a la factura",
+        "backGeneric": "Volver a los pagos",
+        "heading": "Nota de crédito",
+        "loading": "Cargando la nota de crédito.",
+        "loadFailed": "No se pudo cargar la nota de crédito",
+        "notFoundTitle": "No encontramos esta nota de crédito",
+        "notFoundDescription": "La nota no existe, es de otra institución o no está entre las que puede consultar. Vuelva a los pagos para buscar el pago de origen.",
+        "forbiddenTitle": "No tiene acceso a las notas de crédito",
+        "forbiddenDescription": "Su cuenta no tiene permiso para consultar documentos fiscales. Si lo necesita para su trabajo, solicítelo a un administrador de su institución.",
+        "issuedNotice": "Se emitió la nota de crédito {number}. Quedó registrada con su número, ya no se puede editar ni borrar, y lo acreditado quedó como saldo a favor del estudiante.",
+        "provisionalTitle": "Formato fiscal provisional",
+        "provisionalNote": "El formato de esta nota (numeración, líneas, impuesto y leyendas) es provisional hasta que el contador lo valide. Todavía no es un documento fiscal definitivo.",
+        "summaryHeading": "Datos de la nota",
+        "summary": "Datos de la nota de crédito",
+        "issuerHeading": "Emisor",
+        "issuer": "Datos del emisor",
+        "receiverHeading": "Receptor",
+        "receiver": "Datos del receptor",
+        "linesHeading": "Líneas acreditadas",
+        "linesCaption": "Líneas de la nota de crédito",
+        "linesEmptyTitle": "Esta nota no tiene líneas",
+        "linesEmptyDescription": "Una nota emitida siempre tiene al menos una línea. Si ve este mensaje, avise a soporte con el número de la nota.",
+        "totalsHeading": "Totales",
+        "totals": "Totales de la nota de crédito",
+        "viewInvoice": "Ver la factura original",
+        "viewPayment": "Ver el pago de origen",
+        "fields": {
+          "number": "Número",
+          "status": "Estado",
+          "issuedAt": "Emitida el",
+          "issuedBy": "Emitida por (cuenta)",
+          "originalInvoice": "Factura original",
+          "reason": "Motivo",
+          "reasonText": "Explicación",
+          "cai": "CAI",
+          "authorizedRange": "Rango autorizado",
+          "issuanceDeadline": "Fecha límite de emisión",
+          "contentHash": "Huella del contenido (SHA-256)",
+          "issuerName": "Nombre",
+          "issuerRtn": "RTN",
+          "issuerAddress": "Dirección",
+          "receiverName": "Nombre",
+          "receiverRtn": "RTN",
+          "subtotal": "Subtotal",
+          "discountTotal": "Descuento",
+          "taxTotal": "Impuesto",
+          "grandTotal": "Total acreditado"
+        },
+        "columns": {
+          "description": "Descripción",
+          "originalLine": "Línea de la factura",
+          "quantity": "Cantidad",
+          "unitPrice": "Precio unitario",
+          "discount": "Descuento",
+          "taxRate": "Tasa de impuesto",
+          "tax": "Impuesto",
+          "total": "Total de la línea"
+        },
+        "statuses": {
+          "issued": "Emitida"
+        },
+        "taxExempt": "Exento",
+        "taxRateValue": "{rate} %",
+        "rangeValue": "{from} a {to}"
+      },
+      "emptyIssue": "Emitir la primera nota de crédito",
+      "emptyViewPayment": "Ver el pago de esta factura"
     }
   },
   "scholarships": {

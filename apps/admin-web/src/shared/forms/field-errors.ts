@@ -80,6 +80,10 @@ export function fieldErrorKey(reason: string): AdminKey {
       return "catalog.priceLists.errors.amountPositive";
     case "amount-above-outstanding":
       return "charges.adjustment.errors.amountAboveOutstanding";
+    case "amount-above-uncredited":
+      return "invoicing.creditNotes.errors.amountAboveUncredited";
+    case "no-line-credited":
+      return "invoicing.creditNotes.errors.noLineCredited";
     case "date-range":
     case "validity-day":
       return "catalog.priceLists.errors.dateRange";

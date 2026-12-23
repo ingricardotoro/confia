@@ -1,10 +1,13 @@
 import {
   CaiRangePageResponse,
   CaiRangeResponse,
+  CreditNoteResponse,
   InvoicePageResponse,
   InvoiceResponse,
   type CaiRangePageResponseOutput,
   type CaiRangeResponseOutput,
+  type CreditNoteResponseOutput,
+  type IssueCreditNoteRequest,
   type InvoicePageResponseOutput,
   type InvoiceResponseOutput,
   type IssueInvoiceRequest,
@@ -85,3 +88,25 @@ export const getInvoice = (token: string, id: string): Promise<ApiResult<Invoice
  */
 export const issueInvoice = (token: string, body: IssueInvoiceRequest, idempotencyKey: string): Promise<ApiResult<Invoice>> =>
   request({ method: "POST", path: `${BASE}/invoices`, headers: { ...bearer(token), "Idempotency-Key": idempotencyKey }, body, schema: InvoiceResponse });
+
+export type CreditNote = CreditNoteResponseOutput;
+
+const creditNotePath = (id: string): string => `${BASE}/credit-notes/${encodeURIComponent(id)}`;
+
+/** One credit note with its lines, the invoice it corrects, its reason, issuer, totals, CAI and content hash. */
+export const getCreditNote = (token: string, id: string): Promise<ApiResult<CreditNote>> =>
+  request({ method: "GET", path: creditNotePath(id), headers: bearer(token), schema: CreditNoteResponse });
+
+/**
+ * Issues a credit note of an invoice, line by line. It takes a correlative that is never given back and moves the ledger, so it carries the
+ * `Idempotency-Key` of the person's intent: the same key and the same request answer the note that exists, never a second one. The amounts are the
+ * ones the person typed, as text; the totals of the note come back from the server.
+ */
+export const issueCreditNote = (token: string, invoiceId: string, body: IssueCreditNoteRequest, idempotencyKey: string): Promise<ApiResult<CreditNote>> =>
+  request({
+    method: "POST",
+    path: `${invoicePath(invoiceId)}/credit-notes`,
+    headers: { ...bearer(token), "Idempotency-Key": idempotencyKey },
+    body,
+    schema: CreditNoteResponse,
+  });

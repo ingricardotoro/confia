@@ -32,7 +32,11 @@ describe("the reversal model", () => {
     ["rejected", "rejected", undefined, false],
     ["reversed", "reversed", undefined, false],
   ] as const)("offers the request of a reversal on a payment that is %s: %s", (_name, status, reversal, offered) => {
-    expect(mayOfferReversal({ status, reversal })).toBe(offered);
+    expect(mayOfferReversal({ status, reversal, method: "CASH" })).toBe(offered);
+  });
+
+  it("does not offer the request of a reversal on the credit a credit note left, which the database refuses", () => {
+    expect(mayOfferReversal({ status: "confirmed", reversal: undefined, method: "CREDIT_NOTE" })).toBe(false);
   });
 
   it("offers the decision only on a pending request made by another account", () => {

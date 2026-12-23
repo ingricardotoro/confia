@@ -198,11 +198,29 @@ const CAI_CONFLICTING = `${CAI_RANGES}/00000000-0000-4000-8000-0000000b0006`;
  */
 const INVOICE_ISSUED = "/invoicing/invoices/00000000-0000-4000-8000-0000000e0001";
 const INVOICE_MISSING = "/invoicing/invoices/00000000-0000-4000-8000-0000000e0999";
+/**
+ * The credit notes (invoicing-credit-notes cut): the invoice that another account issued (the preset `invoicing-credit`), so the signed in session may credit it, its two steps
+ * of the form, a refusal inside the confirmation, the credit note that the issuance opens, and one that does not exist.
+ */
+/** The address of the first credit note the simulator issues (a label of the combination: the page is reached by issuing the note). */
+const CREDIT_NOTE_ISSUED = "/invoicing/credit-notes/00000000-0000-4000-8000-0000000f0101";
+const CREDIT_NOTE_MISSING = "/invoicing/credit-notes/00000000-0000-4000-8000-0000000f0999";
 const PAYMENT_WITH_INVOICE = PAYMENT_CONFIRMED;
 const PAYMENT_TO_INVOICE = `${PAYMENTS}/00000000-0000-4000-8000-000000600004`;
 
 /** A route of the invoicing with the cookies of a signed in session: the same way in as the catalog's. */
 const openInvoicingRoute = (page: Page, path: string): Promise<void> => openCatalogRoute(page, path);
+
+/** Opens the invoice, fills the first step of the credit note (all that is left of the first line, the reason «Error en el monto») and goes to the confirmation. */
+async function reviewCreditNote(page: Page): Promise<void> {
+  await openInvoicingRoute(page, INVOICE_ISSUED);
+  await page.getByRole("button", { name: "Emitir nota de crédito" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Emitir una nota de crédito" });
+  await dialog.getByRole("button", { name: "Acreditar todo lo pendiente de la línea 1" }).click();
+  await dialog.getByLabel(/^Motivo/).selectOption({ label: "Error en el monto" });
+  await dialog.getByRole("button", { name: "Revisar la nota de crédito" }).click();
+  await page.getByRole("dialog", { name: "Confirmar la nota de crédito" }).waitFor();
+}
 
 /** Opens the registration screen by its address, with the form on screen: it is a page, so there is no slide-in to wait for. */
 async function openCaiRegistration(page: Page): Promise<void> {
@@ -2576,5 +2594,63 @@ export const MATRIX: readonly GateCombination[] = [
     preset: "invoicing-issue-no-range",
     arrange: (page) => openPaymentsRoute(page, PAYMENT_TO_INVOICE),
     expected: (page) => page.getByText("No hay un rango CAI activo para facturas"),
+  },
+  // The credit notes (invoicing-credit-notes cut): the invoice with the action and the empty list of notes, the first step of the form, the confirmation, the refusal inside it
+  // (no range of credit notes), the credit note itself (reached by issuing it) and one that does not exist.
+  {
+    route: INVOICE_ISSUED,
+    state: "credit-note-action",
+    preset: "invoicing-credit",
+    arrange: (page) => openInvoicingRoute(page, INVOICE_ISSUED),
+    expected: (page) => page.getByRole("button", { name: "Emitir nota de crédito" }).first(),
+  },
+  {
+    route: INVOICE_ISSUED,
+    state: "credit-note-form",
+    preset: "invoicing-credit",
+    opensDialog: true,
+    arrange: async (page) => {
+      await openInvoicingRoute(page, INVOICE_ISSUED);
+      await page.getByRole("button", { name: "Emitir nota de crédito" }).first().click();
+    },
+    expected: (page) => page.getByRole("dialog", { name: "Emitir una nota de crédito" }),
+  },
+  {
+    route: INVOICE_ISSUED,
+    state: "credit-note-confirm",
+    preset: "invoicing-credit",
+    opensDialog: true,
+    arrange: async (page) => {
+      await reviewCreditNote(page);
+    },
+    expected: (page) => page.getByRole("dialog", { name: "Confirmar la nota de crédito" }),
+  },
+  {
+    route: INVOICE_ISSUED,
+    state: "credit-note-refused",
+    preset: "invoicing-credit-no-range",
+    opensDialog: true,
+    arrange: async (page) => {
+      await reviewCreditNote(page);
+      await page.getByRole("dialog").getByRole("button", { name: "Emitir nota de crédito" }).click();
+    },
+    expected: (page) => page.getByRole("dialog").getByRole("alert").filter({ hasText: "rango CAI activo de notas de crédito" }),
+  },
+  {
+    route: CREDIT_NOTE_ISSUED,
+    state: "credit-note-ready",
+    preset: "invoicing-credit",
+    arrange: async (page) => {
+      await reviewCreditNote(page);
+      await page.getByRole("dialog").getByRole("button", { name: "Emitir nota de crédito" }).click();
+    },
+    expected: (page) => page.getByRole("heading", { level: 2, name: "001-002-03-00000001" }),
+  },
+  {
+    route: CREDIT_NOTE_MISSING,
+    state: "not-found",
+    preset: "invoicing-credit",
+    arrange: (page) => openInvoicingRoute(page, CREDIT_NOTE_MISSING),
+    expected: (page) => page.getByText("No encontramos esta nota de crédito"),
   },
 ];

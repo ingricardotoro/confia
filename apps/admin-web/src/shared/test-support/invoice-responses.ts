@@ -1,7 +1,9 @@
 import {
+  CreditNoteResponse,
   InvoicePageResponse,
   InvoiceResponse,
   InvoiceSummaryResponse,
+  type CreditNoteResponseOutput,
   type InvoiceResponseOutput,
   type InvoiceSummaryResponseOutput,
 } from "@confia/contracts/admin";
@@ -53,6 +55,7 @@ export function invoiceLine(override: Partial<InvoiceLineBody> = {}): InvoiceLin
     taxRatePercent: "15.0000",
     taxAmount: HNL("150.00"),
     lineTotal: HNL("1150.00"),
+    uncreditedTotal: HNL("1150.00"),
     ...override,
   };
 }
@@ -113,4 +116,77 @@ export function invoicePage(
 ): ContractResponse {
   const body = checked("Invoices page", InvoicePageResponse, { items, page: paging.page ?? 0, size: paging.size ?? 1, total: paging.total ?? items.length });
   return { status: 200, body, contentType: JSON_TYPE };
+}
+
+export type CreditNoteLineBody = CreditNoteResponseOutput["lines"][number];
+export type CreditNoteSummaryBody = NonNullable<InvoiceResponseOutput["creditNotes"]>[number];
+
+/** A line of a credit note: the whole first line of the invoice of the tests, credited. */
+export function creditNoteLine(override: Partial<CreditNoteLineBody> = {}): CreditNoteLineBody {
+  return {
+    lineNumber: 1,
+    originalLineNumber: 1,
+    chargeId: "00000000-0000-4000-8000-000000c10001",
+    description: "Mensualidad 2026-11",
+    quantity: 1,
+    unitPrice: HNL("1000.00"),
+    discountAmount: HNL("0.00"),
+    taxRatePercent: "15.0000",
+    taxAmount: HNL("150.00"),
+    lineTotal: HNL("1150.00"),
+    ...override,
+  };
+}
+
+/** A credit note as the server answers it: one line, the whole of the first line of the invoice of the tests, issued by a fictitious institution. */
+export function creditNoteBody(override: Partial<CreditNoteResponseOutput> = {}): CreditNoteResponseOutput {
+  return checked("CreditNoteResponse", CreditNoteResponse, {
+    id: crypto.randomUUID(),
+    number: "001-002-03-00000001",
+    establishmentCode: "001",
+    emissionPointCode: "002",
+    typeCode: "03",
+    sequenceNumber: 1,
+    documentType: "credit_note",
+    status: "issued",
+    caiRangeId: "00000000-0000-4000-8000-0000000b0007",
+    cai: "C3D4E5-F6A7B8",
+    authorizedFrom: 1,
+    authorizedTo: 500,
+    issuanceDeadline: "2027-03-31",
+    issuedAt: STAMP,
+    issuedBy: "00000000-0000-4000-8000-0000000000a2",
+    originalInvoiceId: "00000000-0000-4000-8000-0000000e0001",
+    originalInvoiceNumber: "001-002-01-00000007",
+    paymentId: "00000000-0000-4000-8000-0000000d0001",
+    reason: "amount_error",
+    reasonText: null,
+    issuer: { name: "Colegio Ejemplo", rtn: "08011999000001", address: "Barrio Ejemplo, Tegucigalpa" },
+    receiverName: "Rosa Elena Ejemplo Discua",
+    receiverHasRtn: false,
+    lines: [creditNoteLine()],
+    subtotal: HNL("1000.00"),
+    discountTotal: HNL("0.00"),
+    taxTotal: HNL("150.00"),
+    grandTotal: HNL("1150.00"),
+    contentHash: "b4f1c0de9b7a4d5e8f60123456789abcdef0123456789abcdef0123456789abd",
+    ...override,
+  });
+}
+
+/** What the invoice lists of one of its credit notes. */
+export function creditNoteSummary(override: Partial<CreditNoteSummaryBody> = {}): CreditNoteSummaryBody {
+  return {
+    id: crypto.randomUUID(),
+    number: "001-002-03-00000001",
+    issuedAt: STAMP,
+    reason: "amount_error",
+    grandTotal: HNL("1150.00"),
+    ...override,
+  };
+}
+
+/** The credit note a read (200) or an issuance (201) answers with. */
+export function creditNoteRecord(row: unknown, status: 200 | 201 = 200): ContractResponse {
+  return { status, body: checked("Credit note record", CreditNoteResponse, row), contentType: JSON_TYPE };
 }

@@ -13,3 +13,10 @@ export const invoicePath = (id: string): string => `${INVOICES_PATH}/${encodeURI
  * not in the address: a shared link never repeats the announcement.
  */
 export const INVOICE_ISSUED_STATE = { invoiceIssued: true } as const;
+
+/** The address of the credit notes and of one of them. The id is encoded, so it can never change the path. */
+export const CREDIT_NOTES_PATH = "/invoicing/credit-notes";
+export const creditNotePath = (id: string): string => `${CREDIT_NOTES_PATH}/${encodeURIComponent(id)}`;
+
+/** What the issuance of a credit note leaves in the history entry of the note it opens, so the note can say that it was just issued. */
+export const CREDIT_NOTE_ISSUED_STATE = { creditNoteIssued: true } as const;

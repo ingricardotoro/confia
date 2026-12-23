@@ -116,5 +116,12 @@ export const PROBLEM_KEYS: Readonly<Record<ProblemCode | "unknown", AdminKey>> =
   "invoice-receiver-missing": "problem.invoiceReceiverMissing",
   "payment-nothing-to-invoice": "problem.paymentNothingToInvoice",
   "payment-invoiced": "problem.paymentInvoiced",
+  "credit-note-exceeds-uncredited": "problem.creditNoteExceedsUncredited",
+  "credit-note-reason-required": "problem.creditNoteReasonRequired",
+  "credit-note-same-actor": "problem.creditNoteSameActor",
+  "credit-note-invoice-voided": "problem.creditNoteInvoiceVoided",
+  "credit-note-exceeds-charge-posting": "problem.creditNoteExceedsChargePosting",
+  "credit-note-students-differ": "problem.creditNoteStudentsDiffer",
+  "invalid-fiscal-document": "problem.invalidFiscalDocument",
   unknown: "problem.unexpected",
 };

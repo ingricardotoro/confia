@@ -116,6 +116,7 @@ describe("the routes and the screens", () => {
       "/invoicing/cai-ranges",
       "/invoicing/cai-ranges/$caiRangeId",
       "/invoicing/cai-ranges/new",
+      "/invoicing/credit-notes/$creditNoteId",
       "/invoicing/invoices/$invoiceId",
       "/ledger",
       "/ledger/accounts",
