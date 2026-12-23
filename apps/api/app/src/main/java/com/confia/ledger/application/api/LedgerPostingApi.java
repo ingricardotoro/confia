@@ -125,6 +125,26 @@ public interface LedgerPostingApi {
         }
     }
 
+    /**
+     * A {@code CREDIT_NOTE} transaction to post (docs/cortes/invoicing-credit-notes.md): the correction of an issued invoice, dated the day
+     * of the note, with its origin (the module {@code invoicing} and the note), the reason that identifies why (20 to 500 characters, never
+     * a free text of a person), its permanent key and its entries. The caller builds the entries from the postings of the charges it
+     * credits: the revenue and the tax payable debited, the benefits and the receivable of the one student credited. It is never
+     * reversed (the credit it leaves is applied, transferred or refunded).
+     */
+    record CreditNotePosting(LocalDate effectiveOn, String sourceModule, UUID sourceRefId, String reason, String idempotencyKey,
+            List<Line> lines) {
+
+        public CreditNotePosting {
+            Objects.requireNonNull(effectiveOn, "effectiveOn");
+            Objects.requireNonNull(sourceModule, "sourceModule");
+            Objects.requireNonNull(sourceRefId, "sourceRefId");
+            Objects.requireNonNull(reason, "reason");
+            Objects.requireNonNull(idempotencyKey, "idempotencyKey");
+            lines = List.copyOf(lines);
+        }
+    }
+
     /** The transaction as posted and whether this call created it ({@code false} when the key was already posted). */
     record Posted(UUID transactionId, boolean created) {
     }
@@ -191,6 +211,13 @@ public interface LedgerPostingApi {
      * first, and an account under review refuses the write.
      */
     Posted postPayment(Actor actor, PaymentPosting posting);
+
+    /**
+     * Posts a {@code CREDIT_NOTE} transaction inside the transaction of the caller. Same contract as {@link #postCharge}: no transaction
+     * opened, no security context applied, no retry; the missing sub-account of the student is opened and locked first, and an account
+     * under review refuses the write.
+     */
+    Posted postCreditNote(Actor actor, CreditNotePosting posting);
 
     /**
      * Posts a {@code CREDIT_TRANSFER} transaction inside the transaction of the caller. Same contract as {@link #postCharge}: no

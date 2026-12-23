@@ -23,23 +23,28 @@ public record InvoiceView(UUID id, String documentType, String status, UUID caiR
         String establishmentCode, String emissionPointCode, String typeCode, long sequenceNumber, String cai,
         long authorizedFrom, long authorizedTo, LocalDate issuanceDeadline, Instant issuedAt, Issuer issuer,
         String receiverName, boolean receiverHasRtn, Money subtotal, Money discountTotal, Money taxTotal,
-        Money grandTotal, UUID paymentId, String contentHash, UUID issuedBy, List<Line> lines) {
+        Money grandTotal, UUID paymentId, String contentHash, UUID issuedBy, List<Line> lines,
+        List<CreditNoteSummary> creditNotes) {
 
     public InvoiceView {
         lines = List.copyOf(lines);
+        creditNotes = List.copyOf(creditNotes);
     }
 
     /** The issuer as the document copied it. */
     public record Issuer(String name, String rtn, String address) {
     }
 
-    /** One line of the invoice; {@code taxRatePercent} is {@code null} for an exempt line. */
+    /**
+     * One line of the invoice; {@code taxRatePercent} is {@code null} for an exempt line. {@code uncreditedTotal} is what the credit notes
+     * issued so far leave of {@code lineTotal} to be credited (INV-29): the whole line while no note touched it.
+     */
     public record Line(int lineNumber, UUID chargeId, String description, int quantity, Money unitPrice,
-            Money discountAmount, Percentage taxRatePercent, Money taxAmount, Money lineTotal) {
+            Money discountAmount, Percentage taxRatePercent, Money taxAmount, Money lineTotal, Money uncreditedTotal) {
 
         static Line of(FiscalDocumentLine line) {
             return new Line(line.lineNumber(), line.chargeId(), line.description(), line.quantity(), line.unitPrice(),
-                    line.discountAmount(), line.taxRatePercent(), line.taxAmount(), line.lineTotal());
+                    line.discountAmount(), line.taxRatePercent(), line.taxAmount(), line.lineTotal(), line.lineTotal());
         }
     }
 
@@ -53,7 +58,7 @@ public record InvoiceView(UUID id, String documentType, String status, UUID caiR
                 new Issuer(document.issuer().name(), document.issuer().rtn(), document.issuer().address()),
                 document.receiver().name(), document.receiver().rtn() != null, document.subtotal(),
                 document.discountTotal(), document.taxTotal(), document.grandTotal(), document.paymentId(), contentHash,
-                document.issuedBy(), document.lines().stream().map(Line::of).toList());
+                document.issuedBy(), document.lines().stream().map(Line::of).toList(), List.of());
     }
 
     @Override

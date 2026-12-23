@@ -97,6 +97,7 @@ class InvoicingCreditNoteSchemaIT extends CommittingPostgresIntegrationTest {
     }
 
     private static Setup setup(Connection owner, UUID institution) throws SQLException {
+        FiscalDocumentSql.seedCreditLedger(owner, institution);
         Range invoices = activeRange(owner, institution, "invoice", 1, 1000);
         Range notes = activeRange(owner, institution, "credit_note", 1, 1000, invoices.establishment(), invoices.point());
         return new Setup(institution, invoices, notes, invoice(owner, institution, invoices, 1, UUID.randomUUID()));
@@ -109,6 +110,7 @@ class InvoicingCreditNoteSchemaIT extends CommittingPostgresIntegrationTest {
         String total = new java.math.BigDecimal(base).subtract(new java.math.BigDecimal(discount))
                 .add(new java.math.BigDecimal(tax)).toPlainString();
         noteLine(c, s.institution(), id, 1, s.invoice(), base, discount, tax, total);
+        FiscalDocumentSql.leaveCredit(c, s.institution(), id);
         return id;
     }
 
@@ -295,6 +297,7 @@ class InvoicingCreditNoteSchemaIT extends CommittingPostgresIntegrationTest {
             // Another invoice, whose line a note of the first one must not credit.
             Invoice other = invoice(owner, institution, s.invoices(), 2, UUID.randomUUID());
             UUID id = creditNote(owner, institution, s.notes(), 1, s.invoice(), "50.00", "0.00", "7.50");
+            FiscalDocumentSql.leaveCredit(owner, institution, id);
             Map<String, Object> line = FiscalDocumentSql.lineColumns(institution, id, 1, s.invoice().chargeId(), "50.00",
                     "0.00", "7.50", "57.50");
 
@@ -452,6 +455,7 @@ class InvoicingCreditNoteSchemaIT extends CommittingPostgresIntegrationTest {
                 try {
                     UUID id = creditNote(second, institution, s.notes(), 3, s.invoice(), "60.00", "0.00", "9.00");
                     noteLine(second, institution, id, 1, s.invoice(), "60.00", "0.00", "9.00", "69.00");
+                    FiscalDocumentSql.leaveCredit(second, institution, id);
                     second.commit();
                 } catch (SQLException e) {
                     failure.set(e);

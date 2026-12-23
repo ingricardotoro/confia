@@ -336,6 +336,12 @@ public final class PermissionedEndpoints {
                 Permission.INVOICING_READ));
         endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/invoicing/invoices/{id}",
                 Permission.INVOICING_READ));
+        // The credit notes (docs/cortes/invoicing-credit-notes.md): issuing one corrects an invoice and moves the ledger, so it is the work
+        // of whoever holds invoicing:void (accounting and the Super Administrator); reading one needs invoicing:read.
+        endpoints.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/invoicing/invoices/{id}/credit-notes",
+                Permission.INVOICING_VOID));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/invoicing/credit-notes/{id}",
+                Permission.INVOICING_READ));
         return new PermissionedEndpoints(endpoints);
     }
 

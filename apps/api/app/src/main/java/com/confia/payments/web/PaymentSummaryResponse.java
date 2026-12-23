@@ -11,7 +11,7 @@ public record PaymentSummaryResponse(
         @Schema(requiredMode = RequiredMode.REQUIRED) UUID id,
         @Schema(requiredMode = RequiredMode.REQUIRED) UUID studentId,
         @Schema(requiredMode = RequiredMode.NOT_REQUIRED, nullable = true) String studentCode,
-        @Schema(requiredMode = RequiredMode.REQUIRED, allowableValues = {"CASH", "BANK_TRANSFER"}) String method,
+        @Schema(requiredMode = RequiredMode.REQUIRED, allowableValues = {"CASH", "BANK_TRANSFER", "CREDIT_NOTE"}) String method,
         @Schema(requiredMode = RequiredMode.REQUIRED, allowableValues = {"declared", "confirmed", "rejected", "reversed"}) String status,
         @Schema(requiredMode = RequiredMode.REQUIRED) PaymentMoney amount,
         @Schema(requiredMode = RequiredMode.REQUIRED, format = "date") LocalDate receivedOn,

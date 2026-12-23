@@ -179,4 +179,14 @@ class PaymentRequestTest {
         assertThatThrownBy(() -> RejectionReason.of("x".repeat(501))).isInstanceOf(InvalidPaymentsValueException.class);
         assertThat(RejectionReason.of("Motivo con el nombre de alguien").toString()).doesNotContain("alguien");
     }
+
+    @Test
+    void theMethodOfTheCreditOfACreditNoteCannotBeRegisteredAsAPayment() {
+        assertThat(PaymentMethod.ofName("CREDIT_NOTE")).contains(PaymentMethod.CREDIT_NOTE);
+        assertThat(PaymentMethod.CREDIT_NOTE.registrable()).isFalse();
+        assertThat(PaymentMethod.CASH.registrable()).isTrue();
+        assertThat(PaymentMethod.BANK_TRANSFER.registrable()).isTrue();
+        assertThatThrownBy(() -> PaymentRequest.of(student, null, "CREDIT_NOTE", "100.00", TODAY, TODAY, null, null, null))
+                .isInstanceOf(InvalidPaymentsValueException.class);
+    }
 }

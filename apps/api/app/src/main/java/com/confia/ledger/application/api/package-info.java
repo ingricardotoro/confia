@@ -7,7 +7,9 @@
  * (docs/cortes/ledger-account-statement.md), and {@link com.confia.ledger.application.api.LedgerIntegrityApi}, the read-only
  * view of the postings of a source module that the nightly integrity check of {@code charges} compares with its charges
  * (docs/cortes/charges-void-and-integrity.md), with the plain types they take and answer (no type of the ledger domain
- * crosses the boundary).
+ * crosses the boundary). Since the credit notes of {@code invoicing} (docs/cortes/invoicing-credit-notes.md) {@code LedgerPostingApi} also posts the
+ * {@code CREDIT_NOTE} transaction and {@code LedgerIntegrityApi.entriesOfSources} reads the entries of the transaction a charge posted, so that the note
+ * mirrors the accounts the charge really used.
  *
  * <p><b>{@code @NamedInterface("api")}, and who consumes it</b> (ADR-0022: every new named interface names the real consumer
  * that justifies it). The consumer is {@code charges}, whose accrual engine posts the transaction of each charge and inserts

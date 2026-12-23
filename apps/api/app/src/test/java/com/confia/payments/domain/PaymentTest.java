@@ -194,4 +194,73 @@ class PaymentTest {
         assertThat(both.debitFor(PaymentMethod.CASH)).isEqualTo(cash);
         assertThat(both.debitFor(PaymentMethod.BANK_TRANSFER)).isEqualTo(bank);
     }
+
+    // --- the credit that a credit note leaves (docs/cortes/invoicing-credit-notes.md) ---
+
+    private Payment credit() {
+        return Payment.creditNoteCredit(UUID.randomUUID(), student, Money.of("1650.00", CurrencyCode.HNL), TODAY,
+                UUID.randomUUID(), UUID.randomUUID(), administrator, NOW, "credit-note:1", HASH);
+    }
+
+    @Test
+    void theCreditOfACreditNoteIsBornConfirmedAndNamesItsNoteAndItsPostingButNoCashNoTransferAndNoGuardian() {
+        UUID note = UUID.randomUUID();
+        UUID posting = UUID.randomUUID();
+
+        Payment credit = Payment.creditNoteCredit(UUID.randomUUID(), student, Money.of("1650.00", CurrencyCode.HNL), TODAY,
+                note, posting, administrator, NOW, "credit-note:1", HASH);
+
+        assertThat(credit.method()).isEqualTo(PaymentMethod.CREDIT_NOTE);
+        assertThat(credit.status()).isEqualTo(PaymentStatus.CONFIRMED);
+        assertThat(credit.creditNoteId()).isEqualTo(note);
+        assertThat(credit.ledgerTransactionId()).isEqualTo(posting);
+        assertThat(credit.studentId()).isEqualTo(student);
+        assertThat(credit.guardianId()).isNull();
+        assertThat(credit.cashSessionId()).isNull();
+        assertThat(credit.cashMovementId()).isNull();
+        assertThat(credit.transfer()).isNull();
+        assertThat(credit.amount()).isEqualTo(Money.of("1650.00", CurrencyCode.HNL));
+        assertThat(credit.registeredBy()).isEqualTo(administrator);
+    }
+
+    @Test
+    void theCreditNeedsItsNoteItsPostingAndAnAmountAboveZero() {
+        assertThatThrownBy(() -> Payment.creditNoteCredit(UUID.randomUUID(), student, Money.of("1.00", CurrencyCode.HNL), TODAY,
+                null, UUID.randomUUID(), administrator, NOW, "k", HASH)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> Payment.creditNoteCredit(UUID.randomUUID(), student, Money.of("1.00", CurrencyCode.HNL), TODAY,
+                UUID.randomUUID(), null, administrator, NOW, "k", HASH)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> Payment.creditNoteCredit(UUID.randomUUID(), student, Money.zero(CurrencyCode.HNL), TODAY,
+                UUID.randomUUID(), UUID.randomUUID(), administrator, NOW, "k", HASH))
+                        .isInstanceOf(InvalidPaymentsValueException.class);
+    }
+
+    @Test
+    void theCreditOfACreditNoteIsNeverReversedNorDecided() {
+        Payment credit = credit();
+
+        assertThatThrownBy(credit::requireReversible).isInstanceOf(PaymentNotReversibleException.class);
+        assertThatThrownBy(credit::reversed).isInstanceOf(PaymentNotReversibleException.class);
+        assertThatThrownBy(() -> credit.requireDecidableBy(UUID.randomUUID())).isInstanceOf(PaymentNotDeclaredException.class);
+    }
+
+    @Test
+    void aPaymentOfAnotherMethodHasNoCreditNote() {
+        Payment cash = Payment.cash(UUID.randomUUID(), request("CASH"), cashier, NOW, "key", HASH, UUID.randomUUID(),
+                UUID.randomUUID(), UUID.randomUUID());
+
+        assertThat(cash.creditNoteId()).isNull();
+        assertThat(declared().creditNoteId()).isNull();
+    }
+
+    @Test
+    void aPaymentIsACreditNoteCreditExactlyWhenItNamesItsNote() {
+        Money amount = Money.of("10.00", CurrencyCode.HNL);
+
+        assertThatThrownBy(() -> new Payment(UUID.randomUUID(), student, null, PaymentMethod.CREDIT_NOTE, PaymentStatus.CONFIRMED,
+                amount, TODAY, null, null, null, null, UUID.randomUUID(), administrator, NOW, "key", HASH, null))
+                        .isInstanceOf(InvalidPaymentsValueException.class);
+        assertThatThrownBy(() -> new Payment(UUID.randomUUID(), student, null, PaymentMethod.CASH, PaymentStatus.CONFIRMED, amount,
+                TODAY, null, null, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), cashier, NOW, "key", HASH,
+                UUID.randomUUID())).isInstanceOf(InvalidPaymentsValueException.class);
+    }
 }

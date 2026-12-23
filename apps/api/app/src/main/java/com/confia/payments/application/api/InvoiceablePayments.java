@@ -29,6 +29,13 @@ public interface InvoiceablePayments {
     boolean canRead(AuthenticatedActor actor, InstitutionId institutionId, UUID paymentId);
 
     /**
+     * The payment as it is, read WITHOUT taking its lock, under the same reach as every read of a payment: what a credit note needs to
+     * know of the payment its invoice was issued for (the student). Empty when it is not in the institution of the actor or out of its
+     * reach.
+     */
+    Optional<PaymentFacts> find(AuthenticatedActor actor, InstitutionId institutionId, UUID paymentId);
+
+    /**
      * The payments the actor may read, or empty when it may read every payment of the institution (no restriction). A cashier gets the
      * identifiers of the payments it registered.
      */

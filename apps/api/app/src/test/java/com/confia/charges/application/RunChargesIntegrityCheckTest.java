@@ -269,6 +269,12 @@ class RunChargesIntegrityCheckTest {
         }
 
         @Override
+        public List<PostedEntry> entriesOfSources(InstitutionId institutionId, String sourceModule, String kind,
+                Collection<java.util.UUID> sourceRefIds) {
+            return List.of();
+        }
+
+        @Override
         public List<UnbalancedTransaction> unbalancedTransactions(InstitutionId institutionId) {
             return List.of();
         }

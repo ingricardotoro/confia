@@ -339,6 +339,29 @@ public final class JooqLedgerRepository implements LedgerRepository {
     }
 
     @Override
+    public List<LedgerIntegrityApi.PostedEntry> entriesOfSources(InstitutionId institution, String sourceModule, String kind,
+            java.util.Collection<UUID> sourceRefIds) {
+        return dsl.select(LEDGER_TRANSACTION.ID, LEDGER_TRANSACTION.SOURCE_REF_ID, LEDGER_ENTRY.ACCOUNT_ID,
+                LEDGER_STUDENT_ACCOUNT.STUDENT_ID, LEDGER_ENTRY.SIDE, LEDGER_ENTRY.AMOUNT, LEDGER_ENTRY.CURRENCY)
+                .from(LEDGER_TRANSACTION)
+                .join(LEDGER_ENTRY).on(LEDGER_ENTRY.INSTITUTION_ID.eq(LEDGER_TRANSACTION.INSTITUTION_ID))
+                .and(LEDGER_ENTRY.TRANSACTION_ID.eq(LEDGER_TRANSACTION.ID))
+                .leftJoin(LEDGER_STUDENT_ACCOUNT)
+                .on(LEDGER_STUDENT_ACCOUNT.INSTITUTION_ID.eq(LEDGER_ENTRY.INSTITUTION_ID))
+                .and(LEDGER_STUDENT_ACCOUNT.ID.eq(LEDGER_ENTRY.STUDENT_ACCOUNT_ID))
+                .where(LEDGER_TRANSACTION.INSTITUTION_ID.eq(institution.value()))
+                .and(LEDGER_TRANSACTION.SOURCE_MODULE.eq(sourceModule))
+                .and(LEDGER_TRANSACTION.KIND.eq(kind))
+                .and(LEDGER_TRANSACTION.SOURCE_REF_ID.in(sourceRefIds))
+                .orderBy(LEDGER_TRANSACTION.ID, LEDGER_ENTRY.LINE_NUMBER)
+                .fetch(row -> new LedgerIntegrityApi.PostedEntry(row.get(LEDGER_TRANSACTION.ID),
+                        row.get(LEDGER_TRANSACTION.SOURCE_REF_ID), row.get(LEDGER_ENTRY.ACCOUNT_ID),
+                        row.get(LEDGER_STUDENT_ACCOUNT.STUDENT_ID),
+                        EntrySide.DEBIT.name().equals(row.get(LEDGER_ENTRY.SIDE)),
+                        MoneyColumns.toMoney(row.get(LEDGER_ENTRY.AMOUNT), row.get(LEDGER_ENTRY.CURRENCY))));
+    }
+
+    @Override
     public List<LedgerIntegrityApi.UnbalancedTransaction> unbalancedTransactions(InstitutionId institution) {
         Field<BigDecimal> debit = sideSum(EntrySide.DEBIT);
         Field<BigDecimal> credit = sideSum(EntrySide.CREDIT);

@@ -149,6 +149,15 @@ class LedgerTransactionTest {
     }
 
     @Test
+    void aCreditNoteIsNeverReversedBecauseItsCreditIsSpentOrRefundedNeverUndone() {
+        LedgerTransaction creditNote = LedgerTransaction.post(UUID.randomUUID(), TransactionKind.CREDIT_NOTE, DAY, "invoicing",
+                UUID.randomUUID(), null, "invoicing:credit-note:1", ACTOR, List.of(debit("1500.00"), credit("1500.00")));
+
+        assertThatThrownBy(() -> LedgerTransaction.mirror(creditNote, UUID.randomUUID(), "invoicing", DAY, REASON, "r1", ACTOR))
+                .isInstanceOf(ReversalNotAllowedException.class).hasMessageContaining("credit note");
+    }
+
+    @Test
     void aReversalIsNotDatedBeforeItsOriginalAndMayBeOnTheSameDay() {
         LedgerTransaction original = accrual();
 

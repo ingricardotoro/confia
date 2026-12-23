@@ -46,7 +46,9 @@ class ProblemCodeTest {
                         "cash-session-already-open", "cash-session-not-open", "cash-session-not-awaiting-approval", "cash-difference-reason-required", "cash-expected-negative", "cash-approval-same-actor",
                         "charge-has-payments", "posting-accounts-incomplete", "duplicate-transfer-reference", "self-approval-forbidden", "payment-not-declared", "duplicate-scholarship-code", "scholarship-benefit-locked", "scholarship-scope-locked", "scholarship-award-overlap", "invalid-award-state", "duplicate-discount-code", "discount-benefit-locked", "discount-scope-locked", "discount-assignment-overlap", "invalid-discount-assignment-state", "discount-pending-approval", "invalid-discount-change-state", "discount-terms-changed", "approval-expired", "manual-charge-already-decided", "manual-charge-terms-changed", "manual-charge-tax-unavailable", "student-not-enrolled", "adjustment-exceeds-balance", "charge-not-adjustable", "adjustment-already-decided", "charge-has-adjustments", "payment-not-reversible", "payment-reversal-pending", "payment-reversal-already-decided", "nothing-to-apply", "credit-transferred", "credit-transfer-already-decided", "not-a-sibling", "transfer-exceeds-available", "credit-refunded", "credit-refund-already-decided", "credit-refund-not-approved", "refund-exceeds-available", "not-a-guardian-of-student",
                         "cai-range-overlap", "cai-range-active-exists", "cai-range-expired", "invalid-cai-range-state",
-                        "cai-range-not-active", "cai-range-exhausted", "cai-range-deadline-passed", "no-active-cai-range", "payment-not-invoiceable", "payment-already-invoiced", "payment-invoiced", "invoice-receiver-missing", "payment-nothing-to-invoice", "invalid-fiscal-document");
+                        "cai-range-not-active", "cai-range-exhausted", "cai-range-deadline-passed", "no-active-cai-range", "payment-not-invoiceable", "payment-already-invoiced", "payment-invoiced", "invoice-receiver-missing", "payment-nothing-to-invoice", "invalid-fiscal-document",
+                        "credit-note-same-actor", "credit-note-invoice-voided", "credit-note-exceeds-uncredited",
+                        "credit-note-exceeds-charge-posting", "credit-note-reason-required", "credit-note-students-differ");
     }
 
     @Test
@@ -80,7 +82,9 @@ class ProblemCodeTest {
             "cai-range-overlap, 409", "cai-range-active-exists, 409", "cai-range-expired, 409", "invalid-cai-range-state, 409",
             "cai-range-not-active, 409", "cai-range-exhausted, 409", "cai-range-deadline-passed, 409", "no-active-cai-range, 409",
             "payment-not-invoiceable, 409", "payment-already-invoiced, 409", "payment-invoiced, 409",
-            "invoice-receiver-missing, 422", "payment-nothing-to-invoice, 422", "invalid-fiscal-document, 422"})
+            "invoice-receiver-missing, 422", "payment-nothing-to-invoice, 422", "invalid-fiscal-document, 422",
+            "credit-note-same-actor, 403", "credit-note-invoice-voided, 409", "credit-note-exceeds-uncredited, 422",
+            "credit-note-exceeds-charge-posting, 409", "credit-note-reason-required, 422", "credit-note-students-differ, 409"})
     void eachCodeCarriesItsHttpStatus(String code, int status) {
         assertThat(ProblemCode.ofCode(code)).get().extracting(ProblemCode::status)
                 .isEqualTo(status);

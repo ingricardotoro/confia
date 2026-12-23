@@ -67,6 +67,10 @@ public interface LedgerRepository {
     List<com.confia.ledger.application.api.LedgerIntegrityApi.SourcePosting> postingsOfSource(InstitutionId institution,
             String sourceModule);
 
+    /** The entries of the transactions of this kind that the source module posted for these records (reads only). */
+    List<com.confia.ledger.application.api.LedgerIntegrityApi.PostedEntry> entriesOfSources(InstitutionId institution,
+            String sourceModule, String kind, Collection<UUID> sourceRefIds);
+
     /** The transactions of the institution whose debits differ from their credits (reads only). */
     List<com.confia.ledger.application.api.LedgerIntegrityApi.UnbalancedTransaction> unbalancedTransactions(
             InstitutionId institution);

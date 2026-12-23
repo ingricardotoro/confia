@@ -66,6 +66,18 @@ public final class LedgerApi implements LedgerPostingApi, LedgerAccountDirectory
     }
 
     @Override
+    public Posted postCreditNote(Actor actor, CreditNotePosting creditNote) {
+        Objects.requireNonNull(actor, "actor");
+        Objects.requireNonNull(creditNote, "creditNote");
+        List<LedgerEntry> entries = creditNote.lines().stream().map(line -> new LedgerEntry(line.accountId(),
+                line.studentId(), line.side() == Side.DEBIT ? EntrySide.DEBIT : EntrySide.CREDIT, line.amount())).toList();
+        LedgerPosting.Posted posted = posting.postWithinCurrentTransaction(toActor(actor),
+                new LedgerPosting.PostCommand(TransactionKind.CREDIT_NOTE, creditNote.effectiveOn(), creditNote.sourceModule(),
+                        creditNote.sourceRefId(), creditNote.reason(), creditNote.idempotencyKey(), entries));
+        return new Posted(posted.stored().transaction().id(), posted.created());
+    }
+
+    @Override
     public Posted postCreditTransfer(Actor actor, CreditTransferPosting transfer) {
         Objects.requireNonNull(actor, "actor");
         Objects.requireNonNull(transfer, "transfer");
@@ -114,6 +126,15 @@ public final class LedgerApi implements LedgerPostingApi, LedgerAccountDirectory
     @Override
     public List<SourcePosting> postingsOfSource(InstitutionId institutionId, String sourceModule) {
         return ledger.postingsOfSource(institutionId, sourceModule);
+    }
+
+    @Override
+    public List<PostedEntry> entriesOfSources(InstitutionId institutionId, String sourceModule, String kind,
+            Collection<UUID> sourceRefIds) {
+        if (sourceRefIds.isEmpty()) {
+            return List.of();
+        }
+        return ledger.entriesOfSources(institutionId, sourceModule, kind, sourceRefIds);
     }
 
     @Override

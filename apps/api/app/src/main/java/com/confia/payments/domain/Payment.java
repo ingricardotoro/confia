@@ -16,11 +16,14 @@ import java.util.UUID;
  * <p>The key and its hash make the registration idempotent: the same key with the same request finds this payment again. The
  * notes and the reference may name a person or a bank account, so {@code toString} shows neither.
  *
- * @param ledgerTransactionId the posting of a cash payment; a transfer's posting lives in its decision
+ * @param ledgerTransactionId the posting of a cash payment; a transfer's posting lives in its decision, and the credit of a credit
+ *        note is posted by that note
+ * @param creditNoteId the credit note that left this credit (method {@code CREDIT_NOTE}), {@code null} for every payment of money
  */
 public record Payment(UUID id, UUID studentId, UUID guardianId, PaymentMethod method, PaymentStatus status, Money amount,
         LocalDate receivedOn, TransferReference transfer, String notes, UUID cashSessionId, UUID cashMovementId,
-        UUID ledgerTransactionId, UUID registeredBy, Instant registeredAt, String requestKey, String requestHash) {
+        UUID ledgerTransactionId, UUID registeredBy, Instant registeredAt, String requestKey, String requestHash,
+        UUID creditNoteId) {
 
     public Payment {
         Objects.requireNonNull(id, "id");
@@ -33,6 +36,17 @@ public record Payment(UUID id, UUID studentId, UUID guardianId, PaymentMethod me
         Objects.requireNonNull(registeredAt, "registeredAt");
         Objects.requireNonNull(requestKey, "requestKey");
         Objects.requireNonNull(requestHash, "requestHash");
+        if ((method == PaymentMethod.CREDIT_NOTE) != (creditNoteId != null)) {
+            throw new InvalidPaymentsValueException();
+        }
+    }
+
+    /** A payment of money, which names no credit note. */
+    public Payment(UUID id, UUID studentId, UUID guardianId, PaymentMethod method, PaymentStatus status, Money amount,
+            LocalDate receivedOn, TransferReference transfer, String notes, UUID cashSessionId, UUID cashMovementId,
+            UUID ledgerTransactionId, UUID registeredBy, Instant registeredAt, String requestKey, String requestHash) {
+        this(id, studentId, guardianId, method, status, amount, receivedOn, transfer, notes, cashSessionId, cashMovementId,
+                ledgerTransactionId, registeredBy, registeredAt, requestKey, requestHash, null);
     }
 
     /**
@@ -50,6 +64,27 @@ public record Payment(UUID id, UUID studentId, UUID guardianId, PaymentMethod me
                 Objects.requireNonNull(cashMovementId, "cashMovementId"),
                 Objects.requireNonNull(ledgerTransactionId, "ledgerTransactionId"), registeredBy, now, requestKey,
                 requestHash);
+    }
+
+    /**
+     * The credit a credit note leaves for the student (docs/cortes/invoicing-credit-notes.md): born confirmed, with the credit note and
+     * the ledger transaction that posted it, and with no session, movement, transfer reference or guardian. It is dated the day of the
+     * note and registered by the person who issued it. It is applied, transferred and refunded like any credit; it is never
+     * reversed, decided or invoiced.
+     *
+     * @throws InvalidPaymentsValueException when the amount is not above zero
+     * @throws NullPointerException when the credit note or its posting is missing
+     */
+    public static Payment creditNoteCredit(UUID id, UUID studentId, Money amount, LocalDate receivedOn, UUID creditNoteId,
+            UUID ledgerTransactionId, UUID registeredBy, Instant now, String requestKey, String requestHash) {
+        Objects.requireNonNull(creditNoteId, "creditNoteId");
+        Objects.requireNonNull(ledgerTransactionId, "ledgerTransactionId");
+        Objects.requireNonNull(amount, "amount");
+        if (!amount.isPositive()) {
+            throw new InvalidPaymentsValueException();
+        }
+        return new Payment(id, studentId, null, PaymentMethod.CREDIT_NOTE, PaymentStatus.CONFIRMED, amount, receivedOn, null,
+                null, null, null, ledgerTransactionId, registeredBy, now, requestKey, requestHash, creditNoteId);
     }
 
     /** Declares a bank transfer: it touches no cash and no ledger, and waits for a person authorized. */
@@ -73,7 +108,8 @@ public record Payment(UUID id, UUID studentId, UUID guardianId, PaymentMethod me
     public Payment reversed() {
         requireReversible();
         return new Payment(id, studentId, guardianId, method, PaymentStatus.REVERSED, amount, receivedOn, transfer, notes,
-                cashSessionId, cashMovementId, ledgerTransactionId, registeredBy, registeredAt, requestKey, requestHash);
+                cashSessionId, cashMovementId, ledgerTransactionId, registeredBy, registeredAt, requestKey, requestHash,
+                creditNoteId);
     }
 
     /**
@@ -82,7 +118,8 @@ public record Payment(UUID id, UUID studentId, UUID guardianId, PaymentMethod me
      * @throws PaymentNotReversibleException when the payment is declared, rejected or already reversed
      */
     public void requireReversible() {
-        if (status != PaymentStatus.CONFIRMED) {
+        // The credit of a credit note is spent, transferred or refunded, never reversed: that would undo the note without its document.
+        if (status != PaymentStatus.CONFIRMED || method == PaymentMethod.CREDIT_NOTE) {
             throw new PaymentNotReversibleException();
         }
     }
@@ -121,7 +158,7 @@ public record Payment(UUID id, UUID studentId, UUID guardianId, PaymentMethod me
     public Payment decided(PaymentDecision decision) {
         return new Payment(id, studentId, guardianId, method, decision.kind().resultingStatus(), amount, receivedOn,
                 transfer, notes, cashSessionId, cashMovementId, ledgerTransactionId, registeredBy, registeredAt,
-                requestKey, requestHash);
+                requestKey, requestHash, creditNoteId);
     }
 
     /**

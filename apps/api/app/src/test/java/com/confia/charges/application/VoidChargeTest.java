@@ -461,6 +461,11 @@ class VoidChargeTest {
         }
 
         @Override
+        public Posted postCreditNote(Actor actor, CreditNotePosting posting) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public Posted postRefund(Actor actor, RefundPosting posting) {
             throw new UnsupportedOperationException();
         }

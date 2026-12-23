@@ -1,6 +1,8 @@
 package com.confia.invoicing.infrastructure;
 
 import com.confia.invoicing.application.ReceiverRtnProtector;
+import com.confia.invoicing.application.ReceiverRtnReader;
+import com.confia.kernel.AeadIntegrityException;
 import com.confia.kernel.InstitutionId;
 import com.confia.shared.crypto.ColumnEncryptionService;
 import java.nio.charset.StandardCharsets;
@@ -12,7 +14,7 @@ import java.util.UUID;
  * (so a value copied to another row or column fails to decrypt). It must run inside the transaction of the use case. Nothing here is
  * ever logged.
  */
-public final class ColumnEncryptionReceiverRtnProtector implements ReceiverRtnProtector {
+public final class ColumnEncryptionReceiverRtnProtector implements ReceiverRtnProtector, ReceiverRtnReader {
 
     static final String TABLE = "invoicing_fiscal_document";
     static final String RTN_COLUMN = "receiver_rtn_encrypted";
@@ -21,6 +23,17 @@ public final class ColumnEncryptionReceiverRtnProtector implements ReceiverRtnPr
 
     public ColumnEncryptionReceiverRtnProtector(ColumnEncryptionService encryption) {
         this.encryption = encryption;
+    }
+
+    @Override
+    public String reveal(InstitutionId institutionId, UUID documentId, String protectedRtn) {
+        try {
+            return new String(encryption.decrypt(TABLE, RTN_COLUMN, institutionId, institutionId.value() + ":" + documentId,
+                    protectedRtn), StandardCharsets.UTF_8);
+        } catch (AeadIntegrityException e) {
+            // A value that does not authenticate against its row is a broken record, never a client error, and says nothing of the RTN.
+            throw new IllegalStateException("the stored RTN of a document does not authenticate", e);
+        }
     }
 
     @Override

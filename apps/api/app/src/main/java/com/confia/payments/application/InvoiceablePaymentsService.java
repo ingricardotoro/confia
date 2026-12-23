@@ -47,6 +47,12 @@ public final class InvoiceablePaymentsService implements InvoiceablePayments {
     }
 
     @Override
+    public Optional<PaymentFacts> find(AuthenticatedActor actor, InstitutionId institutionId, UUID paymentId) {
+        Objects.requireNonNull(actor, "actor");
+        return scoped.find(actor, institutionId, paymentId).map(payment -> factsOf(institutionId, payment));
+    }
+
+    @Override
     public Optional<PaymentFacts> lockForInvoicing(AuthenticatedActor actor, InstitutionId institutionId, UUID paymentId) {
         Objects.requireNonNull(actor, "actor");
         if (scoped.find(actor, institutionId, paymentId).isEmpty()) {
@@ -57,10 +63,13 @@ public final class InvoiceablePaymentsService implements InvoiceablePayments {
         if (locked.isEmpty()) {
             return Optional.empty();
         }
-        Payment payment = locked.get();
-        List<Allocation> applied = allocations.findByPayment(institutionId, paymentId).stream()
+        return Optional.of(factsOf(institutionId, locked.get()));
+    }
+
+    private PaymentFacts factsOf(InstitutionId institutionId, Payment payment) {
+        List<Allocation> applied = allocations.findByPayment(institutionId, payment.id()).stream()
                 .map((PaymentAllocation allocation) -> new Allocation(allocation.chargeId(), allocation.amount())).toList();
-        return Optional.of(new PaymentFacts(payment.id(), payment.studentId(), payment.guardianId(),
-                payment.status().code(), payment.amount(), applied));
+        return new PaymentFacts(payment.id(), payment.studentId(), payment.guardianId(), payment.status().code(),
+                payment.amount(), applied);
     }
 }

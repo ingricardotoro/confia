@@ -648,6 +648,11 @@ class AccrualEngineIT extends CommittingPostgresIntegrationTest {
             }
 
             @Override
+            public Posted postCreditNote(Actor actor, CreditNotePosting posting) {
+                return real.postCreditNote(actor, posting);
+            }
+
+            @Override
             public Posted postRefund(Actor actor, RefundPosting posting) {
                 return real.postRefund(actor, posting);
             }
@@ -706,6 +711,11 @@ class AccrualEngineIT extends CommittingPostgresIntegrationTest {
             @Override
             public Posted postCreditTransfer(Actor actor, CreditTransferPosting posting) {
                 return real.postCreditTransfer(actor, posting);
+            }
+
+            @Override
+            public Posted postCreditNote(Actor actor, CreditNotePosting posting) {
+                return real.postCreditNote(actor, posting);
             }
 
             @Override

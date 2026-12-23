@@ -165,7 +165,7 @@ class InvoiceEndpointsIT extends InvoicingFixture {
         assertThat(invoice.propertyNames()).containsExactly("id", "documentType", "status", "caiRangeId", "number",
                 "establishmentCode", "emissionPointCode", "typeCode", "sequenceNumber", "cai", "authorizedFrom",
                 "authorizedTo", "issuanceDeadline", "issuedAt", "issuer", "receiverName", "receiverHasRtn", "subtotal",
-                "discountTotal", "taxTotal", "grandTotal", "paymentId", "contentHash", "issuedBy", "lines");
+                "discountTotal", "taxTotal", "grandTotal", "paymentId", "contentHash", "issuedBy", "lines", "creditNotes");
         assertThat(invoice.get("number").asString()).isEqualTo("001-002-01-00000001");
         assertThat(invoice.get("status").asString()).isEqualTo("issued");
         assertThat(invoice.get("documentType").asString()).isEqualTo("invoice");
@@ -181,7 +181,7 @@ class InvoiceEndpointsIT extends InvoicingFixture {
         assertThat(invoice.get("contentHash").asString()).matches("[0-9a-f]{64}");
         JsonNode line = invoice.get("lines").get(0);
         assertThat(line.propertyNames()).containsExactly("lineNumber", "chargeId", "description", "quantity", "unitPrice",
-                "discountAmount", "taxRatePercent", "taxAmount", "lineTotal");
+                "discountAmount", "taxRatePercent", "taxAmount", "lineTotal", "uncreditedTotal");
         assertThat(line.get("unitPrice").get("amount").asString()).isEqualTo("1500.00");
         assertThat(line.get("taxRatePercent").asString()).isEqualTo("10.0000");
         assertThat(issued.body()).as("the RTN of the receiver is never returned").doesNotContain(RTN);

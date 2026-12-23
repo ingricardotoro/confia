@@ -362,7 +362,8 @@ class PaymentsCreditSourceSchemaIT extends InvoicingFixture {
             posting(c, i, i.student(), note, "invoicing", "1650.00", today, "CREDIT_NOTE");
             assertRefused(c, "23514", "claimed by the credit of a credit note", () -> {
                 deferAgain(c);
-                prove(c);
+                // Only the claim of the posting is under test; the document side (V55) has its own tests below.
+                update(c, "set constraints payments_credit_note_posting_is_claimed_trg immediate");
             });
             deferAgain(c);
             c.rollback();
@@ -417,6 +418,83 @@ class PaymentsCreditSourceSchemaIT extends InvoicingFixture {
                 + "where institution_id = ?", institution, institution, institution)).isEqualTo(before);
         assertThat(text(i.pay(), "select status from payments_payment where ledger_transaction_id = ?", tx))
                 .isEqualTo("confirmed");
+    }
+
+    // --- The document side (V55): a credit note never commits without the ledger transaction and the credit it leaves ---
+
+    private static final String DOCUMENT_CHECK = "set constraints invoicing_credit_note_has_its_credit_trg immediate";
+
+    @Test
+    void aCreditNoteNeverCommitsWithoutItsLedgerTransactionAndItsCredit() throws SQLException {
+        Invoiced i = invoiced();
+        LocalDate today = todayInHonduras();
+        UUID institution = i.pay().institution();
+        try (Connection c = owner(i)) {
+            Range notes = FiscalDocumentSql.activeRange(c, institution, "credit_note", 1, 100, EST, POINT);
+            UUID note = creditNoteOf(c, i, notes, 1);
+            update(c, "update invoicing_fiscal_document set status = 'credited' where institution_id = ? and id = ?",
+                    institution, i.invoice().id());
+
+            // Nothing at all: no ledger transaction and no credit row.
+            assertRefused(c, "23514", "a credit note leaves its credit", () -> {
+                deferAgain(c);
+                update(c, DOCUMENT_CHECK);
+            });
+            deferAgain(c);
+
+            // The ledger transaction without the credit row that claims it is refused by the document side as well.
+            posting(c, i, i.student(), note, "invoicing", "1650.00", today, "CREDIT_NOTE");
+            assertRefused(c, "23514", "a credit note leaves its credit", () -> {
+                deferAgain(c);
+                update(c, DOCUMENT_CHECK);
+            });
+            deferAgain(c);
+            c.rollback();
+        }
+        assertThat(text(i.pay(), "select count(*)::text from invoicing_fiscal_document where institution_id = ? "
+                + "and document_type = 'credit_note'", institution)).isEqualTo("0");
+    }
+
+    @Test
+    void aCreditNoteWithItsLedgerTransactionAndItsCreditCommits() throws SQLException {
+        Invoiced i = invoiced();
+        LocalDate today = todayInHonduras();
+        UUID institution = i.pay().institution();
+        UUID note;
+        try (Connection c = owner(i)) {
+            Range notes = FiscalDocumentSql.activeRange(c, institution, "credit_note", 1, 100, EST, POINT);
+            note = creditNoteOf(c, i, notes, 1);
+            update(c, "update invoicing_fiscal_document set status = 'credited' where institution_id = ? and id = ?",
+                    institution, i.invoice().id());
+            UUID tx = posting(c, i, i.student(), note, "invoicing", "1650.00", today, "CREDIT_NOTE");
+            insert(c, "payments_payment", creditRow(i, i.student(), note, tx, "1650.00", today));
+            update(c, DOCUMENT_CHECK);
+            c.commit();
+        }
+        assertThat(text(i.pay(), "select count(*)::text from payments_payment where credit_note_id = ?", note)).isEqualTo("1");
+    }
+
+    @Test
+    void theCreditOfANoteIsAlwaysOfTheStudentOfThePaymentOfItsInvoice() throws SQLException {
+        Invoiced i = invoiced();
+        LocalDate today = todayInHonduras();
+        UUID institution = i.pay().institution();
+        UUID otherStudent = i.pay().student(1);
+        try (Connection c = owner(i)) {
+            Range notes = FiscalDocumentSql.activeRange(c, institution, "credit_note", 1, 100, EST, POINT);
+            UUID note = creditNoteOf(c, i, notes, 1);
+            update(c, "update invoicing_fiscal_document set status = 'credited' where institution_id = ? and id = ?",
+                    institution, i.invoice().id());
+            // The ledger transaction and the credit row agree with each other, on the sub-account of ANOTHER student.
+            UUID tx = posting(c, i, otherStudent, note, "invoicing", "1650.00", today, "CREDIT_NOTE");
+            insert(c, "payments_payment", creditRow(i, otherStudent, note, tx, "1650.00", today));
+            assertRefused(c, "23514", "student of the payment of its invoice", () -> {
+                deferAgain(c);
+                update(c, DOCUMENT_CHECK);
+            });
+            deferAgain(c);
+            c.rollback();
+        }
     }
 
     @Test

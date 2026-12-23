@@ -306,6 +306,10 @@ class PermissionedEndpointsTest {
                 Permission.INVOICING_READ));
         expected.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/invoicing/invoices/{id}",
                 Permission.INVOICING_READ));
+        expected.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/invoicing/invoices/{id}/credit-notes",
+                Permission.INVOICING_VOID));
+        expected.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/invoicing/credit-notes/{id}",
+                Permission.INVOICING_READ));
 
         assertThat(PermissionedEndpoints.forAdmin().endpoints()).containsExactlyElementsOf(expected);
     }
