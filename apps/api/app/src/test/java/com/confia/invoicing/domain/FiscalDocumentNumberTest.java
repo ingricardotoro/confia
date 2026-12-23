@@ -44,9 +44,18 @@ class FiscalDocumentNumberTest {
     }
 
     @Test
-    void onlyTheInvoiceTypeHasACodeInThisCut() {
-        for (FiscalDocumentType other : new FiscalDocumentType[] {FiscalDocumentType.CREDIT_NOTE,
-                FiscalDocumentType.DEBIT_NOTE, FiscalDocumentType.RECEIPT}) {
+    void theCreditNoteHasItsOwnProvisionalTypeCode() {
+        FiscalDocumentNumber number = FiscalDocumentNumber.of(FiscalDocumentType.CREDIT_NOTE, "001", "002", 7);
+
+        assertThat(number.typeCode()).isEqualTo("03");
+        assertThat(FiscalDocumentNumber.CREDIT_NOTE_TYPE_CODE).isEqualTo("03");
+        assertThat(number.format()).isEqualTo("001-002-03-00000007");
+        assertThat(FiscalDocumentNumber.of(FiscalDocumentType.INVOICE, "001", "002", 7).typeCode()).isEqualTo("01");
+    }
+
+    @Test
+    void onlyTheInvoiceAndTheCreditNoteHaveACodeInThisCut() {
+        for (FiscalDocumentType other : new FiscalDocumentType[] {FiscalDocumentType.DEBIT_NOTE, FiscalDocumentType.RECEIPT}) {
             assertThatThrownBy(() -> FiscalDocumentNumber.of(other, "001", "001", 1)).as(other.code())
                     .isInstanceOf(InvalidFiscalDocumentException.class);
         }

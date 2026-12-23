@@ -94,7 +94,8 @@ public final class FiscalDocument {
         Objects.requireNonNull(issuedBy, "issuedBy");
         Objects.requireNonNull(issuedAt, "issuedAt");
         CaiRange range = allocation.range();
-        if (sources.isEmpty()) {
+        // The number of a credit note exists now (V53), so the range of an invoice is checked here and no longer by the number.
+        if (sources.isEmpty() || range.documentType() != FiscalDocumentType.INVOICE) {
             throw new InvalidFiscalDocumentException();
         }
         FiscalDocumentNumber number = FiscalDocumentNumber.of(range.documentType(), range.establishmentCode(),
