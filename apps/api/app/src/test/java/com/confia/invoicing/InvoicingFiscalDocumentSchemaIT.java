@@ -620,11 +620,12 @@ class InvoicingFiscalDocumentSchemaIT extends CommittingPostgresIntegrationTest 
             assertRefused(owner, "23001", "never changes",
                     () -> owner.createStatement().execute("truncate invoicing_fiscal_document_line"));
 
-            // Only the status moves, forward, from issued (the later cuts of the voiding and of the credit note).
-            update(owner, "update invoicing_fiscal_document set status = 'voided' where id = ?", document);
+            // Only the status moves, forward, from issued. V53 (the credit note) closed the move to voided until the cut of
+            // the voiding gives it a record, and the move to credited needs a credit note of the invoice (see
+            // InvoicingCreditNoteSchemaIT), so no status moves by itself.
             assertRefused(owner, "23001", "not allowed",
-                    () -> update(owner, "update invoicing_fiscal_document set status = 'issued' where id = ?", document));
-            assertRefused(owner, "23001", "not allowed",
+                    () -> update(owner, "update invoicing_fiscal_document set status = 'voided' where id = ?", document));
+            assertRefused(owner, "23001", "together with a credit note",
                     () -> update(owner, "update invoicing_fiscal_document set status = 'credited' where id = ?", document));
             owner.rollback();
         }
@@ -666,8 +667,7 @@ class InvoicingFiscalDocumentSchemaIT extends CommittingPostgresIntegrationTest 
             update(admin, "update invoicing_cai_range set current_number = 3, status = 'exhausted' where id = ?", range.id());
             assertThat(textOf(admin, "select status from invoicing_cai_range")).isEqualTo("exhausted");
 
-            for (String sql : List.of("update invoicing_fiscal_document set status = 'voided'",
-                    "update invoicing_fiscal_document set receiver_name = 'x'", "delete from invoicing_fiscal_document",
+            for (String sql : List.of("update invoicing_fiscal_document set receiver_name = 'x'", "delete from invoicing_fiscal_document",
                     "truncate invoicing_fiscal_document", "update invoicing_fiscal_document_line set description = 'x'",
                     "delete from invoicing_fiscal_document_line", "truncate invoicing_fiscal_document_line")) {
                 SQLException e = rejected(admin, () -> admin.createStatement().execute(sql));
