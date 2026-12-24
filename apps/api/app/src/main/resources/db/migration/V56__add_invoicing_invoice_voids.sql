@@ -30,7 +30,7 @@
 -- locks the row of the invoice FOR UPDATE and looks for a request of that invoice that has no decision and is at most 72 hours old
 -- (the same shape as the one pending reversal per payment of V46, with one correction: the boundary is inclusive, because a
 -- request is decidable up to and including its 72nd hour, and the domain says the same). Two requests of one invoice take turns on
--- the lock, and the second one sees the first one's committed row because the statement runs under READ COMMITTED or SERIALIZABLE.
+-- the lock, and the second one sees the first one's committed row because the statement runs under READ COMMITTED or SERIALIZABLE (REPEATABLE READ is refused).
 --
 -- THE LOCK ORDER. Request, decision and credit note all lock the row of the INVOICE, in this order and nothing else: a request or an
 -- approval racing a credit note takes turns, and the one that waits reads the status the other left (voided or credited), so the outcome
@@ -132,6 +132,12 @@ DECLARE
     actor  uuid := NULLIF(current_setting('app.actor_id', true), '')::uuid;
     target invoicing_fiscal_document%ROWTYPE;
 BEGIN
+    -- The pending check below must see a request that committed while this transaction waited for the lock of the invoice: a
+    -- snapshot per statement (READ COMMITTED) or detection of the conflict (SERIALIZABLE). Under REPEATABLE READ two requests of one
+    -- invoice would both pass, so refuse it, as V53 does for credit notes.
+    IF current_setting('transaction_isolation') = 'repeatable read' THEN
+        RAISE EXCEPTION 'void requests are written under READ COMMITTED or SERIALIZABLE' USING ERRCODE = 'check_violation';
+    END IF;
     IF actor IS NULL OR NEW.requested_by <> actor THEN
         RAISE EXCEPTION 'a void request is written by its author' USING ERRCODE = 'check_violation';
     END IF;

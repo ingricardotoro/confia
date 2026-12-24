@@ -98,8 +98,16 @@ class InvoicingInvoiceVoidSchemaIT extends CommittingPostgresIntegrationTest {
         update(c, "select set_config('app.actor_id', ?, true)", account.toString());
     }
 
+    /**
+     * A moment of the current day of Honduras just before now: two seconds back, but never before the day's midnight (06:00 UTC), so a
+     * run that crosses that midnight does not issue the invoice on the previous day and see its approval refused by the day limit.
+     */
     private static OffsetDateTime justNow() {
-        return OffsetDateTime.now().minusSeconds(2);
+        OffsetDateTime now = OffsetDateTime.now(java.time.ZoneOffset.UTC);
+        OffsetDateTime hondurasMidnight = now.minusHours(6).toLocalDate().atStartOfDay().atOffset(java.time.ZoneOffset.UTC)
+                .plusHours(6);
+        OffsetDateTime twoSecondsBack = now.minusSeconds(2);
+        return twoSecondsBack.isBefore(hondurasMidnight) ? hondurasMidnight : twoSecondsBack;
     }
 
     private static Setup setup(Connection owner, UUID institution) throws SQLException {
@@ -185,6 +193,20 @@ class InvoicingInvoiceVoidSchemaIT extends CommittingPostgresIntegrationTest {
     }
 
     // --- The approval that is right ---
+
+    @Test
+    void aRequestUnderRepeatableReadIsRefusedBecauseItsPendingCheckNeedsAFreshSnapshot() throws SQLException {
+        UUID institution = UUID.randomUUID();
+        try (Connection owner = StaffRoleFixtures.ownerTransaction(institution)) {
+            owner.rollback();
+            owner.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
+            StaffRoleFixtures.fixInstitution(owner, institution);
+            Setup s = setup(owner, institution);
+            assertRefused(owner, "23514", "READ COMMITTED or SERIALIZABLE",
+                    () -> request(owner, institution, s.invoice().id(), REQUESTER));
+            owner.rollback();
+        }
+    }
 
     @Test
     void anApprovalByAnotherPersonVoidsTheInvoiceAndPostsNothingToTheLedger() throws SQLException {
