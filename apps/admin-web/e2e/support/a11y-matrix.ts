@@ -2595,7 +2595,7 @@ export const MATRIX: readonly GateCombination[] = [
     arrange: (page) => openPaymentsRoute(page, PAYMENT_TO_INVOICE),
     expected: (page) => page.getByText("No hay un rango CAI activo para facturas"),
   },
-  // The credit notes (invoicing-credit-notes cut): the invoice with the action and the empty list of notes, the first step of the form, the confirmation, the refusal inside it
+  // The credit notes (invoicing-credit-notes cut): the invoice with the action and the empty list of notes, the first step of the form, its error summary, the confirmation, the refusal inside it
   // (no range of credit notes), the credit note itself (reached by issuing it) and one that does not exist.
   {
     route: INVOICE_ISSUED,
@@ -2614,6 +2614,21 @@ export const MATRIX: readonly GateCombination[] = [
       await page.getByRole("button", { name: "Emitir nota de crédito" }).first().click();
     },
     expected: (page) => page.getByRole("dialog", { name: "Emitir una nota de crédito" }),
+  },
+  {
+    route: INVOICE_ISSUED,
+    state: "credit-note-form-error",
+    preset: "invoicing-credit",
+    opensDialog: true,
+    arrange: async (page) => {
+      await openInvoicingRoute(page, INVOICE_ISSUED);
+      await page.getByRole("button", { name: "Emitir nota de crédito" }).first().click();
+      const dialog = page.getByRole("dialog", { name: "Emitir una nota de crédito" });
+      await dialog.getByLabel(/^Importe a acreditar de la línea 2/).fill("225.01");
+      await dialog.getByLabel(/^Motivo/).selectOption({ label: "Error en el concepto" });
+      await dialog.getByRole("button", { name: "Revisar la nota de crédito" }).click();
+    },
+    expected: (page) => page.getByRole("dialog").getByText("Hay 1 campo con error."),
   },
   {
     route: INVOICE_ISSUED,

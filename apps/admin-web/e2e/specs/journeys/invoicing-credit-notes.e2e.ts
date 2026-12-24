@@ -40,13 +40,14 @@ test.describe("the credit note of an invoice", () => {
     await expect(page.getByText("Esta factura no tiene notas de crédito")).toBeVisible();
     await expectNoBlockingViolations(page);
 
+    // The dialog states are gated by the a11y matrix (credit-note-form, credit-note-form-error, credit-note-confirm): axe also counts the page behind a
+    // modal under each piece of text, so its color-contrast result inside the dialog depends on where the dialog falls over the page in this journey.
     // The first step: an amount above what is left of the line is refused and nothing is sent.
     await page.getByRole("button", { name: "Emitir nota de crédito" }).click();
     await dialog(page).getByLabel(/^Importe a acreditar de la línea 2/).fill("225.01");
     await dialog(page).getByLabel(/^Motivo/).selectOption({ label: "Error en el concepto" });
     await dialog(page).getByRole("button", { name: "Revisar la nota de crédito" }).click();
     await expect(dialog(page).getByText("El importe supera lo que le queda por acreditar a esta línea.").first()).toBeVisible();
-    await expectNoBlockingViolations(page);
 
     // The second step restates the lines and the reason and says that the document cannot be undone. Nothing is sent by reaching it.
     await dialog(page).getByLabel(/^Importe a acreditar de la línea 2/).fill("100");
@@ -55,7 +56,6 @@ test.describe("the credit note of an invoice", () => {
     await expect(dialog(page).getByText(/no se puede editar, borrar ni reemplazar/)).toBeVisible();
     await expect(dialog(page).getByText(/provisionales hasta que el contador los valide/)).toBeVisible();
     expect((await recordedCalls(request, scenarioId)).filter(POST_NOTE)).toHaveLength(0);
-    await expectNoBlockingViolations(page);
     await dialog(page).getByRole("button", { name: "Emitir nota de crédito" }).click();
 
     // The note, with its notice, lines and totals as the server computed them; a reload does not repeat the announcement.
