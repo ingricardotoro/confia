@@ -27,6 +27,14 @@ class FiscalCalendarTest {
     }
 
     @Test
+    void theDayOfAnInstantChangesAtSixInTheMorningUtc() {
+        assertThat(FiscalCalendar.dayOf(Instant.parse("2026-12-19T05:59:59.999999Z"))).isEqualTo(LocalDate.of(2026, 12, 18));
+        assertThat(FiscalCalendar.dayOf(Instant.parse("2026-12-19T06:00:00Z"))).isEqualTo(LocalDate.of(2026, 12, 19));
+        assertThat(FiscalCalendar.dayOf(Instant.parse("2026-07-01T05:59:59Z"))).as("no daylight saving in July")
+                .isEqualTo(LocalDate.of(2026, 6, 30));
+    }
+
+    @Test
     void theDayDoesNotDependOnTheZoneOfTheClock() {
         Clock inTokyo = Clock.fixed(Instant.parse("2026-12-19T03:00:00Z"), java.time.ZoneId.of("Asia/Tokyo"));
 

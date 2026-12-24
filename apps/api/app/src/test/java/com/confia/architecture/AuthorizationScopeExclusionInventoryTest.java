@@ -27,8 +27,10 @@ import org.junit.jupiter.api.Test;
  *   <li>AZ75 (change 8b): no use case, migration or task inserts role assignments, and no migration
  *       inserts accounts;
  *   <li>AZ76 (phase 8): the portal chain holds no roles, permissions or list of routes with a permission;
- *   <li>AZ77 (the changes that own each piece): no void request or approval, no restriction of scope
- *       inside a permission, no MFA integrity job, no segregation report and no Redis client for the cap.
+ *   <li>AZ77 (the changes that own each piece): no restriction of scope inside a permission, no MFA
+ *       integrity job, no segregation report and no Redis client for the cap. The void request and its
+ *       decision were the first piece delivered (invoicing-invoice-voids, 2026-12-24), so the absence of a
+ *       void flow is no longer pinned.
  * </ul>
  *
  * Each detector iterates a base set proven non-empty first, so an absence cannot pass over nothing, and
@@ -37,8 +39,6 @@ import org.junit.jupiter.api.Test;
  */
 class AuthorizationScopeExclusionInventoryTest {
 
-    private static final Pattern VOID_FLOW = Pattern.compile(
-            "(?i).*(Void)(Request|Approv).*|.*(Request|Approv)\\w*Void.*");
     private static final Pattern PERMISSION_SCOPE = Pattern.compile(
             "(?i).*(ScopedPermission|PermissionScope|ScopeRestriction).*");
     private static final Pattern MFA_INTEGRITY = Pattern.compile(
@@ -173,13 +173,12 @@ class AuthorizationScopeExclusionInventoryTest {
     // --- AZ77: none of the pieces that belong to later changes exists ---
 
     @Test
-    void noVoidFlowNoScopeInsideAPermissionNoMfaIntegrityJobNoSegregationReportAndNoRedisCap() {
+    void noScopeInsideAPermissionNoMfaIntegrityJobNoSegregationReportAndNoRedisCap() {
         JavaClasses production = productionClasses();
         List<String> names = production.stream().map(JavaClass::getSimpleName).toList();
 
         assertThat(names).as("the scan sees the real classes, so the absences are not vacuous")
                 .contains("PermissionDecider", "DenialWindows", "ListRolePermissions");
-        assertThat(matching(names, VOID_FLOW)).as("void request or approval").isEmpty();
         assertThat(matching(names, PERMISSION_SCOPE)).as("scope inside a permission").isEmpty();
         assertThat(matching(names, MFA_INTEGRITY)).as("MFA integrity job").isEmpty();
         assertThat(matching(names, SEGREGATION_REPORT)).as("segregation report").isEmpty();
@@ -193,11 +192,6 @@ class AuthorizationScopeExclusionInventoryTest {
 
     @Test
     void theNameDetectorsRejectTheFixturesOfEachPiece() {
-        assertThat(matching(List.of(
-                AuthorizationScopeViolationFixtures.RequestInvoiceVoid.class.getSimpleName(),
-                AuthorizationScopeViolationFixtures.ApproveInvoiceVoid.class.getSimpleName(),
-                "ListRolePermissions"), VOID_FLOW)).containsExactlyInAnyOrder("RequestInvoiceVoid",
-                "ApproveInvoiceVoid");
         assertThat(matching(List.of(
                 AuthorizationScopeViolationFixtures.ScopedPermissionCheck.class.getSimpleName(),
                 "PermissionDecider"), PERMISSION_SCOPE)).containsExactly("ScopedPermissionCheck");
