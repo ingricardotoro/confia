@@ -620,10 +620,10 @@ class InvoicingFiscalDocumentSchemaIT extends CommittingPostgresIntegrationTest 
             assertRefused(owner, "23001", "never changes",
                     () -> owner.createStatement().execute("truncate invoicing_fiscal_document_line"));
 
-            // Only the status moves, forward, from issued. V53 (the credit note) closed the move to voided until the cut of
-            // the voiding gives it a record, and the move to credited needs a credit note of the invoice (see
-            // InvoicingCreditNoteSchemaIT), so no status moves by itself.
-            assertRefused(owner, "23001", "not allowed",
+            // Only the status moves, forward, from issued. Voided needs the approved decision of a void request (V56, see
+            // InvoicingInvoiceVoidSchemaIT) and credited needs a credit note of the invoice (see InvoicingCreditNoteSchemaIT),
+            // so no status moves by itself.
+            assertRefused(owner, "23001", "together with the approval",
                     () -> update(owner, "update invoicing_fiscal_document set status = 'voided' where id = ?", document));
             assertRefused(owner, "23001", "together with a credit note",
                     () -> update(owner, "update invoicing_fiscal_document set status = 'credited' where id = ?", document));

@@ -514,10 +514,10 @@ class InvoicingCreditNoteSchemaIT extends CommittingPostgresIntegrationTest {
         try (Connection owner = StaffRoleFixtures.ownerTransaction(institution)) {
             Setup s = setup(owner, institution);
             String id = s.invoice().id().toString();
-            // Not by itself, and not to voided (the voiding cut will give a way to that).
+            // Not by itself, and not to voided without the approval of a void request (V56).
             assertRefused(owner, "23001", "together with a credit note",
                     () -> update(owner, "update invoicing_fiscal_document set status = 'credited' where id = ?", s.invoice().id()));
-            assertRefused(owner, "23001", "not allowed",
+            assertRefused(owner, "23001", "together with the approval",
                     () -> update(owner, "update invoicing_fiscal_document set status = 'voided' where id = ?", s.invoice().id()));
 
             note(owner, s, 1, "50.00", "0.00", "7.50");
@@ -602,8 +602,9 @@ class InvoicingCreditNoteSchemaIT extends CommittingPostgresIntegrationTest {
                 SQLException e = rejected(admin, () -> admin.createStatement().execute(sql));
                 assertThat(e.getSQLState()).as(sql).isEqualTo("42501");
             }
-            // The value of the status is guarded by the trigger, not by the grant: voided is refused to the application too.
-            assertRefused(admin, "23001", "not allowed", () -> admin.createStatement()
+            // The value of the status is guarded by the trigger, not by the grant: voided without an approved void request is
+            // refused to the application too.
+            assertRefused(admin, "23001", "together with the approval", () -> admin.createStatement()
                     .execute("update invoicing_fiscal_document set status = 'voided'"));
             admin.rollback();
         }

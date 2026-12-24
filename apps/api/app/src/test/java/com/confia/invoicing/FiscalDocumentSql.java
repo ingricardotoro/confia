@@ -137,11 +137,18 @@ public final class FiscalDocumentSql {
     /** An invoice of 100.00 + 15.00 = 115.00 for the payment, with its line (the counter of the range moved to the number). */
     public static Invoice invoice(Connection c, UUID institution, Range range, long sequence, UUID payment)
             throws SQLException {
+        return invoiceIssuedAt(c, institution, range, sequence, payment, OffsetDateTime.now());
+    }
+
+    /** The same invoice, with the moment it was issued given (the voiding limits depend on the Honduras day of it). */
+    public static Invoice invoiceIssuedAt(Connection c, UUID institution, Range range, long sequence, UUID payment,
+            OffsetDateTime issuedAt) throws SQLException {
         takeNumber(c, institution, range, sequence);
         UUID id = UUID.randomUUID();
         UUID charge = UUID.randomUUID();
-        insert(c, "invoicing_fiscal_document",
-                documentColumns(institution, id, range, sequence, payment, "100.00", "0.00", "15.00"));
+        Map<String, Object> columns = documentColumns(institution, id, range, sequence, payment, "100.00", "0.00", "15.00");
+        columns.put("issued_at", issuedAt);
+        insert(c, "invoicing_fiscal_document", columns);
         Map<String, Object> line = lineColumns(institution, id, 1, charge, "100.00", "0.00", "15.00", "115.00");
         insert(c, "invoicing_fiscal_document_line", line);
         return new Invoice(id, (UUID) line.get("id"), charge, payment);

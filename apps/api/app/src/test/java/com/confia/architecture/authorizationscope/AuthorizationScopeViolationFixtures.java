@@ -135,20 +135,6 @@ public final class AuthorizationScopeViolationFixtures {
         }
     }
 
-    /** A use case that raises the pending request to void an invoice (the change that builds the void). */
-    public static final class RequestInvoiceVoid {
-
-        public void execute() {
-        }
-    }
-
-    /** A use case that approves the void of an invoice (the change that builds the void). */
-    public static final class ApproveInvoiceVoid {
-
-        public void execute() {
-        }
-    }
-
     /** A check of a restriction inside a permission (the use case of each module). */
     public static final class ScopedPermissionCheck {
 
