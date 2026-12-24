@@ -375,4 +375,13 @@ describe("the reversal of an invoiced payment", () => {
     expect(within(dialog).getByText(/Identificador para soporte: 01J8Z4K2QF9P0X/)).toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "Solicitar el reverso del pago" })).toBeInTheDocument();
   });
+
+  it("offers neither Emitir factura nor Solicitar reverso on the credit a credit note left, and does not even ask for its invoice", async () => {
+    await open({ payment: { method: "CREDIT_NOTE", studentCode: "EST-0001" } });
+
+    expect(screen.getByText("Nota de crédito")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Emitir factura" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Solicitar reverso" })).not.toBeInTheDocument();
+    expect(gets(INVOICES)).toHaveLength(0);
+  });
 });

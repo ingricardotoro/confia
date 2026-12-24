@@ -24,7 +24,7 @@ function backendBody(code: string, extra: Record<string, unknown> = {}) {
 }
 
 describe("the known codes", () => {
-  it("AW46: lists the forty codes of the specification", () => {
+  it("AW46: lists the codes of the specification", () => {
     expect([...KNOWN_PROBLEM_CODES].sort()).toEqual(
       [
         "authentication-failed",
@@ -135,6 +135,13 @@ describe("the known codes", () => {
         "invoice-receiver-missing",
         "payment-nothing-to-invoice",
         "payment-invoiced",
+        "credit-note-exceeds-uncredited",
+        "credit-note-reason-required",
+        "credit-note-same-actor",
+        "credit-note-invoice-voided",
+        "credit-note-exceeds-charge-posting",
+        "credit-note-students-differ",
+        "invalid-fiscal-document",
       ].sort(),
     );
   });

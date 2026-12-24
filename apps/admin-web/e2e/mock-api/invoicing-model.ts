@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
-import { IssueInvoiceRequest, RegisterCaiRangeRequest, SuspendCaiRangeRequest } from "@confia/contracts/admin";
-import { invoiceBody, invoicePage, invoiceRecord, invoiceSummary } from "../../src/shared/test-support/invoice-responses.ts";
+import { IssueCreditNoteRequest, IssueInvoiceRequest, RegisterCaiRangeRequest, SuspendCaiRangeRequest } from "@confia/contracts/admin";
+import { creditNoteBody, creditNoteRecord, invoiceBody, invoicePage, invoiceRecord, invoiceSummary } from "../../src/shared/test-support/invoice-responses.ts";
 import { caiRangePage, caiRangeRecord, problem, type ContractResponse } from "../../src/test/contract-responses.ts";
 import {
   emptyCaiRanges,
   ME,
   NEW_RANGE_FIXTURE,
+  OTHER,
   seededCaiRanges,
   seededInvoices,
   type CaiRangeRow,
@@ -44,8 +45,13 @@ const WINDOW_TO = "2100-12-31";
 export interface InvoicingOptions {
   /** The ranges the scenario starts with. */
   readonly seed: "empty" | "seeded";
-  /** The invoices the scenario starts with: none, or the one issued for the confirmed cash payment of the first scenario of the payments. */
-  readonly invoices?: "none" | "issued";
+  /**
+   * The invoices the scenario starts with: none, the one issued for the confirmed cash payment of the first scenario of the payments by the signed in account, or
+   * the same one issued by another account (so the signed in account may credit it: the issuer of an invoice cannot).
+   */
+  readonly invoices?: "none" | "issued" | "issued-by-other";
+  /** `no-range`: the institution has no active range of credit notes, so a credit note is refused (409 `no-active-cai-range`). */
+  readonly creditNotes?: "ok" | "no-range";
   /** `exhausted`: the active range of invoices has no number left, so an issuance is refused (409 `cai-range-exhausted`). */
   readonly issuance?: "ok" | "exhausted";
   /** `forbidden`: a read answers, every write is refused with 403 and changes nothing. */
@@ -79,6 +85,8 @@ export interface InvoicingModel {
   invoices(): readonly InvoiceRow[];
   /** Whether the payment has an issued invoice, which the simulated payments ask before they reverse one. */
   hasInvoice(paymentId: string): boolean;
+  /** The credit notes of the scenario, in order of issue, for a unit test; never the page. */
+  creditNotes(): readonly CreditNoteRow[];
 }
 
 const wrap = (response: ContractResponse): ModelResponse => ({ ...response, headers: {}, setCookies: [] });
@@ -140,11 +148,22 @@ const centsOf = (cents: number): { amount: string; currency: "HNL" } => ({
 });
 
 /** The invoice as the server answers it: the amounts read from the cents the simulator keeps, the totals the sums of the lines. */
-function invoiceOf(row: InvoiceRow, ranges: readonly CaiRangeRow[]) {
+function invoiceOf(row: InvoiceRow, ranges: readonly CaiRangeRow[], notes: readonly CreditNoteRow[] = []) {
   const sum = (pick: (line: InvoiceLineRow) => number): number => row.lines.reduce((total, line) => total + pick(line), 0);
   const range = ranges.find((candidate) => candidate.id === row.caiRangeId);
+  const mine = notes.filter((note) => note.invoiceId === row.id);
+  const creditedOf = (lineNumber: number): number =>
+    mine.reduce((total, note) => total + note.lines.filter((line) => line.originalLineNumber === lineNumber).reduce((sub, line) => sub + line.totalCents, 0), 0);
   return invoiceBody({
     id: row.id,
+    status: mine.length > 0 ? "credited" : "issued",
+    creditNotes: mine.map((note) => ({
+      id: note.id,
+      number: creditNoteNumberOf(note),
+      issuedAt: note.issuedAt,
+      reason: note.reason as "other",
+      grandTotal: centsOf(note.lines.reduce((total, line) => total + line.totalCents, 0)),
+    })),
     number: `${row.establishmentCode}-${row.emissionPointCode}-01-${String(row.sequenceNumber).padStart(8, "0")}`,
     establishmentCode: row.establishmentCode,
     emissionPointCode: row.emissionPointCode,
@@ -169,6 +188,7 @@ function invoiceOf(row: InvoiceRow, ranges: readonly CaiRangeRow[]) {
       taxRatePercent: line.taxRatePercent,
       taxAmount: centsOf(line.taxCents),
       lineTotal: centsOf(line.totalCents),
+      uncreditedTotal: centsOf(line.totalCents - creditedOf(index + 1)),
     })),
     subtotal: centsOf(sum((line) => line.unitCents * line.quantity)),
     discountTotal: centsOf(sum((line) => line.discountCents)),
@@ -178,10 +198,77 @@ function invoiceOf(row: InvoiceRow, ranges: readonly CaiRangeRow[]) {
   });
 }
 
+const creditNoteNumberOf = (note: Pick<CreditNoteRow, "sequenceNumber">): string => `001-002-03-${String(note.sequenceNumber).padStart(8, "0")}`;
+
+/** The credit note as the server answers it: the amounts read from the cents the simulator keeps, the totals the sums of the lines. */
+function creditNoteOf(note: CreditNoteRow, invoice: InvoiceRow) {
+  const total = note.lines.reduce((sum, line) => sum + line.totalCents, 0);
+  const tax = note.lines.reduce((sum, line) => sum + line.taxCents, 0);
+  return creditNoteBody({
+    id: note.id,
+    number: creditNoteNumberOf(note),
+    sequenceNumber: note.sequenceNumber,
+    cai: CREDIT_RANGE.cai,
+    authorizedFrom: CREDIT_RANGE.from,
+    authorizedTo: CREDIT_RANGE.to,
+    issuanceDeadline: CREDIT_RANGE.deadline,
+    issuedAt: note.issuedAt,
+    issuedBy: ME,
+    originalInvoiceId: invoice.id,
+    originalInvoiceNumber: `${invoice.establishmentCode}-${invoice.emissionPointCode}-01-${String(invoice.sequenceNumber).padStart(8, "0")}`,
+    paymentId: invoice.paymentId,
+    reason: note.reason as "other",
+    reasonText: note.reasonText,
+    receiverName: invoice.receiverName,
+    receiverHasRtn: invoice.receiverHasRtn,
+    lines: note.lines.map((line, index) => {
+      const original = invoice.lines[line.originalLineNumber - 1];
+      return {
+        lineNumber: index + 1,
+        originalLineNumber: line.originalLineNumber,
+        chargeId: original?.chargeId ?? invoice.id,
+        description: original?.description ?? "",
+        quantity: 1,
+        unitPrice: centsOf(line.totalCents - line.taxCents),
+        discountAmount: centsOf(0),
+        taxRatePercent: original?.taxRatePercent ?? null,
+        taxAmount: centsOf(line.taxCents),
+        lineTotal: centsOf(line.totalCents),
+      };
+    }),
+    subtotal: centsOf(total - tax),
+    discountTotal: centsOf(0),
+    taxTotal: centsOf(tax),
+    grandTotal: centsOf(total),
+    contentHash: note.contentHash,
+  });
+}
+
 const summaryOf = (row: InvoiceRow, ranges: readonly CaiRangeRow[]) => {
   const full = invoiceOf(row, ranges);
   return invoiceSummary({ id: full.id, number: full.number, issuedAt: full.issuedAt, paymentId: full.paymentId, receiverName: full.receiverName, grandTotal: full.grandTotal });
 };
+
+/** What a credit note keeps in the simulator: the invoice, the reason and the credited lines, in integer cents. */
+export interface CreditNoteRow {
+  readonly id: string;
+  readonly invoiceId: string;
+  readonly sequenceNumber: number;
+  readonly issuedAt: string;
+  readonly reason: string;
+  readonly reasonText: string | null;
+  readonly lines: readonly { readonly originalLineNumber: number; readonly totalCents: number; readonly taxCents: number }[];
+  readonly contentHash: string;
+}
+
+/** The cents of an amount typed as text (`100`, `100.5`, `100.50`), by its digits. The simulator is the server: it may add; the page never does. */
+const centsOfText = (text: string): number => {
+  const [whole = "0", fraction = ""] = text.split(".");
+  return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+};
+
+/** The credit note range of the simulated institution: an active one of establishment 001 and emission point 002, which no list of ranges shows. */
+const CREDIT_RANGE = { cai: "C3D4E5-F6A7B8", from: 1, to: 500, deadline: "2027-03-31" } as const;
 
 /** The hash of what the simulator issued: a stand-in for the provisional SHA-256 of the canonical content the server stores. */
 const hashOf = (parts: readonly unknown[]): string => createHash("sha256").update(JSON.stringify(parts)).digest("hex");
@@ -192,7 +279,9 @@ export function createInvoicingModel(
   dependencies?: InvoicingDependencies,
 ): InvoicingModel {
   const rows = options.seed === "seeded" ? seededCaiRanges() : emptyCaiRanges();
-  const invoices: InvoiceRow[] = options.invoices === "issued" ? seededInvoices() : [];
+  const invoices: InvoiceRow[] = options.invoices === "issued" ? seededInvoices() : options.invoices === "issued-by-other" ? seededInvoices(OTHER) : [];
+  const creditNotes: CreditNoteRow[] = [];
+  const creditDone = new Map<string, { readonly fingerprint: string; readonly response: ContractResponse }>();
   const done = new Map<string, { readonly fingerprint: string; readonly response: ContractResponse }>();
   let reads = 0;
   let sequence = 100;
@@ -336,7 +425,7 @@ export function createInvoicingModel(
     if (failed !== undefined) return failed;
     if (!UUID.test(id)) return invalid([{ field: "id", reason: "invalid" }]);
     const found = invoices.find((row) => row.id === id);
-    return found === undefined ? failure("resource-not-found", 404) : wrap(invoiceRecord(invoiceOf(found, rows)));
+    return found === undefined ? failure("resource-not-found", 404) : wrap(invoiceRecord(invoiceOf(found, rows, creditNotes)));
   }
 
   function issue(body: unknown, key: string | undefined): ModelResponse {
@@ -399,15 +488,77 @@ export function createInvoicingModel(
     return wrap(response);
   }
 
+  function creditNoteDetail(id: string): ModelResponse {
+    const failed = readFailure();
+    if (failed !== undefined) return failed;
+    if (!UUID.test(id)) return invalid([{ field: "id", reason: "invalid" }]);
+    const found = creditNotes.find((note) => note.id === id);
+    const invoice = found === undefined ? undefined : invoices.find((row) => row.id === found.invoiceId);
+    return found === undefined || invoice === undefined ? failure("resource-not-found", 404) : wrap(creditNoteRecord(creditNoteOf(found, invoice)));
+  }
+
+  /** The order of the server: the key, the request, the invoice, the issuer, the reason, each line against what is left of it, then the range. */
+  function issueCreditNoteOf(invoiceIdText: string, body: unknown, key: string | undefined): ModelResponse {
+    if (options.writes === "forbidden") return failure("forbidden", 403);
+    if (key === undefined || key === "") return failure("idempotency-key-missing", 400);
+    const parsed = IssueCreditNoteRequest.safeParse(body);
+    if (!parsed.success) return schemaFailure(parsed.error.issues);
+    const input = parsed.data;
+    const fingerprint = JSON.stringify([ME, invoiceIdText, input]);
+    const previous = creditDone.get(key);
+    if (previous !== undefined) return previous.fingerprint === fingerprint ? wrap(previous.response) : failure("idempotency-payload-mismatch", 422);
+    const invoice = UUID.test(invoiceIdText) ? invoices.find((row) => row.id === invoiceIdText) : undefined;
+    if (invoice === undefined) return failure("resource-not-found", 404);
+    if (invoice.issuedBy === ME) return failure("credit-note-same-actor", 403);
+    const reasonText = input.reasonText?.trim() ?? "";
+    if (input.reason === "other" && reasonText === "") return failure("credit-note-reason-required", 422);
+    const seen = new Set<number>();
+    const lines: CreditNoteRow["lines"][number][] = [];
+    for (const requested of input.lines) {
+      const original = invoice.lines[requested.lineNumber - 1];
+      if (original === undefined || seen.has(requested.lineNumber)) return failure("invalid-fiscal-document", 422);
+      seen.add(requested.lineNumber);
+      const cents = centsOfText(requested.amount.amount);
+      const left =
+        original.totalCents -
+        creditNotes
+          .filter((note) => note.invoiceId === invoice.id)
+          .reduce((total, note) => total + note.lines.filter((line) => line.originalLineNumber === requested.lineNumber).reduce((sub, line) => sub + line.totalCents, 0), 0);
+      if (cents <= 0 || cents > left) return failure("credit-note-exceeds-uncredited", 422);
+      lines.push({ originalLineNumber: requested.lineNumber, totalCents: cents, taxCents: Math.round((cents * original.taxCents) / original.totalCents) });
+    }
+    if (options.creditNotes === "no-range") return failure("no-active-cai-range", 409);
+    sequence += 1;
+    const note: CreditNoteRow = {
+      id: `00000000-0000-4000-8000-0000000f${String(sequence).padStart(4, "0")}`,
+      invoiceId: invoice.id,
+      sequenceNumber: creditNotes.length + 1,
+      issuedAt: now().toISOString(),
+      reason: input.reason,
+      reasonText: reasonText === "" ? null : reasonText,
+      lines,
+      contentHash: hashOf(["credit-note", invoice.id, creditNotes.length + 1, lines]),
+    };
+    creditNotes.push(note);
+    const response = creditNoteRecord(creditNoteOf(note, invoice), 201);
+    creditDone.set(key, { fingerprint, response });
+    return wrap(response);
+  }
+
   return {
     ranges: () => rows,
     invoices: () => invoices,
+    creditNotes: () => creditNotes,
     hasInvoice: (paymentId) => invoices.some((row) => row.paymentId === paymentId),
     handle({ method, path, query, body, headers }) {
       if (path === `${INVOICING_BASE}/invoices`) {
         if (method === "GET") return listInvoices(query);
         return method === "POST" ? issue(body, headers?.["idempotency-key"]) : undefined;
       }
+      const noteIssue = /^\/api\/v1\/invoicing\/invoices\/([^/]+)\/credit-notes$/.exec(path);
+      if (noteIssue !== null) return method === "POST" ? issueCreditNoteOf(decodeURIComponent(noteIssue[1] ?? ""), body, headers?.["idempotency-key"]) : undefined;
+      const noteMatch = /^\/api\/v1\/invoicing\/credit-notes\/([^/]+)$/.exec(path);
+      if (noteMatch !== null) return method === "GET" ? creditNoteDetail(decodeURIComponent(noteMatch[1] ?? "")) : undefined;
       const invoiceMatch = /^\/api\/v1\/invoicing\/invoices\/([^/]+)$/.exec(path);
       if (invoiceMatch !== null) return method === "GET" ? invoiceDetail(decodeURIComponent(invoiceMatch[1] ?? "")) : undefined;
       if (path === `${INVOICING_BASE}/cai-ranges`) {

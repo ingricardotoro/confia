@@ -25,6 +25,7 @@ export const PERMISSION_CODES = [
   "invoicing:create",
   "invoicing:configure",
   "invoicing:approve",
+  "invoicing:void",
   "invoicing:approve-configuration",
   "ledger:read",
   "ledger:create",

@@ -245,6 +245,10 @@ const PRESETS: Readonly<Record<string, PresetDefinition>> = {
   "invoicing-issue-no-range": { login: "authenticated", enrolled: false, payments: { ...DEFAULT_PAYMENTS, seed: "invoiceable" }, invoicing: { ...DEFAULT_INVOICING, seed: "empty" } },
   "invoicing-issue-exhausted": { login: "authenticated", enrolled: false, payments: { ...DEFAULT_PAYMENTS, seed: "invoiceable" }, invoicing: { ...DEFAULT_INVOICING, issuance: "exhausted" } },
   "invoicing-issued": { login: "authenticated", enrolled: false, invoicing: { ...DEFAULT_INVOICING, invoices: "issued" } },
+  // The credit notes (invoicing-credit-notes cut). `invoicing-credit`: the invoice of `invoicing-issued`, issued by ANOTHER account, so the signed in one may credit it (whoever issued
+  // an invoice cannot); `invoicing-credit-no-range`: the same, with no active range of credit notes. The refusal of the issuer is the `invoicing-issued` scenario itself.
+  "invoicing-credit": { login: "authenticated", enrolled: false, invoicing: { ...DEFAULT_INVOICING, invoices: "issued-by-other" } },
+  "invoicing-credit-no-range": { login: "authenticated", enrolled: false, invoicing: { ...DEFAULT_INVOICING, invoices: "issued-by-other", creditNotes: "no-range" } },
   "invoicing-issue-forbidden": { login: "authenticated", enrolled: false, payments: { ...DEFAULT_PAYMENTS, seed: "invoiceable" }, invoicing: { ...DEFAULT_INVOICING, writes: "forbidden" } },
   "contract-violation": {
     login: "second-factor-enrollment-required",

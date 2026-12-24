@@ -30,6 +30,17 @@ export function InvoiceLinesTable({ lines, emptyAction }: InvoiceLinesTableProps
     },
     { id: "tax", header: t("invoicing.invoices.detail.columns.tax"), align: "end", cell: (row) => <MoneyAmount value={row.taxAmount} size="sm" /> },
     { id: "total", header: t("invoicing.invoices.detail.columns.total"), align: "end", cell: (row) => <MoneyAmount value={row.lineTotal} size="sm" emphasis="strong" /> },
+    // What the credit notes leave of the line to credit, as the server says it; an answer that does not carry it shows no column.
+    ...(lines.some((line) => line.uncreditedTotal !== undefined)
+      ? [
+          {
+            id: "uncredited",
+            header: t("invoicing.invoices.detail.columns.uncredited"),
+            align: "end" as const,
+            cell: (row: InvoiceLine) => (row.uncreditedTotal === undefined ? null : <MoneyAmount value={row.uncreditedTotal} size="sm" />),
+          },
+        ]
+      : []),
   ];
   return (
     <Table
