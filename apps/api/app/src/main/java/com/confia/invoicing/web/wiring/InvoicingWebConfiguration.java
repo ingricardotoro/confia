@@ -8,10 +8,12 @@ import com.confia.invoicing.application.RequestInvoiceVoid;
 import com.confia.invoicing.application.ViewCreditNotes;
 import com.confia.invoicing.application.ViewInvoiceVoidRequests;
 import com.confia.invoicing.application.ViewInvoices;
+import com.confia.invoicing.application.ViewSequenceContinuity;
 import com.confia.invoicing.web.CaiRangeController;
 import com.confia.invoicing.web.CreditNoteController;
 import com.confia.invoicing.web.InvoiceController;
 import com.confia.invoicing.web.InvoiceVoidController;
+import com.confia.invoicing.web.SequenceContinuityController;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -41,6 +43,11 @@ public class InvoicingWebConfiguration {
     InvoiceVoidController invoiceVoidController(RequestInvoiceVoid requestInvoiceVoid, DecideInvoiceVoid decideInvoiceVoid,
             ViewInvoiceVoidRequests viewVoidRequests) {
         return new InvoiceVoidController(requestInvoiceVoid, decideInvoiceVoid, viewVoidRequests);
+    }
+
+    @Bean
+    SequenceContinuityController sequenceContinuityController(ViewSequenceContinuity viewSequenceContinuity) {
+        return new SequenceContinuityController(viewSequenceContinuity);
     }
 
     @Bean

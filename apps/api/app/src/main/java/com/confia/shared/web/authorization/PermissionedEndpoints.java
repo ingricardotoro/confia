@@ -354,6 +354,12 @@ public final class PermissionedEndpoints {
                 Permission.INVOICING_VOID));
         endpoints.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/invoicing/void-requests/{id}/rejection",
                 Permission.INVOICING_VOID));
+        // The fiscal sequence continuity report (docs/cortes/invoicing-sequence-continuity.md): a report over fiscal documents, so it
+        // needs reporting:read and, in addition, invoicing:read; both routes only read.
+        endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/invoicing/sequence-continuity",
+                Permission.REPORTING_READ, List.of(Permission.INVOICING_READ)));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/invoicing/sequence-continuity/{id}",
+                Permission.REPORTING_READ, List.of(Permission.INVOICING_READ)));
         return new PermissionedEndpoints(endpoints);
     }
 

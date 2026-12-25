@@ -267,6 +267,7 @@ class OpenApiContractSnapshotTest {
                 "/api/v1/invoicing/invoices/{id}/void-requests", "/api/v1/invoicing/void-requests",
                 "/api/v1/invoicing/void-requests/{id}", "/api/v1/invoicing/void-requests/{id}/approval",
                 "/api/v1/invoicing/void-requests/{id}/rejection",
+                "/api/v1/invoicing/sequence-continuity", "/api/v1/invoicing/sequence-continuity/{id}",
                 "/api/v1/students", "/api/v1/students/{id}",
                 "/api/v1/enrollments", "/api/v1/enrollments/{id}", "/api/v1/enrollments/{id}/transfer",
                 "/api/v1/enrollments/{id}/exit", "/api/v1/enrollments/{id}/booklet-number", "/api/v1/students/{studentId}/enrollments", "/api/v1/guardians",
@@ -410,6 +411,37 @@ class OpenApiContractSnapshotTest {
     }
 
     @Test
+    void theSequenceContinuityRoutesAreReadOnlyNeedBothPermissionsAndNeverCarryTheTextOfAReason() {
+        Map<String, Object> document = parse(normalizedDocumentOf("admin"));
+        Map<String, Object> paths = asMap(document.get("paths"));
+
+        Map<String, Object> list = asMap(asMap(paths.get("/api/v1/invoicing/sequence-continuity")).get("get"));
+        assertThat(asMap(paths.get("/api/v1/invoicing/sequence-continuity"))).containsOnlyKeys("get");
+        assertThat(list.get("operationId")).isEqualTo("listSequenceContinuity");
+        assertThat(list.get("x-required-permission")).isEqualTo("reporting:read");
+        assertThat(asList(list.get("x-also-required-permissions"))).containsExactly("invoicing:read");
+        assertThat(asMap(list.get("responses"))).containsOnlyKeys("200", "400", "401", "403", "500");
+        assertThat(asList(list.get("parameters"))).extracting(parameter -> asMap(parameter).get("name"))
+                .containsExactlyInAnyOrder("page", "size", "sort", "documentType", "status");
+        Map<String, Object> detail = asMap(asMap(paths.get("/api/v1/invoicing/sequence-continuity/{id}")).get("get"));
+        assertThat(asMap(paths.get("/api/v1/invoicing/sequence-continuity/{id}"))).containsOnlyKeys("get");
+        assertThat(detail.get("operationId")).isEqualTo("getSequenceContinuity");
+        assertThat(detail.get("x-required-permission")).isEqualTo("reporting:read");
+        assertThat(asList(detail.get("x-also-required-permissions"))).containsExactly("invoicing:read");
+        assertThat(asMap(detail.get("responses"))).containsOnlyKeys("200", "400", "401", "403", "404", "500");
+        assertThat(asList(detail.get("parameters"))).extracting(parameter -> asMap(parameter).get("name"))
+                .containsExactlyInAnyOrder("id", "page", "size", "sort");
+
+        assertThat(asMap(schemaOf(document, "VoidedNumberResponse").get("properties")))
+                .containsOnlyKeys("documentId", "sequenceNumber", "documentNumber", "issuedAt", "justified", "decision");
+        assertThat(asMap(schemaOf(document, "ApprovedDecision").get("properties")))
+                .containsOnlyKeys("decidedAt", "decidedBy", "reasonCode");
+        assertThat(asMap(schemaOf(document, "SequenceContinuityDetailResponse").get("properties")))
+                .containsOnlyKeys("range", "gapIntervals", "gapIntervalsTruncated", "voidedNumbers");
+        assertThat(asMap(schemaOf(document, "NumberIntervalResponse").get("properties"))).containsOnlyKeys("from", "to", "count");
+    }
+
+    @Test
     void theDtoSchemaIsTheClosedListOfEightRequiredMembers() {
         Map<String, Object> dto = schemaOf(parse(normalizedDocumentOf("admin")),
                 "CurrentSessionResponse");
@@ -531,7 +563,7 @@ class OpenApiContractSnapshotTest {
             }
         }
 
-        assertThat(operations).isEqualTo(174);
+        assertThat(operations).isEqualTo(176);
         List<String> expected = new ArrayList<>(List.of("get " + ROLES_PATH,
                 "get /api/v1/catalog/payment-concepts", "post /api/v1/catalog/payment-concepts",
                 "put /api/v1/catalog/payment-concepts/{id}", "get /api/v1/catalog/price-lists",
@@ -582,7 +614,8 @@ class OpenApiContractSnapshotTest {
                 "post /api/v1/invoicing/invoices/{id}/credit-notes", "get /api/v1/invoicing/credit-notes/{id}",
                 "post /api/v1/invoicing/invoices/{id}/void-requests", "get /api/v1/invoicing/void-requests",
                 "get /api/v1/invoicing/void-requests/{id}", "post /api/v1/invoicing/void-requests/{id}/approval",
-                "post /api/v1/invoicing/void-requests/{id}/rejection"));
+                "post /api/v1/invoicing/void-requests/{id}/rejection",
+                "get /api/v1/invoicing/sequence-continuity", "get /api/v1/invoicing/sequence-continuity/{id}"));
         for (String resource : List.of("academic-years", "modalities", "grades", "sections")) {
             String collection = "/api/v1/organization/" + resource;
             expected.addAll(List.of("get " + collection, "post " + collection,

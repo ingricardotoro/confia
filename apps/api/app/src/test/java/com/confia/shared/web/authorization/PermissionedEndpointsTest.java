@@ -4,6 +4,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.confia.kernel.Permission;
+import com.confia.shared.security.AuthenticatedActor;
+import com.confia.shared.security.AuthenticationMethod;
+import com.confia.shared.web.authentication.ActorAuthentication;
+import com.confia.shared.web.harness.RecordingAuthorizationMetrics;
+import java.time.Instant;
+import java.util.Set;
+import java.util.UUID;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -320,8 +329,42 @@ class PermissionedEndpointsTest {
                 Permission.INVOICING_VOID));
         expected.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/invoicing/void-requests/{id}/rejection",
                 Permission.INVOICING_VOID));
+        expected.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/invoicing/sequence-continuity",
+                Permission.REPORTING_READ, List.of(Permission.INVOICING_READ)));
+        expected.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/invoicing/sequence-continuity/{id}",
+                Permission.REPORTING_READ, List.of(Permission.INVOICING_READ)));
 
         assertThat(PermissionedEndpoints.forAdmin().endpoints()).containsExactlyElementsOf(expected);
+    }
+
+    /** The continuity report needs reporting:read AND invoicing:read: either one alone is denied and names the one it lacks. */
+    @Test
+    void theContinuityRoutesGrantOnlyWhoHoldsBothReportingReadAndInvoicingRead() {
+        AuthenticatedActor actor = new AuthenticatedActor(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                UUID.randomUUID(), Set.of(AuthenticationMethod.PASSWORD, AuthenticationMethod.ONE_TIME_PASSWORD), Instant.now(),
+                Instant.now().plusSeconds(600));
+        RecordingAuthorizationMetrics metrics = new RecordingAuthorizationMetrics();
+        int checked = 0;
+        for (PermissionedEndpoint endpoint : PermissionedEndpoints.forAdmin().endpoints()) {
+            if (!endpoint.pattern().startsWith("/api/v1/invoicing/sequence-continuity")) {
+                continue;
+            }
+            checked++;
+            RequestAuthorizationContext context = new RequestAuthorizationContext(
+                    new MockHttpServletRequest("GET", endpoint.pattern().replace("{id}", UUID.randomUUID().toString())));
+            assertThat(endpoint.method()).isEqualTo(HttpMethod.GET);
+            assertThat(new PermissionDecider(who -> Set.of(Permission.REPORTING_READ, Permission.INVOICING_READ), metrics)
+                    .forEndpoint(endpoint).authorize(() -> new ActorAuthentication(actor), context).isGranted()).isTrue();
+            assertThatThrownBy(() -> new PermissionDecider(who -> Set.of(Permission.INVOICING_READ), metrics)
+                    .forEndpoint(endpoint).authorize(() -> new ActorAuthentication(actor), context))
+                    .isInstanceOfSatisfying(PermissionDeniedException.class,
+                            denied -> assertThat(denied.permission()).isEqualTo(Permission.REPORTING_READ));
+            assertThatThrownBy(() -> new PermissionDecider(who -> Set.of(Permission.REPORTING_READ), metrics)
+                    .forEndpoint(endpoint).authorize(() -> new ActorAuthentication(actor), context))
+                    .isInstanceOfSatisfying(PermissionDeniedException.class,
+                            denied -> assertThat(denied.permission()).isEqualTo(Permission.INVOICING_READ));
+        }
+        assertThat(checked).as("the list and the detail").isEqualTo(2);
     }
 
     @Test

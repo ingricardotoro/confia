@@ -57,4 +57,35 @@ la prueba (hueco sin justificar).
 
 ## Construido
 
-Pendiente.
+Pendiente (la pantalla, T2). Lo siguiente es lo construido en T1 (backend y contrato).
+
+### Construido (T1)
+
+- **Dominio (`invoicing.domain`).** `RangeContinuity` deriva las cifras de un rango desde el rango y los conteos de sus documentos
+  (`DocumentCounts`): emitidos, vigentes, anulados, anulados justificados, números consumidos sin documento (`missingNumbers`),
+  anulados sin decisión aprobada, huecos sin justificar (suma de los dos últimos), documentos con número posterior al contador
+  (defecto de integridad que no es hueco), números no utilizados y números disponibles. El estado mostrado es el del listado de
+  rangos (un rango pendiente o activo vencido se muestra vencido). `NumberInterval` representa una corrida de números.
+- **Aplicación.** `ViewSequenceContinuity` (solo lectura, transacción de solo lectura, día de Honduras) con el puerto
+  `SequenceContinuityRepository`; vistas `RangeContinuityView` y `NumberIntervalView` para que `web` no toque `domain`.
+  El detalle lista como máximo 200 intervalos sin documento (`gapIntervalsTruncated` indica que hay más; las cifras siguen exactas).
+- **Infraestructura.** `JooqSequenceContinuityRepository`: las cifras de los rangos de una página se cuentan en una sola sentencia
+  agrupada que lee también el contador; los números sin documento se hallan con una función de ventana sobre los documentos del rango
+  (más un centinela tras el contador), de modo que un salto enorme del contador es un solo intervalo. Solo lectura, con parámetros
+  vinculados. `JooqCaiRangeRepository` solo cambió `displayed` y `toDomain` de privados a visibles en el paquete, para reutilizar el
+  mismo criterio de estado mostrado y la misma conversión de fila.
+- **API (administrativa, solo GET).** `GET /api/v1/invoicing/sequence-continuity` (filtros `documentType` y `status`; `page`,
+  `size` máximo 200 y `sort` en `establishmentCode` —por defecto, establecimiento, punto, tipo y primer número—, `rangeFrom`,
+  `authorizedOn`, `issuanceDeadline`) y `GET /api/v1/invoicing/sequence-continuity/{id}` (cifras, intervalos sin documento y números
+  anulados paginados, cada uno con quién decidió, cuándo y el código del motivo; nunca el texto). Se exige `reporting:read` y
+  `invoicing:read` (`alsoRequired`). Toda la institución, con aislamiento por RLS; el rango de otra institución es 404.
+- **Decisiones.** La lectura del reporte no se audita (misma práctica de las demás lecturas de `invoicing`; solo se auditará la
+  exportación, fuera de alcance). El cajero tiene ambos permisos, por lo que ve el reporte de toda la institución (lo pide la
+  matriz actual). Sin migración.
+- **Contrato.** `apps/api/openapi/admin.openapi.json` regenerado (solo adiciones: las dos rutas y sus esquemas). `packages/contracts`
+  no se edita a mano.
+- **Pruebas.** Dominio (`RangeContinuityTest`), caso de uso (`ViewSequenceContinuityTest`), PostgreSQL real con Testcontainers
+  (`SequenceContinuityIT`: todos los casos límite de esta nota, con el contador adelantado y el anulado sin decisión sembrados como
+  superusuario con `session_replication_role = replica`), endpoints con el proceso administrativo real
+  (`SequenceContinuityEndpointsIT`: permisos, 401/403/404/400, aislamiento entre instituciones, sin texto del motivo) y la prueba de
+  decisión de cada permiso por separado (`PermissionedEndpointsTest`).
