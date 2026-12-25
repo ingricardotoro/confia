@@ -104,6 +104,13 @@ describe("who is offered what on a confirmed payment", () => {
     });
   });
 
+  it("still offers Ver factura, and not Emitir factura, when the invoice of the payment is credited, since a credit note does not void it", async () => {
+    await open({ invoices: invoicePage([invoiceSummary({ id: INVOICE_ID, paymentId: PAYMENT_ID, number: NUMBER, status: "credited" })]) });
+
+    expect(await screen.findByRole("button", { name: `Ver factura ${NUMBER}` }, TIMEOUT)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Emitir factura" })).not.toBeInTheDocument();
+  });
+
   it("does not ask the ranges when the payment already has an invoice", async () => {
     await open({ invoices: invoicePage([invoiceSummary({ id: INVOICE_ID, paymentId: PAYMENT_ID })]) });
     await screen.findByRole("button", { name: /^Ver factura/ }, TIMEOUT);
