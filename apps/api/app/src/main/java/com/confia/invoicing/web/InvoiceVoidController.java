@@ -229,8 +229,9 @@ public class InvoiceVoidController {
     @ApiResponse(responseCode = "500", description = "Unexpected failure (internal-error)",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM_DETAIL_REF)))
     public InvoiceVoidRequestPageResponse list(
-            @Parameter(description = "Only requests with this derived status")
-            @RequestParam(name = "status", required = false) @Pattern(regexp = "PENDING|APPROVED|REJECTED|EXPIRED") String status,
+            @Parameter(description = "Only requests with this derived status; the values are uppercase and exact: PENDING, APPROVED, "
+                    + "REJECTED or EXPIRED")
+            @RequestParam(name = "status", required = false) @Pattern(regexp = "^(PENDING|APPROVED|REJECTED|EXPIRED)$") String status,
             @Parameter(description = "Only the requests about this invoice")
             @RequestParam(name = "invoiceId", required = false) UUID invoiceId,
             @Parameter(description = "requestedAt, optionally followed by ,asc or ,desc (newest first when absent)")

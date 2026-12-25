@@ -24,7 +24,10 @@ import java.net.http.HttpResponse;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.NoSuchAlgorithmException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -403,6 +406,10 @@ class InvoiceVoidEndpointsIT extends InvoicingFixture {
         assertProblem(get(VOIDS + "/not-a-uuid", accountant), 400, "validation-failed");
         assertProblem(get(VOIDS + "?size=201", accountant), 400, "validation-failed");
         assertProblem(get(VOIDS + "?status=BOGUS", accountant), 400, "validation-failed");
+        // The values are uppercase and exact: no case folding, no padding, no trailing line break.
+        for (String value : new String[] {"pending", "Approved", "%20PENDING", "PENDING%20", "PENDING%0A", "PENDING%7CAPPROVED", ""}) {
+            assertProblem(get(VOIDS + "?status=" + value, accountant), 400, "validation-failed");
+        }
         assertProblem(get(VOIDS + "?sort=reasonText", accountant), 400, "validation-failed");
 
         assertThat(requests(i)).as("only the first request").isOne();
@@ -477,6 +484,57 @@ class InvoiceVoidEndpointsIT extends InvoicingFixture {
         assertThat(decisions(i)).isOne();
         assertThat(statusOf(i)).isEqualTo("voided");
         assertThat(statusOf(credited)).isEqualTo("credited");
+    }
+
+    /**
+     * Ages a row the way no use case can: as the superuser of the container with the triggers off, because the records of a void are
+     * insert-only and the use cases take the time from the clock of the database. Exactly one row moves.
+     */
+    private static void backDate(String sql, Object... parameters) throws SQLException {
+        try (Connection c = SharedPostgresContainer.connectionAs("postgres"); Statement s = c.createStatement()) {
+            s.execute("set session_replication_role = replica");
+            try (PreparedStatement update = c.prepareStatement(sql)) {
+                for (int n = 0; n < parameters.length; n++) {
+                    update.setObject(n + 1, parameters[n]);
+                }
+                assertThat(update.executeUpdate()).as(sql).isOne();
+            }
+        }
+    }
+
+    @Test
+    void anApprovalOfARequestOlderThanSeventyTwoHoursAnswers409ExpiredAndLeavesTheInvoiceIssuedWithNoDecision() throws SQLException {
+        Invoiced i = invoiced();
+        String cashier = tokenOf(i.pay().cashier());
+        String accountant = tokenOf(i.pay().accountant());
+        String id = HarnessProcess.json(ask(i.invoiceId(), cashier, "ask-1", good())).get("id").asString();
+        backDate("update invoicing_invoice_void_request set requested_at = requested_at - interval '73 hours' "
+                + "where institution_id = ? and id = ?", i.pay().institution(), UUID.fromString(id));
+
+        assertProblem(approve(id, accountant, "dec-1"), 409, "invoice-void-request-expired");
+
+        assertThat(statusOf(i)).as("the invoice is still issued").isEqualTo("issued");
+        assertThat(decisions(i)).as("no decision row").isZero();
+        assertThat(requests(i)).isOne();
+        assertThat(HarnessProcess.json(get(VOIDS + "/" + id, accountant)).get("status").asString()).isEqualTo("EXPIRED");
+    }
+
+    @Test
+    void anApprovalAfterTheHondurasDayOfTheInvoiceClosedAnswers409WindowClosedAndLeavesTheInvoiceIssuedWithNoDecision()
+            throws SQLException {
+        Invoiced i = invoiced();
+        String cashier = tokenOf(i.pay().cashier());
+        String accountant = tokenOf(i.pay().accountant());
+        String id = HarnessProcess.json(ask(i.invoiceId(), cashier, "ask-1", good())).get("id").asString();
+        // The invoice was issued two days ago, so the day of Honduras it was issued on is closed; the request is still within 72 hours.
+        backDate("update invoicing_fiscal_document set issued_at = issued_at - interval '2 days' where institution_id = ? and id = ?",
+                i.pay().institution(), UUID.fromString(i.invoiceId()));
+
+        assertProblem(approve(id, accountant, "dec-1"), 409, "invoice-void-window-closed");
+
+        assertThat(statusOf(i)).as("the invoice is still issued").isEqualTo("issued");
+        assertThat(decisions(i)).as("no decision row").isZero();
+        assertThat(requests(i)).isOne();
     }
 
     // --- the reads ---

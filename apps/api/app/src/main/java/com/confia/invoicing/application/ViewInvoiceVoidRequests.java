@@ -1,6 +1,6 @@
 package com.confia.invoicing.application;
 
-import com.confia.invoicing.domain.InvalidCaiRangeValueException;
+import com.confia.invoicing.domain.InvalidInvoiceVoidValueException;
 import com.confia.invoicing.domain.InvoiceVoidStatus;
 import com.confia.invoicing.domain.ResourceNotFoundException;
 import com.confia.kernel.InstitutionId;
@@ -50,7 +50,8 @@ public final class ViewInvoiceVoidRequests {
      *
      * @param status only the requests with this derived status, or {@code null} for every one
      * @param invoiceId only the requests about this invoice, or {@code null} for every one
-     * @throws com.confia.invoicing.domain.InvalidCaiRangeValueException when the page, the size, the sort or the status is out of range
+     * @throws com.confia.invoicing.domain.InvalidCaiRangeValueException when the page, the size or the sort is out of range
+     * @throws InvalidInvoiceVoidValueException when the status is not exactly one of the four uppercase values
      */
     public Page<InvoiceVoidRequestView> list(AuthenticatedActor actor, String requestId, int page, int size, String sort,
             String status, UUID invoiceId) {
@@ -71,7 +72,7 @@ public final class ViewInvoiceVoidRequests {
         try {
             return InvoiceVoidStatus.valueOf(status).name();
         } catch (IllegalArgumentException e) {
-            throw new InvalidCaiRangeValueException();
+            throw new InvalidInvoiceVoidValueException();
         }
     }
 }

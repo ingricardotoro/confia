@@ -8,6 +8,7 @@ import com.confia.invoicing.domain.FiscalDocumentStatus;
 import com.confia.invoicing.domain.FiscalDocumentType;
 import com.confia.invoicing.domain.IdempotencyKeyRequiredException;
 import com.confia.invoicing.domain.InvalidCaiRangeValueException;
+import com.confia.invoicing.domain.InvalidInvoiceVoidValueException;
 import com.confia.invoicing.domain.InvoiceHasCreditNotesException;
 import com.confia.invoicing.domain.InvoiceVoidIssuerDecidesException;
 import com.confia.invoicing.domain.InvoiceVoidPendingExistsException;
@@ -417,8 +418,10 @@ class InvoiceVoidUseCasesTest {
         assertThat(view.list(decider, requestId, 0, 50, "requestedAt,asc", null, invoiceId).total()).isOne();
         assertThatThrownBy(() -> view.list(decider, requestId, 0, 50, "reasonText", null, null))
                 .isInstanceOf(InvalidCaiRangeValueException.class);
-        assertThatThrownBy(() -> view.list(decider, requestId, 0, 50, null, "UNKNOWN", null))
-                .isInstanceOf(InvalidCaiRangeValueException.class);
+        for (String unknown : new String[] {"UNKNOWN", "pending", " PENDING", "PENDING ", ""}) {
+            assertThatThrownBy(() -> view.list(decider, requestId, 0, 50, null, unknown, null)).as("[" + unknown + "]")
+                    .isInstanceOf(InvalidInvoiceVoidValueException.class).isNotInstanceOf(InvalidCaiRangeValueException.class);
+        }
         readablePayments.clear();
         assertThatThrownBy(() -> view.get(decider, requestId, asked.id())).isInstanceOf(ResourceNotFoundException.class);
     }

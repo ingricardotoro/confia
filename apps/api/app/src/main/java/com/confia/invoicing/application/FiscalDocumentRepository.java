@@ -75,7 +75,10 @@ public interface FiscalDocumentRepository {
 
     /**
      * Moves the invoice from {@code issued} to {@code voided}, in the transaction that wrote the approved decision of its void request
-     * (the database refuses the move otherwise, V56). An invoice that is not issued is left as it is.
+     * (the database refuses the move otherwise, V56).
+     *
+     * @throws com.confia.invoicing.domain.InvoiceVoidRequestDecidedException when the database refuses the move, or when there is no
+     *         issued invoice of the institution to move (an invoice that is not issued is left as it is)
      */
     void markVoided(InstitutionId institution, UUID invoiceId);
 

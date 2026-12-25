@@ -386,6 +386,11 @@ class OpenApiContractSnapshotTest {
         assertThat(asMap(list.get("responses"))).containsOnlyKeys("200", "400", "401", "403", "500");
         assertThat(asList(list.get("parameters"))).extracting(parameter -> asMap(parameter).get("name"))
                 .containsExactlyInAnyOrder("status", "invoiceId", "sort", "page", "size");
+        Map<String, Object> status = asList(list.get("parameters")).stream().map(parameter -> asMap(parameter))
+                .filter(parameter -> "status".equals(parameter.get("name"))).findFirst().orElseThrow();
+        assertThat(asMap(status.get("schema"))).as("anchored: a client that validates the contract accepts what the server accepts")
+                .containsEntry("pattern", "^(PENDING|APPROVED|REJECTED|EXPIRED)$");
+        assertThat((String) status.get("description")).as("the values are uppercase").contains("uppercase");
         Map<String, Object> detail = asMap(asMap(paths.get("/api/v1/invoicing/void-requests/{id}")).get("get"));
         assertThat(detail.get("operationId")).isEqualTo("getInvoiceVoidRequest");
         assertThat(detail.get("x-required-permission")).isEqualTo("invoicing:read");

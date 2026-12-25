@@ -17009,12 +17009,12 @@
         "description" : "One page of the requests, the newest first, optionally of one derived status (a request nobody decided is EXPIRED after 72 hours) or of one invoice. A cashier sees only the requests about the invoices of the payments it registered. page counts from 0, size defaults to 50 and is at most 200, sort is requestedAt optionally followed by ,asc or ,desc. Needs the permission invoicing:read.",
         "operationId" : "listInvoiceVoidRequests",
         "parameters" : [ {
-          "description" : "Only requests with this derived status",
+          "description" : "Only requests with this derived status; the values are uppercase and exact: PENDING, APPROVED, REJECTED or EXPIRED",
           "in" : "query",
           "name" : "status",
           "required" : false,
           "schema" : {
-            "pattern" : "PENDING|APPROVED|REJECTED|EXPIRED",
+            "pattern" : "^(PENDING|APPROVED|REJECTED|EXPIRED)$",
             "type" : "string"
           }
         }, {

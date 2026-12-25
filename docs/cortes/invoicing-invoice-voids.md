@@ -156,12 +156,16 @@ tablas.
   ruta admite una alternativa: `PermissionedEndpoint.anyOf` y `x-or-required-permissions` en el OpenAPI.
 - `POST /void-requests/{id}/approval` y `/rejection`: `invoicing:void` (Contabilidad y Super Administrador), sin cuerpo.
 - `GET /void-requests` (paginada en el servidor, tamaño máximo 200, orden por `requestedAt`, filtros `status` e `invoiceId`) y
-  `GET /void-requests/{id}`: `invoicing:read`. El estado `EXPIRED` se deriva a las 72 horas sin decisión.
+  `GET /void-requests/{id}`: `invoicing:read`. El estado `EXPIRED` se deriva a las 72 horas sin decisión. El filtro `status` acepta solo
+  `PENDING`, `APPROVED`, `REJECTED` o `EXPIRED`, en mayúsculas y exactos (sin minúsculas ni espacios): el patrón publicado en el OpenAPI
+  está anclado (`^(PENDING|APPROVED|REJECTED|EXPIRED)$`) y un valor distinto responde 400 `validation-failed`, también desde el caso de uso
+  (`InvalidInvoiceVoidValueException`, que ya no es un error de rango de CAI).
 - Errores en Problem Details, con los nueve códigos de T1 más sus estados HTTP: `invoice-void-issuer-cannot-decide` y
   `invoice-void-requester-cannot-decide` (403); `fiscal-document-already-voided`, `invoice-has-credit-notes`,
   `invoice-void-window-closed`, `invoice-void-request-pending`, `invoice-void-request-already-decided` e
   `invoice-void-request-expired` (409); `invoice-void-reason-invalid` (422). Un rechazo de la base por la restricción de estado de la
-  decisión (SQLSTATE 23514, `status_chk`) se traduce a `invoice-void-request-already-decided`, nunca a 500.
+  decisión (SQLSTATE 23514, `status_chk`) se traduce a `invoice-void-request-already-decided`, nunca a 500. Lo mismo ocurre si la base
+  rechaza el paso de la factura a `voided` (disparador, SQLSTATE 23001) o si ese paso no cambia ninguna fila.
 
 **Bitácora.** `invoicing.invoice-void.requested`, `.approved` y `.rejected`, sobre la factura, con el **código** del motivo y nunca su
 texto; la aprobación y el rechazo registran a quien decide como aprobador.
@@ -172,8 +176,9 @@ emitida o acreditada sigue bloqueando ambas cosas.
 
 **Pruebas.** `InvoiceVoidUseCasesTest` (reglas con puertos en memoria), `InvoiceVoidIT` (base real: dos pasos, reloj de la base, libro
 mayor intacto, bitácora, pago liberado, aislamiento por institución, carreras), `InvoiceVoidEndpointsIT` (proceso administrativo real:
-permisos, `Idempotency-Key`, validación, 404, 409, bandeja). El caso de una solicitud vencida se prueba con el reloj de la base
-simulado; con una base real queda cubierto por las pruebas de esquema de T1.
+permisos, `Idempotency-Key`, validación, 404, 409, bandeja, y la aprobación de una solicitud vencida y de una fuera del día de Honduras,
+con los datos envejecidos como superusuario). `InvoiceVoidIT` prueba además el filtro de estado en SQL contra la base real (límite de
+las 72 horas con `ge` y `lt`) y el rechazo de `markVoided`.
 
 **Desviaciones respecto de la nota y razones.**
 - La ruta de solicitud admite dos permisos (`request-void` o `void`), porque el Super Administrador y Contabilidad no tienen

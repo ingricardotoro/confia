@@ -10,6 +10,7 @@ import com.confia.invoicing.domain.InvoiceVoidDecision;
 import com.confia.invoicing.domain.InvoiceVoidIssuerDecidesException;
 import com.confia.invoicing.domain.InvoiceVoidOutcome;
 import com.confia.invoicing.domain.InvoiceVoidPendingExistsException;
+import com.confia.invoicing.domain.InvoiceVoidRequest;
 import com.confia.invoicing.domain.InvoiceVoidRequestDecidedException;
 import com.confia.invoicing.domain.InvoiceVoidRequesterDecidesException;
 import com.confia.invoicing.domain.InvoiceVoidStatus;
@@ -22,7 +23,9 @@ import com.confia.payments.domain.PaymentInvoicedException;
 import com.confia.shared.security.AuthenticatedActor;
 import com.confia.shared.security.IdempotencyPayloadMismatchException;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -57,7 +60,12 @@ class InvoiceVoidIT extends InvoicingFixture {
     }
 
     private Invoiced invoicedBy(Pay pay) {
-        UUID payment = cashPaymentOf(pay, 0, "1650.00").id();
+        return invoicedFor(pay, 0);
+    }
+
+    /** The invoice of a payment of 1,650.00 of the student at this position. */
+    private Invoiced invoicedFor(Pay pay, int student) {
+        UUID payment = cashPaymentOf(pay, student, "1650.00").id();
         InvoiceView invoice = issueInvoice().issue(pay.cashier(), request(), "inv-" + UUID.randomUUID(), payment, EST, POINT);
         return new Invoiced(pay, payment, invoice);
     }
@@ -363,6 +371,88 @@ class InvoiceVoidIT extends InvoicingFixture {
             return null;
         })).isInstanceOf(InvoiceVoidRequestDecidedException.class);
         assertThat(voidState(i)).isEqualTo(before);
+    }
+
+    @Test
+    void aMoveToVoidedThatTheDatabaseRefusesIsADomainRefusalNeverADataAccessErrorAndTheInvoiceStaysIssued() throws SQLException {
+        Invoiced i = invoiced();
+        ask(i, "ask-1");
+        String before = voidState(i);
+        AuthenticatedActor actor = i.pay().administrator();
+
+        // Written around the use case, which writes the approval first: a pending request is no approval of this transaction, so the
+        // trigger of V56 refuses the move (restrict_violation, which names no constraint).
+        assertThatThrownBy(() -> markVoided(actor, i.pay().institution(), i.invoice().id()))
+                .isInstanceOf(InvoiceVoidRequestDecidedException.class);
+        assertThat(voidState(i)).isEqualTo(before);
+    }
+
+    @Test
+    void aMoveToVoidedThatChangesNoRowIsRefusedAndNothingChanges() throws SQLException {
+        Invoiced i = invoiced();
+        InvoiceVoidRequestView asked = ask(i, "ask-1");
+        approve(i, asked.id(), "dec-1");
+        String before = voidState(i);
+        AuthenticatedActor actor = i.pay().administrator();
+
+        // The invoice is voided already, so no issued row matches: zero rows is not a successful move.
+        assertThatThrownBy(() -> markVoided(actor, i.pay().institution(), i.invoice().id()))
+                .isInstanceOf(InvoiceVoidRequestDecidedException.class);
+        assertThatThrownBy(() -> markVoided(actor, i.pay().institution(), UUID.randomUUID()))
+                .isInstanceOf(InvoiceVoidRequestDecidedException.class);
+        assertThat(voidState(i)).isEqualTo(before);
+    }
+
+    private void markVoided(AuthenticatedActor actor, UUID institution, UUID invoice) {
+        transactionRunner().execute(actor.securityContext(request()), () -> {
+            new JooqFiscalDocumentRepository(dsl).markVoided(new InstitutionId(institution), invoice);
+            return null;
+        });
+    }
+
+    // --- the list filter in the database ---
+
+    /** The identifiers of the requests the repository lists for this status at this moment of the database clock (null: every one). */
+    private List<UUID> listed(Pay pay, String status, Instant now) {
+        return transactionRunner().executeReadOnly(pay.accountant().securityContext(request()),
+                () -> new JooqInvoiceVoidRepository(dsl).list(new InstitutionId(pay.institution()),
+                        new PageRequest(0, 50, "requestedAt", true), new InvoiceVoidFilter(status, null, null), now)
+                        .items().stream().map(file -> file.request().id()).toList());
+    }
+
+    @Test
+    void theSqlStatusFilterDerivesPendingAndExpiredFromTheClockAndApprovedAndRejectedFromTheDecision() throws SQLException {
+        Pay pay = seedInvoicing(3);
+        activeNoteRange(pay, EST, POINT, 1, 1000, today().plusDays(300));
+        Invoiced waiting = invoicedFor(pay, 0);
+        Invoiced approvedOne = invoicedFor(pay, 1);
+        Invoiced rejectedOne = invoicedFor(pay, 2);
+        InvoiceVoidRequestView pending = ask(waiting, "ask-1");
+        InvoiceVoidRequestView approvedAsked = ask(approvedOne, "ask-2");
+        InvoiceVoidRequestView rejectedAsked = ask(rejectedOne, "ask-3");
+        approve(approvedOne, approvedAsked.id(), "dec-1");
+        decideInvoiceVoid().reject(pay.administrator(), request(), "dec-2", rejectedAsked.id());
+        Instant lastMoment = pending.requestedAt().plus(InvoiceVoidRequest.VALIDITY);
+        Instant everyone = lastMoment.plus(Duration.ofDays(30));
+
+        // No status: every request, as before.
+        assertThat(listed(pay, null, lastMoment)).containsExactlyInAnyOrder(pending.id(), approvedAsked.id(), rejectedAsked.id());
+        // At the 72nd hour a request nobody decided still waits (ge), one microsecond later it expired (lt).
+        assertThat(listed(pay, "PENDING", lastMoment)).containsExactly(pending.id());
+        assertThat(listed(pay, "EXPIRED", lastMoment)).isEmpty();
+        Instant justAfter = lastMoment.plus(1, ChronoUnit.MICROS);
+        assertThat(listed(pay, "PENDING", justAfter)).isEmpty();
+        assertThat(listed(pay, "EXPIRED", justAfter)).containsExactly(pending.id());
+        Instant justBefore = lastMoment.minus(1, ChronoUnit.MICROS);
+        assertThat(listed(pay, "PENDING", justBefore)).containsExactly(pending.id());
+        assertThat(listed(pay, "EXPIRED", justBefore)).isEmpty();
+        // A decision wins over the clock: decided requests never wait nor expire.
+        assertThat(listed(pay, "APPROVED", everyone)).containsExactly(approvedAsked.id());
+        assertThat(listed(pay, "REJECTED", everyone)).containsExactly(rejectedAsked.id());
+        assertThat(listed(pay, "PENDING", everyone)).isEmpty();
+        assertThat(listed(pay, "EXPIRED", everyone)).containsExactly(pending.id());
+        assertThat(listed(pay, "APPROVED", lastMoment)).containsExactly(approvedAsked.id());
+        assertThat(listed(pay, "REJECTED", lastMoment)).containsExactly(rejectedAsked.id());
     }
 
     // --- the races ---

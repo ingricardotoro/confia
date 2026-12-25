@@ -13,6 +13,7 @@ import com.confia.invoicing.domain.PaymentAlreadyInvoicedException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.function.Supplier;
 import org.jooq.exception.DataAccessException;
 import org.postgresql.util.PSQLException;
 
@@ -30,6 +31,7 @@ final class InvoicingWrites {
     private static final String UNIQUE_VIOLATION = "23505";
     private static final String EXCLUSION_VIOLATION = "23P01";
     private static final String CHECK_VIOLATION = "23514";
+    private static final String RESTRICT_VIOLATION = "23001";
     private static final String ONE_ACTIVE_UNIQUE_INDEX = "invoicing_cai_range_one_active_uq";
     private static final String OVERLAP_EXCLUSION = "invoicing_cai_range_overlap_excl";
     private static final String ONE_INVOICE_PER_PAYMENT_UNIQUE_INDEX = "invoicing_fiscal_document_payment_uq";
@@ -43,9 +45,21 @@ final class InvoicingWrites {
 
     /** Runs a write; a uniqueness or an exclusion {@code invoicing} owns becomes its domain error. */
     static void translating(Runnable write) {
+        translating(write, null);
+    }
+
+    /**
+     * The same, and a guard of the database that refuses a write with {@code restrict_violation} (which names no constraint) becomes the
+     * error {@code onRestricted} supplies. Only the write that expects that guard passes it, so the same state of another write is not
+     * mistaken for it.
+     */
+    static void translating(Runnable write, Supplier<? extends RuntimeException> onRestricted) {
         try {
             write.run();
         } catch (DataAccessException e) {
+            if (onRestricted != null && refusedWith(e, RESTRICT_VIOLATION)) {
+                throw onRestricted.get();
+            }
             String unique = violatedConstraint(e, UNIQUE_VIOLATION);
             if (ONE_ACTIVE_UNIQUE_INDEX.equals(unique)) {
                 throw new CaiRangeActiveExistsException();
@@ -88,6 +102,15 @@ final class InvoicingWrites {
             default -> {
             }
         }
+    }
+
+    private static boolean refusedWith(Throwable failure, String sqlState) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof PSQLException postgres && sqlState.equals(postgres.getSQLState())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static String violatedConstraint(Throwable failure, String sqlState) {
