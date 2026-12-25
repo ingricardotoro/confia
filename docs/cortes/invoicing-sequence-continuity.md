@@ -66,7 +66,8 @@ Pendiente (la pantalla, T2). Lo siguiente es lo construido en T1 (backend y cont
   anulados sin decisión aprobada, huecos sin justificar (suma de los dos últimos), documentos con número posterior al contador
   (defecto de integridad que no es hueco), números no utilizados y números disponibles. El estado mostrado es el del listado de
   rangos (un rango pendiente o activo vencido se muestra vencido). `NumberInterval` representa una corrida de números.
-- **Aplicación.** `ViewSequenceContinuity` (solo lectura, transacción de solo lectura, día de Honduras) con el puerto
+- **Aplicación.** `ViewSequenceContinuity` (solo lectura, en una sola instantánea de solo lectura `REPEATABLE READ` por petición, para
+  que una emisión que confirma entre dos sentencias no deje cifras que se contradigan; día de Honduras) con el puerto
   `SequenceContinuityRepository`; vistas `RangeContinuityView` y `NumberIntervalView` para que `web` no toque `domain`.
   El detalle lista como máximo 200 intervalos sin documento (`gapIntervalsTruncated` indica que hay más; las cifras siguen exactas).
 - **Infraestructura.** `JooqSequenceContinuityRepository`: las cifras de los rangos de una página se cuentan en una sola sentencia
@@ -85,7 +86,8 @@ Pendiente (la pantalla, T2). Lo siguiente es lo construido en T1 (backend y cont
 - **Contrato.** `apps/api/openapi/admin.openapi.json` regenerado (solo adiciones: las dos rutas y sus esquemas). `packages/contracts`
   no se edita a mano.
 - **Pruebas.** Dominio (`RangeContinuityTest`), caso de uso (`ViewSequenceContinuityTest`), PostgreSQL real con Testcontainers
-  (`SequenceContinuityIT`: todos los casos límite de esta nota, con el contador adelantado y el anulado sin decisión sembrados como
+  (`SequenceContinuityIT`: todos los casos límite de esta nota; `SequenceContinuityRaceIT`: una emisión concurrente entre
+  dos sentencias; `SequenceContinuityBoundsIT`: más de 200 intervalos, un salto de mil millones del contador, la lectura que deja los datos intactos; con el contador adelantado y el anulado sin decisión sembrados como
   superusuario con `session_replication_role = replica`), endpoints con el proceso administrativo real
   (`SequenceContinuityEndpointsIT`: permisos, 401/403/404/400, aislamiento entre instituciones, sin texto del motivo) y la prueba de
   decisión de cada permiso por separado (`PermissionedEndpointsTest`).
