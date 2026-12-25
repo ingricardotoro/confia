@@ -7,10 +7,11 @@ import { caiRangeReadKeys, invoiceKeys } from "../../shared/query-keys/invoice-k
 import { paymentKeys } from "./payments-keys.ts";
 
 /**
- * The invoice of a payment, if it has one (a payment has at most one): the first row of the invoices of that payment, paged by the server. Nothing is
+ * The invoices of a payment, paged by the server: at most one is in force (issued or credited), and each void leaves a voided one behind, so the page is
+ * the widest the server allows and the container picks the one in force (invoicing-invoice-voids cut). Nothing is
  * read until the container says the payment is confirmed and the person may read invoices. A cashier is shown only the invoices of the payments it registered.
  */
-export const paymentInvoiceParams = (paymentId: string) => ({ page: 0, size: 1, paymentId }) as const;
+export const paymentInvoiceParams = (paymentId: string) => ({ page: 0, size: 200, paymentId }) as const;
 
 export function usePaymentInvoice(paymentId: string, enabled: boolean) {
   const send = useAuthorizedSend();
