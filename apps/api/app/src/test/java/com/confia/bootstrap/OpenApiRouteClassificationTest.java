@@ -82,6 +82,7 @@ class OpenApiRouteClassificationTest {
             JsonNode document = JSON.readTree(process.get(OpenApiProcess.API_DOCS_PATH).body());
             int checked = 0;
             int withAlso = 0;
+            int withOr = 0;
             for (var entry : PermissionedEndpoints.forAdmin().endpoints()) {
                 JsonNode operation = document.get("paths").get(entry.pattern())
                         .get(entry.method().name().toLowerCase(Locale.ROOT));
@@ -94,11 +95,19 @@ class OpenApiRouteClassificationTest {
                 }
                 assertThat(declared).as(entry.pattern() + " also-required")
                         .containsExactlyElementsOf(entry.alsoRequired().stream().map(permission -> permission.code()).toList());
+                List<String> alternatives = new ArrayList<>();
+                if (operation.has("x-or-required-permissions")) {
+                    operation.get("x-or-required-permissions").forEach(code -> alternatives.add(code.asString()));
+                }
+                assertThat(alternatives).as(entry.pattern() + " or-required")
+                        .containsExactlyElementsOf(entry.orAnyOf().stream().map(permission -> permission.code()).toList());
+                withOr += entry.orAnyOf().isEmpty() ? 0 : 1;
                 checked++;
                 withAlso += entry.alsoRequired().isEmpty() ? 0 : 1;
             }
             assertThat(checked).as("non-vacuous").isGreaterThan(30);
             assertThat(withAlso).as("the two link routes").isEqualTo(2);
+            assertThat(withOr).as("the request to void an invoice").isEqualTo(1);
         }
     }
 

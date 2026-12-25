@@ -264,6 +264,9 @@ class OpenApiContractSnapshotTest {
                 "/api/v1/invoicing/cai-ranges/{id}/activation", "/api/v1/invoicing/cai-ranges/{id}/suspension",
                 "/api/v1/invoicing/invoices", "/api/v1/invoicing/invoices/{id}",
                 "/api/v1/invoicing/invoices/{id}/credit-notes", "/api/v1/invoicing/credit-notes/{id}",
+                "/api/v1/invoicing/invoices/{id}/void-requests", "/api/v1/invoicing/void-requests",
+                "/api/v1/invoicing/void-requests/{id}", "/api/v1/invoicing/void-requests/{id}/approval",
+                "/api/v1/invoicing/void-requests/{id}/rejection",
                 "/api/v1/students", "/api/v1/students/{id}",
                 "/api/v1/enrollments", "/api/v1/enrollments/{id}", "/api/v1/enrollments/{id}/transfer",
                 "/api/v1/enrollments/{id}/exit", "/api/v1/enrollments/{id}/booklet-number", "/api/v1/students/{studentId}/enrollments", "/api/v1/guardians",
@@ -343,6 +346,62 @@ class OpenApiContractSnapshotTest {
         assertThat(asMap(line.get("properties"))).containsOnlyKeys("lineNumber", "amount");
         assertThat(asList(line.get("required"))).containsExactlyInAnyOrder("lineNumber", "amount");
         assertThat(asMap(schemaOf(document, "Line").get("properties"))).containsKey("outcome");
+    }
+
+    @Test
+    void theInvoiceVoidRoutesDeclareTheirPermissionsKeysResponsesAndSchemas() {
+        Map<String, Object> document = parse(normalizedDocumentOf("admin"));
+        Map<String, Object> paths = asMap(document.get("paths"));
+
+        Map<String, Object> request = asMap(asMap(paths.get("/api/v1/invoicing/invoices/{id}/void-requests")).get("post"));
+        assertThat(request.get("operationId")).isEqualTo("requestInvoiceVoid");
+        assertThat(request.get("x-required-permission")).as("the cashier asks").isEqualTo("invoicing:request-void");
+        assertThat(asList(request.get("x-or-required-permissions"))).as("accounting and the Super Administrator ask too")
+                .containsExactly("invoicing:void");
+        assertThat(asMap(request.get("responses"))).containsOnlyKeys("201", "400", "401", "403", "404", "409", "422", "500");
+        assertThat(asList(request.get("parameters"))).extracting(parameter -> asMap(parameter).get("name"))
+                .contains("Idempotency-Key");
+        assertThat(asMap(asMap(asMap(asMap(request.get("requestBody")).get("content")).get("application/json")).get("schema")))
+                .containsEntry("$ref", "#/components/schemas/RequestInvoiceVoidRequest");
+        Map<String, Object> body = schemaOf(document, "RequestInvoiceVoidRequest");
+        assertThat(asMap(body.get("properties"))).containsOnlyKeys("reason", "reasonText");
+        assertThat(asList(body.get("required"))).containsExactlyInAnyOrder("reason", "reasonText");
+        Map<String, Object> text = asMap(asMap(body.get("properties")).get("reasonText"));
+        assertThat(text).containsEntry("minLength", 20).containsEntry("maxLength", 500);
+
+        for (String decision : List.of("approval", "rejection")) {
+            Map<String, Object> operation = asMap(asMap(paths.get("/api/v1/invoicing/void-requests/{id}/" + decision)).get("post"));
+            assertThat(operation.get("operationId")).isEqualTo(decision.equals("approval") ? "approveInvoiceVoid" : "rejectInvoiceVoid");
+            assertThat(operation.get("x-required-permission")).isEqualTo("invoicing:void");
+            assertThat(operation).as("only the request names the alternative permission").doesNotContainKey("x-or-required-permissions");
+            assertThat(operation.get("requestBody")).as("a decision takes no body").isNull();
+            assertThat(asMap(operation.get("responses"))).containsOnlyKeys("200", "400", "401", "403", "404", "409", "422", "500");
+            assertThat(asList(operation.get("parameters"))).extracting(parameter -> asMap(parameter).get("name"))
+                    .containsExactlyInAnyOrder("id", "Idempotency-Key");
+        }
+
+        Map<String, Object> list = asMap(asMap(paths.get("/api/v1/invoicing/void-requests")).get("get"));
+        assertThat(list.get("operationId")).isEqualTo("listInvoiceVoidRequests");
+        assertThat(list.get("x-required-permission")).isEqualTo("invoicing:read");
+        assertThat(asMap(list.get("responses"))).containsOnlyKeys("200", "400", "401", "403", "500");
+        assertThat(asList(list.get("parameters"))).extracting(parameter -> asMap(parameter).get("name"))
+                .containsExactlyInAnyOrder("status", "invoiceId", "sort", "page", "size");
+        Map<String, Object> detail = asMap(asMap(paths.get("/api/v1/invoicing/void-requests/{id}")).get("get"));
+        assertThat(detail.get("operationId")).isEqualTo("getInvoiceVoidRequest");
+        assertThat(detail.get("x-required-permission")).isEqualTo("invoicing:read");
+        assertThat(asMap(detail.get("responses"))).containsOnlyKeys("200", "400", "401", "403", "404", "500");
+
+        Map<String, Object> response = schemaOf(document, "InvoiceVoidRequestResponse");
+        assertThat(asMap(response.get("properties"))).containsOnlyKeys("id", "invoiceId", "invoiceNumber", "paymentId", "issuedBy",
+                "reason", "reasonText", "requestedBy", "requestedAt", "expiresAt", "status", "decision");
+        assertThat(asList(response.get("required"))).as("the decision is optional").doesNotContain("decision");
+        assertThat(asMap(schemaOf(document, "InvoiceVoidDecisionResponse").get("properties")))
+                .containsOnlyKeys("outcome", "decidedBy", "decidedAt");
+        assertThat(asMap(schemaOf(document, "InvoiceVoidRequestPageResponse").get("properties")))
+                .containsOnlyKeys("items", "total", "page", "size");
+        Map<String, Object> invoice = schemaOf(document, "InvoiceResponse");
+        assertThat(asMap(invoice.get("properties"))).as("the detail of an invoice gains its void request").containsKey("voidRequest");
+        assertThat(asList(invoice.get("required"))).as("added without breaking a client written before").doesNotContain("voidRequest");
     }
 
     @Test
@@ -467,7 +526,7 @@ class OpenApiContractSnapshotTest {
             }
         }
 
-        assertThat(operations).isEqualTo(169);
+        assertThat(operations).isEqualTo(174);
         List<String> expected = new ArrayList<>(List.of("get " + ROLES_PATH,
                 "get /api/v1/catalog/payment-concepts", "post /api/v1/catalog/payment-concepts",
                 "put /api/v1/catalog/payment-concepts/{id}", "get /api/v1/catalog/price-lists",
@@ -515,7 +574,10 @@ class OpenApiContractSnapshotTest {
                 "get /api/v1/invoicing/cai-ranges/{id}", "post /api/v1/invoicing/cai-ranges/{id}/activation",
                 "post /api/v1/invoicing/cai-ranges/{id}/suspension",
                 "get /api/v1/invoicing/invoices", "post /api/v1/invoicing/invoices", "get /api/v1/invoicing/invoices/{id}",
-                "post /api/v1/invoicing/invoices/{id}/credit-notes", "get /api/v1/invoicing/credit-notes/{id}"));
+                "post /api/v1/invoicing/invoices/{id}/credit-notes", "get /api/v1/invoicing/credit-notes/{id}",
+                "post /api/v1/invoicing/invoices/{id}/void-requests", "get /api/v1/invoicing/void-requests",
+                "get /api/v1/invoicing/void-requests/{id}", "post /api/v1/invoicing/void-requests/{id}/approval",
+                "post /api/v1/invoicing/void-requests/{id}/rejection"));
         for (String resource : List.of("academic-years", "modalities", "grades", "sections")) {
             String collection = "/api/v1/organization/" + resource;
             expected.addAll(List.of("get " + collection, "post " + collection,

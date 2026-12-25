@@ -63,7 +63,8 @@ class IdempotencyScopeExclusionInventoryTest {
             "com.confia.payments.web.CreditRefundController",
             "com.confia.scholarships.web.ScholarshipAwardController",
             "com.confia.scholarships.web.DiscountAssignmentController", "com.confia.scholarships.web.DiscountController",
-            "com.confia.invoicing.web.InvoiceController", "com.confia.invoicing.web.CreditNoteController");
+            "com.confia.invoicing.web.InvoiceController", "com.confia.invoicing.web.CreditNoteController",
+            "com.confia.invoicing.web.InvoiceVoidController");
 
     /**
      * The only types of {@code com.confia.shared.security} that a class in a {@code ..web..} package

@@ -632,6 +632,9 @@ class CurrentSessionEndpointIT extends CommittingPostgresIntegrationTest {
                 "POST /api/v1/invoicing/cai-ranges/{id}/suspension",
                 "GET /api/v1/invoicing/invoices", "POST /api/v1/invoicing/invoices", "GET /api/v1/invoicing/invoices/{id}",
                 "POST /api/v1/invoicing/invoices/{id}/credit-notes", "GET /api/v1/invoicing/credit-notes/{id}",
+                "POST /api/v1/invoicing/invoices/{id}/void-requests", "GET /api/v1/invoicing/void-requests",
+                "GET /api/v1/invoicing/void-requests/{id}", "POST /api/v1/invoicing/void-requests/{id}/approval",
+                "POST /api/v1/invoicing/void-requests/{id}/rejection",
                 "GET /health/live", "GET /health/ready"));
         assertThat(AdminProcessLauncher.routesOf(process)).containsExactlyInAnyOrderElementsOf(expected);
 

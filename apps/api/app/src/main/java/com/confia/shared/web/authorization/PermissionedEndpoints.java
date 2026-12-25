@@ -342,6 +342,18 @@ public final class PermissionedEndpoints {
                 Permission.INVOICING_VOID));
         endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/invoicing/credit-notes/{id}",
                 Permission.INVOICING_READ));
+        // The void of an invoice (docs/cortes/invoicing-invoice-voids.md): the cashier asks (invoicing:request-void), and so do accounting
+        // and the Super Administrator, which hold invoicing:void instead; only invoicing:void decides; reading needs invoicing:read.
+        endpoints.add(PermissionedEndpoint.anyOf(HttpMethod.POST, "/api/v1/invoicing/invoices/{id}/void-requests",
+                Permission.INVOICING_REQUEST_VOID, Permission.INVOICING_VOID));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/invoicing/void-requests",
+                Permission.INVOICING_READ));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/invoicing/void-requests/{id}",
+                Permission.INVOICING_READ));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/invoicing/void-requests/{id}/approval",
+                Permission.INVOICING_VOID));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/invoicing/void-requests/{id}/rejection",
+                Permission.INVOICING_VOID));
         return new PermissionedEndpoints(endpoints);
     }
 

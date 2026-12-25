@@ -3749,6 +3749,10 @@
           "typeCode" : {
             "description" : "Type code of the document (provisional)",
             "type" : "string"
+          },
+          "voidRequest" : {
+            "$ref" : "#/components/schemas/InvoiceVoidRequestResponse",
+            "description" : "The latest request to void this invoice, decided or not; absent while nobody asked to void it"
           }
         },
         "required" : [ "authorizedFrom", "authorizedTo", "cai", "caiRangeId", "contentHash", "discountTotal", "documentType", "emissionPointCode", "establishmentCode", "grandTotal", "id", "issuanceDeadline", "issuedAt", "issuedBy", "issuer", "lines", "number", "paymentId", "receiverHasRtn", "receiverName", "sequenceNumber", "status", "subtotal", "taxTotal", "typeCode" ],
@@ -3784,6 +3788,111 @@
           }
         },
         "required" : [ "grandTotal", "id", "issuedAt", "number", "paymentId", "receiverName", "status" ],
+        "type" : "object"
+      },
+      "InvoiceVoidDecisionResponse" : {
+        "properties" : {
+          "decidedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "decidedBy" : {
+            "description" : "The staff account that decided; never the issuer of the invoice nor the one who asked",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "outcome" : {
+            "enum" : [ "APPROVED", "REJECTED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "decidedAt", "decidedBy", "outcome" ],
+        "type" : "object"
+      },
+      "InvoiceVoidRequestPageResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceVoidRequestResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "description" : "The page served, from 0",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "description" : "The page size served",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "description" : "Rows that match, in all pages",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "total" ],
+        "type" : "object"
+      },
+      "InvoiceVoidRequestResponse" : {
+        "properties" : {
+          "decision" : {
+            "$ref" : "#/components/schemas/InvoiceVoidDecisionResponse",
+            "description" : "Present once the request was approved or rejected"
+          },
+          "expiresAt" : {
+            "description" : "The last moment the request can be decided: 72 hours after it",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "invoiceId" : {
+            "description" : "The invoice to void",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "invoiceNumber" : {
+            "description" : "Full number of the invoice, EEE-PPP-TT-CCCCCCCC (provisional format)",
+            "type" : "string"
+          },
+          "issuedBy" : {
+            "description" : "The staff account that issued the invoice",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "paymentId" : {
+            "description" : "The payment the invoice was issued for",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "reason" : {
+            "enum" : [ "receiver_data_error", "payment_registered_in_error", "issued_in_error", "other" ],
+            "type" : "string"
+          },
+          "reasonText" : {
+            "description" : "The words of the person who asked",
+            "type" : "string"
+          },
+          "requestedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "requestedBy" : {
+            "description" : "The staff account that asked",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "PENDING", "APPROVED", "REJECTED", "EXPIRED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "expiresAt", "id", "invoiceId", "invoiceNumber", "issuedBy", "paymentId", "reason", "reasonText", "requestedAt", "requestedBy", "status" ],
         "type" : "object"
       },
       "IssueCreditNoteLine" : {
@@ -5590,6 +5699,25 @@
           }
         },
         "required" : [ "discountId", "studentId", "validFrom", "validTo" ],
+        "type" : "object"
+      },
+      "RequestInvoiceVoidRequest" : {
+        "properties" : {
+          "reason" : {
+            "description" : "The reason, from the provisional catalog",
+            "enum" : [ "receiver_data_error", "payment_registered_in_error", "issued_in_error", "other" ],
+            "pattern" : "^(receiver_data_error|payment_registered_in_error|issued_in_error|other)$",
+            "type" : "string"
+          },
+          "reasonText" : {
+            "description" : "The words of the person, from 20 to 500 characters once stripped; no control characters",
+            "maxLength" : 500,
+            "minLength" : 20,
+            "pattern" : "^[^\\p{Cc}\\p{Cf}]*$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason", "reasonText" ],
         "type" : "object"
       },
       "ReversalReasonBody" : {
@@ -16749,6 +16877,553 @@
         } ],
         "summary" : "Issues a credit note of an invoice",
         "tags" : [ "invoicing-credit-notes" ],
+        "x-required-permission" : "invoicing:void"
+      }
+    },
+    "/api/v1/invoicing/invoices/{id}/void-requests" : {
+      "post" : {
+        "description" : "Asks to void an issued invoice, with a reason of the provisional catalog and a text of 20 to 500 characters. Only an issued invoice without credit notes is voided, and only on the calendar day of Honduras it was issued (a later correction is a credit note). Nothing changes in the invoice or in the ledger until ANOTHER person, who did not issue the invoice either, approves the request within 72 hours. One request waits at a time per invoice. The Idempotency-Key header is required and stored permanently on the request: the same key and the same body answer the same request, the same key with another body answers 422 idempotency-payload-mismatch. Every value is provisional, pending the accountant. Needs the permission invoicing:request-void or invoicing:void.",
+        "operationId" : "requestInvoiceVoid",
+        "parameters" : [ {
+          "description" : "The invoice to void",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "Unique per intention; 1 to 128 visible characters. Required.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "pattern" : "^[!-~]{1,128}$",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RequestInvoiceVoidRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceVoidRequestResponse"
+                }
+              }
+            },
+            "description" : "The pending request, or the request this same call already made"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The body or the Idempotency-Key is not valid (validation-failed, idempotency-key-missing)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No credential (authentication-required), or a credential that cannot be accepted (token-expired, token-invalid)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The account holds neither invoicing:request-void nor invoicing:void, or the Origin is missing or not allowed (forbidden, csrf-invalid)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The invoice does not exist in the institution of the token or is out of the reach of the account (resource-not-found)"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The invoice is already voided (fiscal-document-already-voided), credited or with credit notes (invoice-has-credit-notes), its Honduras day has passed (invoice-void-window-closed) or another request of it is pending (invoice-void-request-pending)"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The text of the reason is not valid (invoice-void-reason-invalid) or the Idempotency-Key was used for another request (idempotency-payload-mismatch)"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unexpected failure (internal-error)"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Requests the void of an invoice",
+        "tags" : [ "invoicing-invoice-voids" ],
+        "x-or-required-permissions" : [ "invoicing:void" ],
+        "x-required-permission" : "invoicing:request-void"
+      }
+    },
+    "/api/v1/invoicing/void-requests" : {
+      "get" : {
+        "description" : "One page of the requests, the newest first, optionally of one derived status (a request nobody decided is EXPIRED after 72 hours) or of one invoice. A cashier sees only the requests about the invoices of the payments it registered. page counts from 0, size defaults to 50 and is at most 200, sort is requestedAt optionally followed by ,asc or ,desc. Needs the permission invoicing:read.",
+        "operationId" : "listInvoiceVoidRequests",
+        "parameters" : [ {
+          "description" : "Only requests with this derived status",
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "pattern" : "PENDING|APPROVED|REJECTED|EXPIRED",
+            "type" : "string"
+          }
+        }, {
+          "description" : "Only the requests about this invoice",
+          "in" : "query",
+          "name" : "invoiceId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "requestedAt, optionally followed by ,asc or ,desc (newest first when absent)",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "description" : "Page, counted from 0",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Rows per page, 1 to 200; 50 when absent",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 50,
+            "format" : "int32",
+            "maximum" : 200,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceVoidRequestPageResponse"
+                }
+              }
+            },
+            "description" : "One page of the requests"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "A parameter is out of range or the sort field is not allowed (validation-failed)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No credential (authentication-required), or a credential that cannot be accepted (token-expired, token-invalid)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The account does not hold invoicing:read (forbidden)"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unexpected failure (internal-error)"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Lists the requests to void an invoice",
+        "tags" : [ "invoicing-invoice-voids" ],
+        "x-required-permission" : "invoicing:read"
+      }
+    },
+    "/api/v1/invoicing/void-requests/{id}" : {
+      "get" : {
+        "description" : "The request with its derived status and its decision, when it has one. The request about the invoice of a payment another cashier registered is absent for a cashier (resource-not-found). Needs the permission invoicing:read.",
+        "operationId" : "getInvoiceVoidRequest",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceVoidRequestResponse"
+                }
+              }
+            },
+            "description" : "The request"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The identifier is not valid (validation-failed)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No credential (authentication-required), or a credential that cannot be accepted (token-expired, token-invalid)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The account does not hold invoicing:read (forbidden)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The request does not exist in the institution of the token (resource-not-found)"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unexpected failure (internal-error)"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Reads a request to void an invoice",
+        "tags" : [ "invoicing-invoice-voids" ],
+        "x-required-permission" : "invoicing:read"
+      }
+    },
+    "/api/v1/invoicing/void-requests/{id}/approval" : {
+      "post" : {
+        "description" : "Approves a pending request within 72 hours of the request: the invoice becomes voided, in one transaction, and keeps its number, which is never reused. Nothing is posted to the ledger. The payment of the invoice can then be invoiced again or reversed. It takes no body. The person who issued the invoice and the person who asked cannot approve it (invoice-void-issuer-cannot-decide, invoice-void-requester-cannot-decide), and the approval is on the same Honduras day of the issuance. The Idempotency-Key header is required and stored permanently on the decision: the same key answers the same approval, the same key with another request answers 422 idempotency-payload-mismatch. Needs the permission invoicing:void.",
+        "operationId" : "approveInvoiceVoid",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "Unique per intention; 1 to 128 visible characters. Required.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "pattern" : "^[!-~]{1,128}$",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceVoidRequestResponse"
+                }
+              }
+            },
+            "description" : "The approved request, or the request this same call already approved"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The Idempotency-Key is not valid (idempotency-key-missing, validation-failed)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No credential (authentication-required), or a credential that cannot be accepted (token-expired, token-invalid)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The account does not hold invoicing:void, the Origin is missing or not allowed (forbidden, csrf-invalid), or the account issued the invoice or made the request (invoice-void-issuer-cannot-decide, invoice-void-requester-cannot-decide)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The request does not exist in the institution of the token (resource-not-found)"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The request was already decided (invoice-void-request-already-decided), expired (invoice-void-request-expired), the invoice is already voided (fiscal-document-already-voided), has credit notes (invoice-has-credit-notes) or its Honduras day has passed (invoice-void-window-closed)"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The Idempotency-Key was used for another request (idempotency-payload-mismatch)"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unexpected failure (internal-error)"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Approves the void of an invoice",
+        "tags" : [ "invoicing-invoice-voids" ],
+        "x-required-permission" : "invoicing:void"
+      }
+    },
+    "/api/v1/invoicing/void-requests/{id}/rejection" : {
+      "post" : {
+        "description" : "Rejects a pending request within 72 hours of the request: the invoice stays as it is. It takes no body. The person who issued the invoice and the person who asked cannot reject it. The Idempotency-Key header is required and stored permanently on the decision. Needs the permission invoicing:void.",
+        "operationId" : "rejectInvoiceVoid",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "Unique per intention; 1 to 128 visible characters. Required.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "pattern" : "^[!-~]{1,128}$",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceVoidRequestResponse"
+                }
+              }
+            },
+            "description" : "The rejected request, or the request this same call already rejected"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The Idempotency-Key is not valid (idempotency-key-missing, validation-failed)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No credential (authentication-required), or a credential that cannot be accepted (token-expired, token-invalid)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The account does not hold invoicing:void, the Origin is missing or not allowed (forbidden, csrf-invalid), or the account issued the invoice or made the request (invoice-void-issuer-cannot-decide, invoice-void-requester-cannot-decide)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The request does not exist in the institution of the token (resource-not-found)"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The request was already decided (invoice-void-request-already-decided) or expired (invoice-void-request-expired)"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The Idempotency-Key was used for another request (idempotency-payload-mismatch)"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unexpected failure (internal-error)"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Rejects the void of an invoice",
+        "tags" : [ "invoicing-invoice-voids" ],
         "x-required-permission" : "invoicing:void"
       }
     },
