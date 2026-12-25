@@ -58,6 +58,7 @@ public final class TransactionRunner {
     private final TransactionTemplate readCommittedTemplate;
     private final TransactionTemplate serializableTemplate;
     private final TransactionTemplate readOnlyTemplate;
+    private final TransactionTemplate readOnlySnapshotTemplate;
     private final int maxRetries;
     private final Duration backoffBase;
 
@@ -78,6 +79,9 @@ public final class TransactionRunner {
         this.readOnlyTemplate =
                 newTemplate(transactionManager, TransactionDefinition.ISOLATION_READ_COMMITTED);
         this.readOnlyTemplate.setReadOnly(true);
+        this.readOnlySnapshotTemplate =
+                newTemplate(transactionManager, TransactionDefinition.ISOLATION_REPEATABLE_READ);
+        this.readOnlySnapshotTemplate.setReadOnly(true);
     }
 
     /** {@code READ COMMITTED}, the default for every use case that does not require otherwise. */
@@ -98,6 +102,17 @@ public final class TransactionRunner {
      */
     public <T> T executeReadOnly(SecurityContext context, Supplier<T> useCase) {
         return execute(context, readOnlyTemplate, useCase);
+    }
+
+    /**
+     * {@code REPEATABLE READ} in a transaction the engine refuses to write in, for a read that compares figures taken by
+     * several statements and must see them all in one snapshot (the sequence continuity report compares a CAI range's
+     * counter with its documents; at {@code READ COMMITTED} an issuance committing between two statements makes them
+     * disagree). A read-only snapshot never fails to serialize in PostgreSQL, so it never retries in practice. The same
+     * security context applies, and the connection goes back to the pool read-write and {@code READ COMMITTED}.
+     */
+    public <T> T executeReadOnlySnapshot(SecurityContext context, Supplier<T> useCase) {
+        return execute(context, readOnlySnapshotTemplate, useCase);
     }
 
     /**

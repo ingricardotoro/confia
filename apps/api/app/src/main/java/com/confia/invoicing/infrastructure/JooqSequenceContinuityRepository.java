@@ -38,7 +38,9 @@ import org.jooq.impl.DSL;
  * records of a void. It only reads: there is no statement that inserts, updates or deletes. Every value is a bound parameter.
  *
  * <p>The figures of the ranges of a page are counted from their documents in one grouped statement that also reads the counter of
- * each range, so a document being issued (its row and the advance of the counter commit together) is in all the figures or in none.
+ * each range. The ranges, their counts and the detail are read by separate statements, so the use case runs them in one read-only
+ * snapshot ({@code TransactionRunner#executeReadOnlySnapshot}): a document being issued (its row and the advance of the counter
+ * commit together) is then in all the figures or in none.
  * The numbers without a document are found from the documents of the range with a window function, never by generating the numbers
  * of the gap, so the cost depends on the documents and not on how far the counter jumped.
  */

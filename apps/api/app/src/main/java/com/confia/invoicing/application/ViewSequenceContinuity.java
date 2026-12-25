@@ -19,7 +19,7 @@ import java.util.UUID;
 /**
  * The fiscal sequence continuity report of the institution of the actor (docs/cortes/invoicing-sequence-continuity.md): one row per
  * CAI range with its figures, and the detail of one range with the intervals of numbers no document justifies and its voided numbers
- * with the decision that backs each. It only reads, in read-only transactions, and writes nothing: no personal data is shown, only
+ * with the decision that backs each. It only reads, in one read-only snapshot per request (every statement sees the same committed state), and writes nothing: no personal data is shown, only
  * numbers, statuses, dates, codes and the account of the decision. A read of the report is not audited (the precedent of the other
  * reads of invoicing; only an export will be). The institution is the one of the actor; a range of another institution is as absent
  * as one that does not exist. "Today" is the day of Honduras ({@link FiscalCalendar}). PENDING VALIDATION WITH THE ACCOUNTANT (risk R02).
@@ -61,7 +61,7 @@ public final class ViewSequenceContinuity {
         FiscalDocumentType wantedType = documentType == null ? null : FiscalDocumentType.parse(documentType);
         InstitutionId institution = new InstitutionId(actor.institutionId());
         LocalDate today = FiscalCalendar.today(clock);
-        return transactionRunner.executeReadOnly(actor.securityContext(auditRequestId.toString()),
+        return transactionRunner.executeReadOnlySnapshot(actor.securityContext(auditRequestId.toString()),
                 () -> continuity.list(institution, request, new ContinuityFilter(wantedStatus, wantedType, today))
                         .map(RangeContinuityView::of));
     }
@@ -79,7 +79,7 @@ public final class ViewSequenceContinuity {
         PageRequest request = PageRequest.of(page, size, sort, VOIDED_SORT_FIELDS, "sequenceNumber", true);
         InstitutionId institution = new InstitutionId(actor.institutionId());
         LocalDate today = FiscalCalendar.today(clock);
-        return transactionRunner.executeReadOnly(actor.securityContext(auditRequestId.toString()), () -> {
+        return transactionRunner.executeReadOnlySnapshot(actor.securityContext(auditRequestId.toString()), () -> {
             RangeContinuity range = continuity.find(institution, rangeId, today).orElseThrow(ResourceNotFoundException::new);
             List<NumberInterval> gaps = range.missingNumbers() == 0 ? List.of()
                     : continuity.missingIntervals(institution, range, MAX_GAP_INTERVALS + 1);
