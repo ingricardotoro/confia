@@ -24,7 +24,7 @@ public record InvoiceView(UUID id, String documentType, String status, UUID caiR
         long authorizedFrom, long authorizedTo, LocalDate issuanceDeadline, Instant issuedAt, Issuer issuer,
         String receiverName, boolean receiverHasRtn, Money subtotal, Money discountTotal, Money taxTotal,
         Money grandTotal, UUID paymentId, String contentHash, UUID issuedBy, List<Line> lines,
-        List<CreditNoteSummary> creditNotes) {
+        List<CreditNoteSummary> creditNotes, InvoiceVoidRequestView voidRequest) {
 
     public InvoiceView {
         lines = List.copyOf(lines);
@@ -58,7 +58,14 @@ public record InvoiceView(UUID id, String documentType, String status, UUID caiR
                 new Issuer(document.issuer().name(), document.issuer().rtn(), document.issuer().address()),
                 document.receiver().name(), document.receiver().rtn() != null, document.subtotal(),
                 document.discountTotal(), document.taxTotal(), document.grandTotal(), document.paymentId(), contentHash,
-                document.issuedBy(), document.lines().stream().map(Line::of).toList(), List.of());
+                document.issuedBy(), document.lines().stream().map(Line::of).toList(), List.of(), null);
+    }
+
+    /** The same invoice with its latest void request, which the detail adds and the stored document does not carry. */
+    public InvoiceView withVoidRequest(InvoiceVoidRequestView latest) {
+        return new InvoiceView(id, documentType, status, caiRangeId, number, establishmentCode, emissionPointCode, typeCode,
+                sequenceNumber, cai, authorizedFrom, authorizedTo, issuanceDeadline, issuedAt, issuer, receiverName, receiverHasRtn,
+                subtotal, discountTotal, taxTotal, grandTotal, paymentId, contentHash, issuedBy, lines, creditNotes, latest);
     }
 
     @Override

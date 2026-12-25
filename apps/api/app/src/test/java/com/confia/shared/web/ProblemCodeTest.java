@@ -48,7 +48,10 @@ class ProblemCodeTest {
                         "cai-range-overlap", "cai-range-active-exists", "cai-range-expired", "invalid-cai-range-state",
                         "cai-range-not-active", "cai-range-exhausted", "cai-range-deadline-passed", "no-active-cai-range", "payment-not-invoiceable", "payment-already-invoiced", "payment-invoiced", "invoice-receiver-missing", "payment-nothing-to-invoice", "invalid-fiscal-document",
                         "credit-note-same-actor", "credit-note-invoice-voided", "credit-note-exceeds-uncredited",
-                        "credit-note-exceeds-charge-posting", "credit-note-reason-required", "credit-note-students-differ");
+                        "credit-note-exceeds-charge-posting", "credit-note-reason-required", "credit-note-students-differ",
+                        "invoice-void-issuer-cannot-decide", "invoice-void-requester-cannot-decide", "fiscal-document-already-voided",
+                        "invoice-has-credit-notes", "invoice-void-window-closed", "invoice-void-request-pending",
+                        "invoice-void-request-already-decided", "invoice-void-request-expired", "invoice-void-reason-invalid");
     }
 
     @Test
@@ -84,7 +87,10 @@ class ProblemCodeTest {
             "payment-not-invoiceable, 409", "payment-already-invoiced, 409", "payment-invoiced, 409",
             "invoice-receiver-missing, 422", "payment-nothing-to-invoice, 422", "invalid-fiscal-document, 422",
             "credit-note-same-actor, 403", "credit-note-invoice-voided, 409", "credit-note-exceeds-uncredited, 422",
-            "credit-note-exceeds-charge-posting, 409", "credit-note-reason-required, 422", "credit-note-students-differ, 409"})
+            "credit-note-exceeds-charge-posting, 409", "credit-note-reason-required, 422", "credit-note-students-differ, 409",
+            "invoice-void-issuer-cannot-decide, 403", "invoice-void-requester-cannot-decide, 403", "fiscal-document-already-voided, 409",
+            "invoice-has-credit-notes, 409", "invoice-void-window-closed, 409", "invoice-void-request-pending, 409",
+            "invoice-void-request-already-decided, 409", "invoice-void-request-expired, 409", "invoice-void-reason-invalid, 422"})
     void eachCodeCarriesItsHttpStatus(String code, int status) {
         assertThat(ProblemCode.ofCode(code)).get().extracting(ProblemCode::status)
                 .isEqualTo(status);

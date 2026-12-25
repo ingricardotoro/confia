@@ -18,7 +18,12 @@
  * credited charges made and the credit the student keeps (INV-25, INV-26, INV-29, INV-30), and {@code ViewCreditNotes} reads it. Every fiscal value of the note is
  * provisional (risk R02).
  *
- * <p>Out of scope of the invoice cut: the void, the continuity report and the sales book, the fiscal PDF, the automatic
+ * <p>Its fourth cut is the void of an invoice (docs/cortes/invoicing-invoice-voids.md): the use cases {@code RequestInvoiceVoid} and {@code DecideInvoiceVoid}
+ * ask to void an issued invoice and decide it in two steps by two different people (the one who issued it never decides), and {@code ViewInvoiceVoidRequests}
+ * reads the requests. Approving moves the invoice to {@code voided} in the transaction of the decision and posts nothing to the ledger; its number stays
+ * consumed and its payment can be invoiced again or reversed. The time of both steps is the clock of the database. Every value is provisional (risk R02).
+ *
+ * <p>Out of scope of the invoice cut: the continuity report and the sales book, the fiscal PDF, the automatic
  * issuance, the alert thresholds per institution and the {@code CaiRangeThresholdReached} event, and the expiry of a pending
  * approval. Every format and threshold that docs/04 marks as PENDING VALIDATION is provisional here, and no real fiscal document is
  * issued until the accountant validates them (risk R02).

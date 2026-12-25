@@ -23,6 +23,9 @@ final class InMemoryFiscalDocuments implements FiscalDocumentRepository {
 
     final Map<UUID, Stored> rows = new LinkedHashMap<>();
 
+    /** The invoices a decision moved to voided, in order. */
+    final java.util.List<UUID> voided = new java.util.ArrayList<>();
+
     @Override
     public void insert(InstitutionId institution, FiscalDocument document, String contentHash, String receiverRtnEncrypted,
             String requestKey, String requestHash) {
@@ -82,6 +85,11 @@ final class InMemoryFiscalDocuments implements FiscalDocumentRepository {
     @Override
     public void markCredited(InstitutionId institution, UUID invoiceId) {
         throw new UnsupportedOperationException("the issuance of an invoice writes no credit note");
+    }
+
+    @Override
+    public void markVoided(InstitutionId institution, UUID invoiceId) {
+        voided.add(invoiceId);
     }
 
     @Override

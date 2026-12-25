@@ -24,6 +24,9 @@ final class InvoicingAudit {
     static final String FISCAL_DOCUMENT = "invoicing.fiscal_document";
     static final String INVOICE_ISSUED = "invoicing.invoice.issued";
     static final String CREDIT_NOTE_ISSUED = "invoicing.credit-note.issued";
+    static final String INVOICE_VOID_REQUESTED = "invoicing.invoice-void.requested";
+    static final String INVOICE_VOID_APPROVED = "invoicing.invoice-void.approved";
+    static final String INVOICE_VOID_REJECTED = "invoicing.invoice-void.rejected";
 
     private static final String ACTOR_KIND_STAFF = "staff";
     private static final String OUTCOME_SUCCESS = "success";
@@ -97,6 +100,48 @@ final class InvoicingAudit {
         return new AuditEntry(actor.institutionId(), actor.accountId(), ACTOR_KIND_STAFF, actor.accountId().toString(), null,
                 null, requestId, null, CREDIT_NOTE_ISSUED, FISCAL_DOCUMENT, note.id().toString(), OUTCOME_SUCCESS, before,
                 after, note.reason(), null);
+    }
+
+    /**
+     * The request to void an invoice: the request, the invoice and its number, who asked, when it expires, and the CODE of the reason
+     * (never the free text a person typed, which can name someone). The invoice keeps its status.
+     */
+    static AuditEntry voidRequested(AuthenticatedActor actor, UUID requestId, InvoiceVoidRequestView request) {
+        String before = AuditJson.object().text("status", "issued").toJson();
+        String after = AuditJson.object().text("status", "issued").text("voidRequestId", request.id().toString())
+                .text("invoiceNumber", request.invoiceNumber()).text("paymentId", request.paymentId().toString())
+                .text("requestedBy", request.requestedBy().toString()).text("reason", request.reasonCode())
+                .text("expiresAt", request.expiresAt().toString()).toJson();
+        return voidEntry(actor, requestId, INVOICE_VOID_REQUESTED, request, before, after, null);
+    }
+
+    /**
+     * The approval of a void: the invoice moves {@code issued} to {@code voided}, and the person who decided is recorded as the approver,
+     * so the trail holds the two different people. Nothing is posted to the ledger. Only the code of the reason reaches the trail.
+     */
+    static AuditEntry voidApproved(AuthenticatedActor actor, UUID requestId, InvoiceVoidRequestView request) {
+        String before = AuditJson.object().text("status", "issued").toJson();
+        String after = AuditJson.object().text("status", "voided").text("voidRequestId", request.id().toString())
+                .text("invoiceNumber", request.invoiceNumber()).text("paymentId", request.paymentId().toString())
+                .text("requestedBy", request.requestedBy().toString())
+                .text("decidedBy", request.decision().decidedBy().toString()).text("reason", request.reasonCode()).toJson();
+        return voidEntry(actor, requestId, INVOICE_VOID_APPROVED, request, before, after, actor.accountId());
+    }
+
+    /** The rejection of a void: the invoice stays as it was. */
+    static AuditEntry voidRejected(AuthenticatedActor actor, UUID requestId, InvoiceVoidRequestView request) {
+        String before = AuditJson.object().text("status", "issued").toJson();
+        String after = AuditJson.object().text("status", "issued").text("voidRequestId", request.id().toString())
+                .text("invoiceNumber", request.invoiceNumber()).text("requestedBy", request.requestedBy().toString())
+                .text("decidedBy", request.decision().decidedBy().toString()).text("reason", request.reasonCode()).toJson();
+        return voidEntry(actor, requestId, INVOICE_VOID_REJECTED, request, before, after, actor.accountId());
+    }
+
+    private static AuditEntry voidEntry(AuthenticatedActor actor, UUID requestId, String action, InvoiceVoidRequestView request,
+            String before, String after, UUID approverId) {
+        return new AuditEntry(actor.institutionId(), actor.accountId(), ACTOR_KIND_STAFF, actor.accountId().toString(), null,
+                null, requestId, null, action, FISCAL_DOCUMENT, request.invoiceId().toString(), OUTCOME_SUCCESS, before, after,
+                request.reasonCode(), approverId);
     }
 
     private static String statusJson(CaiRange range) {
