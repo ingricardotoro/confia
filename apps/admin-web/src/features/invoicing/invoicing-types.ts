@@ -1,4 +1,11 @@
-import type { CaiRangeResponseOutput, CreditNoteLineResponseOutput, CreditNoteResponseOutput, InvoiceLineResponseOutput, InvoiceResponseOutput } from "@confia/contracts/admin";
+import type {
+  CaiRangeResponseOutput,
+  CreditNoteLineResponseOutput,
+  CreditNoteResponseOutput,
+  InvoiceLineResponseOutput,
+  InvoiceResponseOutput,
+  InvoiceVoidRequestResponseOutput,
+} from "@confia/contracts/admin";
 
 // Types the presentation components of this feature read. They come from the generated contracts, not from shared/api: a presentation
 // component never imports the API client module, not even for a type (admin-presentation-is-pure).
@@ -12,3 +19,6 @@ export type CreditNote = CreditNoteResponseOutput;
 export type CreditNoteLine = CreditNoteLineResponseOutput;
 /** What the invoice lists of one of its notes. */
 export type CreditNoteSummary = NonNullable<Invoice["creditNotes"]>[number];
+/** One request to void an invoice, as the server holds it: its derived status and its decision, when it has one. */
+export type InvoiceVoidRequest = InvoiceVoidRequestResponseOutput;
+export type InvoiceVoidStatus = InvoiceVoidRequest["status"];

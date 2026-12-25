@@ -142,6 +142,15 @@ describe("the known codes", () => {
         "credit-note-exceeds-charge-posting",
         "credit-note-students-differ",
         "invalid-fiscal-document",
+        "fiscal-document-already-voided",
+        "invoice-has-credit-notes",
+        "invoice-void-window-closed",
+        "invoice-void-request-pending",
+        "invoice-void-request-already-decided",
+        "invoice-void-request-expired",
+        "invoice-void-reason-invalid",
+        "invoice-void-issuer-cannot-decide",
+        "invoice-void-requester-cannot-decide",
       ].sort(),
     );
   });

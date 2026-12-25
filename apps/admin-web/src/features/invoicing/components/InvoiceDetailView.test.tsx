@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { creditNoteSummary, invoiceBody, invoiceLine } from "../../../shared/test-support/invoice-responses.ts";
+import { creditNoteSummary, decidedVoidRequestBody, invoiceBody, invoiceLine, invoiceVoidRequestBody } from "../../../shared/test-support/invoice-responses.ts";
 import { renderWithAdminI18n } from "../../../test/render.tsx";
 import { InvoiceDetailView, type InvoiceDetailViewProps } from "./InvoiceDetailView.tsx";
 
@@ -107,4 +107,36 @@ describe("InvoiceDetailView", () => {
     expect(within(table).getByText("Otro (con explicación)")).toBeInTheDocument();
   });
 
+  it("shows nothing about the void of an invoice nobody asked to void when no action is given, and the rest of the page as it was", () => {
+    renderWithAdminI18n(<InvoiceDetailView {...props()} />);
+
+    expect(screen.queryByRole("region", { name: "Anulación" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 3, name: "Notas de crédito" })).toBeInTheDocument();
+  });
+
+  it("shows the latest request to void the invoice with its state, and the actions the container gives", async () => {
+    const user = userEvent.setup();
+    const onRequest = vi.fn();
+    renderWithAdminI18n(
+      <InvoiceDetailView {...props({ voidActions: { onRequest, isRequester: false, isIssuer: false } })} />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Solicitar anulación" }));
+
+    expect(onRequest).toHaveBeenCalledOnce();
+  });
+
+  it("shows a pending request and, on a voided invoice, its voided state", () => {
+    const { unmount } = renderWithAdminI18n(
+      <InvoiceDetailView {...props({ state: { kind: "ready", invoice: invoiceBody({ voidRequest: invoiceVoidRequestBody() }) } })} />,
+    );
+    expect(screen.getByText("Pendiente de decisión")).toBeInTheDocument();
+    unmount();
+
+    renderWithAdminI18n(
+      <InvoiceDetailView {...props({ state: { kind: "ready", invoice: invoiceBody({ status: "voided", voidRequest: decidedVoidRequestBody("APPROVED") }) } })} />,
+    );
+    expect(screen.getByText(/Esta factura está anulada/)).toBeInTheDocument();
+    expect(screen.getAllByText("Anulada").length).toBeGreaterThan(0);
+  });
 });

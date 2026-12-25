@@ -130,6 +130,15 @@ describe("PROBLEM_KEYS", () => {
     ["credit-note-exceeds-charge-posting", "problem.creditNoteExceedsChargePosting"],
     ["credit-note-students-differ", "problem.creditNoteStudentsDiffer"],
     ["invalid-fiscal-document", "problem.invalidFiscalDocument"],
+    ["fiscal-document-already-voided", "problem.fiscalDocumentAlreadyVoided"],
+    ["invoice-has-credit-notes", "problem.invoiceHasCreditNotes"],
+    ["invoice-void-window-closed", "problem.invoiceVoidWindowClosed"],
+    ["invoice-void-request-pending", "problem.invoiceVoidRequestPending"],
+    ["invoice-void-request-already-decided", "problem.invoiceVoidRequestAlreadyDecided"],
+    ["invoice-void-request-expired", "problem.invoiceVoidRequestExpired"],
+    ["invoice-void-reason-invalid", "problem.invoiceVoidReasonInvalid"],
+    ["invoice-void-issuer-cannot-decide", "problem.invoiceVoidIssuerCannotDecide"],
+    ["invoice-void-requester-cannot-decide", "problem.invoiceVoidRequesterCannotDecide"],
   ] as const)("maps %s to %s", (code, key) => {
     expect(PROBLEM_KEYS[code]).toBe(key);
   });

@@ -205,6 +205,14 @@ const INVOICE_MISSING = "/invoicing/invoices/00000000-0000-4000-8000-0000000e099
 /** The address of the first credit note the simulator issues (a label of the combination: the page is reached by issuing the note). */
 const CREDIT_NOTE_ISSUED = "/invoicing/credit-notes/00000000-0000-4000-8000-0000000f0101";
 const CREDIT_NOTE_MISSING = "/invoicing/credit-notes/00000000-0000-4000-8000-0000000f0999";
+/**
+ * The void of an invoice (invoicing-invoice-voids cut): the invoice with its panel and the action to ask (the preset `invoicing-void`, issued by another account), the request form and its
+ * error summary, the invoice with a request waiting that the session may decide (`invoicing-void-pending`), the approval that asks for the word, a refusal inside it (the day passed), the inbox,
+ * the detail of a request, and one that does not exist.
+ */
+const VOID_REQUESTS = "/invoicing/void-requests";
+const VOID_REQUEST_PENDING = `${VOID_REQUESTS}/00000000-0000-4000-8000-0000000a0001`;
+const VOID_REQUEST_MISSING = `${VOID_REQUESTS}/00000000-0000-4000-8000-0000000a0999`;
 const PAYMENT_WITH_INVOICE = PAYMENT_CONFIRMED;
 const PAYMENT_TO_INVOICE = `${PAYMENTS}/00000000-0000-4000-8000-000000600004`;
 
@@ -2667,5 +2675,110 @@ export const MATRIX: readonly GateCombination[] = [
     preset: "invoicing-credit",
     arrange: (page) => openInvoicingRoute(page, CREDIT_NOTE_MISSING),
     expected: (page) => page.getByText("No encontramos esta nota de crédito"),
+  },
+  // The void of an invoice (invoicing-invoice-voids cut): the invoice with the action to ask, the form and its error summary, the invoice with a request to decide, the approval with its word and
+  // its refusal, the inbox, the detail of a request and one that does not exist.
+  {
+    route: INVOICE_ISSUED,
+    state: "void-action",
+    preset: "invoicing-void",
+    arrange: (page) => openInvoicingRoute(page, INVOICE_ISSUED),
+    expected: (page) => page.getByRole("button", { name: "Solicitar anulación" }),
+  },
+  {
+    route: INVOICE_ISSUED,
+    state: "void-request-form",
+    preset: "invoicing-void",
+    opensDialog: true,
+    arrange: async (page) => {
+      await openInvoicingRoute(page, INVOICE_ISSUED);
+      await page.getByRole("button", { name: "Solicitar anulación" }).click();
+    },
+    expected: (page) => page.getByRole("dialog", { name: "Solicitar la anulación de la factura" }),
+  },
+  {
+    route: INVOICE_ISSUED,
+    state: "void-request-form-error",
+    preset: "invoicing-void",
+    opensDialog: true,
+    arrange: async (page) => {
+      await openInvoicingRoute(page, INVOICE_ISSUED);
+      await page.getByRole("button", { name: "Solicitar anulación" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Solicitar anulación" }).click();
+    },
+    expected: (page) => page.getByRole("dialog").getByText("Hay 2 campos con errores."),
+  },
+  {
+    route: INVOICE_ISSUED,
+    state: "void-pending",
+    preset: "invoicing-void-pending",
+    arrange: (page) => openInvoicingRoute(page, INVOICE_ISSUED),
+    expected: (page) => page.getByRole("button", { name: "Aprobar" }),
+  },
+  {
+    route: INVOICE_ISSUED,
+    state: "void-approve",
+    preset: "invoicing-void-pending",
+    opensDialog: true,
+    arrange: async (page) => {
+      await openInvoicingRoute(page, INVOICE_ISSUED);
+      await page.getByRole("button", { name: "Aprobar" }).click();
+    },
+    expected: (page) => page.getByRole("dialog", { name: "Anular la factura" }),
+  },
+  {
+    route: INVOICE_ISSUED,
+    state: "void-approve-refused",
+    preset: "invoicing-void-window-closed",
+    opensDialog: true,
+    arrange: async (page) => {
+      await openInvoicingRoute(page, INVOICE_ISSUED);
+      await page.getByRole("button", { name: "Aprobar" }).click();
+      const dialog = page.getByRole("dialog", { name: "Anular la factura" });
+      await dialog.getByLabel(/Para confirmar, escribir ANULAR/).fill("ANULAR");
+      await dialog.getByRole("button", { name: "Anular la factura" }).click();
+    },
+    expected: (page) => page.getByRole("dialog").getByRole("alert").filter({ hasText: "solo el mismo día de Honduras" }),
+  },
+  {
+    route: INVOICE_ISSUED,
+    state: "void-voided",
+    preset: "invoicing-void-pending",
+    arrange: async (page) => {
+      await openInvoicingRoute(page, INVOICE_ISSUED);
+      await page.getByRole("button", { name: "Aprobar" }).click();
+      const dialog = page.getByRole("dialog", { name: "Anular la factura" });
+      await dialog.getByLabel(/Para confirmar, escribir ANULAR/).fill("ANULAR");
+      await dialog.getByRole("button", { name: "Anular la factura" }).click();
+    },
+    expected: (page) => page.getByText(/Esta factura está anulada/),
+  },
+  {
+    route: VOID_REQUESTS,
+    state: "ready",
+    preset: "invoicing-void-pending",
+    arrange: (page) => openInvoicingRoute(page, VOID_REQUESTS),
+    expected: (page) => page.getByRole("table", { name: "Solicitudes de anulación de factura" }).getByRole("row", { name: /001-002-01-00000700/ }),
+  },
+  {
+    route: VOID_REQUESTS,
+    state: "empty",
+    preset: "invoicing-void",
+    arrange: (page) => openInvoicingRoute(page, VOID_REQUESTS),
+    expected: (page) => page.getByText("Todavía no hay solicitudes de anulación"),
+  },
+  {
+    route: VOID_REQUEST_PENDING,
+    state: "ready",
+    preset: "invoicing-void-pending",
+    arrange: (page) => openInvoicingRoute(page, VOID_REQUEST_PENDING),
+    expected: (page) => page.getByRole("heading", { level: 2, name: "Anulación de la factura 001-002-01-00000700" }),
+  },
+  {
+    route: VOID_REQUEST_MISSING,
+    state: "not-found",
+    preset: "invoicing-void",
+    arrange: (page) => openInvoicingRoute(page, VOID_REQUEST_MISSING),
+    expected: (page) => page.getByText("No encontramos esta solicitud"),
   },
 ];

@@ -53,7 +53,8 @@ export function PaymentDetailContainer({ paymentId }: PaymentDetailContainerProp
   // The credit a credit note left is not invoiced (the database refuses it): nothing about invoices is asked or offered for it.
   const lookupEnabled = confirmed && canReadInvoices && detail.data?.method !== "CREDIT_NOTE";
   const invoiceLookup = usePaymentInvoice(paymentId, lookupEnabled);
-  const existingInvoice = invoiceLookup.data?.items[0];
+  // A voided invoice no longer stands for the payment: it may be invoiced again, so only the invoice in force is offered.
+  const existingInvoice = invoiceLookup.data?.items.find((invoice) => invoice.status !== "voided");
   const rangesEnabled = lookupEnabled && canIssueInvoice && invoiceLookup.isSuccess && existingInvoice === undefined;
   const ranges = useActiveCaiRanges(rangesEnabled);
 

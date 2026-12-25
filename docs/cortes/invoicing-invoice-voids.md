@@ -184,3 +184,43 @@ las 72 horas con `ge` y `lt`) y el rechazo de `markVoided`.
 - La ruta de solicitud admite dos permisos (`request-void` o `void`), porque el Super Administrador y Contabilidad no tienen
   `request-void`: se añadió la alternativa en la declaración de rutas y en el decididor de permisos.
 - Aprobar y rechazar no llevan cuerpo: la decisión no guarda motivo (V56 no tiene la columna), a diferencia del reverso de pagos.
+
+## Construido (T3: pantallas)
+
+Pantallas de `admin-web` sobre la API de T2. Sin cambios en el backend ni en el contrato. Todos los valores siguen siendo provisionales
+(riesgo R02). Textos en `es-HN`, estados de carga, vacío, error y éxito, y la puerta de accesibilidad con estados nuevos en la matriz.
+
+**Detalle de la factura** (`/invoicing/invoices/{id}`). Un panel «Anulación» muestra la última solicitud de la factura (estado, motivo, las
+palabras de quien la pidió, quién y cuándo, hasta cuándo se puede decidir y la decisión) y, si la factura está anulada, que su número queda
+consumido. Las acciones solo se ofrecen si aplican (la interfaz oculta; el servidor decide de nuevo):
+- «Solicitar anulación» con `invoicing:request-void` **o** `invoicing:void`, sobre una factura `issued`, sin notas de crédito y sin solicitud
+  pendiente. El formulario pide el motivo del catálogo (cuatro códigos) y un texto de 20 a 500 caracteres, que se valida con la misma regla del
+  servidor (se cuenta por puntos de código, sin caracteres de control) y con el esquema generado `RequestInvoiceVoidRequest`. Una sola solicitud
+  con su `Idempotency-Key`, que viaja igual mientras el resultado es desconocido (red caída, 5xx) y se renueva tras un no definitivo.
+- «Aprobar» y «Rechazar» con `invoicing:void`, sobre una solicitud pendiente, a quien no la hizo ni emitió la factura (el servidor rechaza a ambos
+  con 403 y el diálogo lo dice). Aprobar es un diálogo destructivo que exige escribir `ANULAR`; rechazar no pide motivo, porque la API no lo guarda.
+- Una factura anulada muestra su estado y ya no ofrece nota de crédito.
+
+**Bandeja** (`/invoicing/void-requests`, entrada «Anulaciones de factura» en el módulo de caja y pagos, con `invoicing:read`) y **detalle**
+(`/invoicing/void-requests/{id}`), con el patrón de los reversos de pago: paginación, orden (`requestedAt`) y filtro de estado resueltos en el
+servidor y guardados en la URL; estados de carga, vacío (con salida hacia los pagos a quien puede solicitar), error con reintento y 404 y 403 del detalle.
+
+**Invalidación.** Solicitar y rechazar releen las facturas y las solicitudes. Aprobar relee además los pagos (su detalle busca la factura y ofrece el
+reverso). Nada del libro mayor, porque la anulación no asienta nada. Sin actualización optimista.
+
+**Códigos de problema.** Los nueve códigos de T1 y T2 con su texto: `fiscal-document-already-voided`, `invoice-has-credit-notes`,
+`invoice-void-window-closed`, `invoice-void-request-pending`, `invoice-void-request-already-decided`, `invoice-void-request-expired`,
+`invoice-void-reason-invalid`, `invoice-void-issuer-cannot-decide` e `invoice-void-requester-cannot-decide`. Los que dejan la pantalla
+desactualizada (ya anulada, con notas, ya pendiente, ya decidida, vencida, inexistente) releen la factura y las solicitudes.
+
+**Pruebas.** Unidad por componente (con el comentario de estados), `InvoiceVoids.test.tsx` (rutas, transporte y consulta reales con MSW: permisos y
+estado de la factura, validación, una sola escritura con su clave, reintento con la misma clave, cada rechazo del servidor en el diálogo, invalidación,
+bandeja con sus parámetros al servidor y detalle), simulador del e2e (`invoicing-invoice-voids-model.test.ts`), el recorrido
+`invoicing-invoice-voids.e2e.ts` y once estados nuevos en la matriz de accesibilidad.
+
+**Desviaciones respecto de la nota y razones.**
+- La entrada de la bandeja se ubica en el módulo de caja y pagos (junto a los reversos), no en configuración, porque es una tarea operativa de quien decide.
+- «Rechazar» no pide motivo: la decisión de T2 no guarda motivo.
+- La interfaz no oculta «Solicitar anulación» fuera del día de emisión: el plazo lo decide el servidor (`invoice-void-window-closed`) y la pantalla lo dice.
+- El detalle del pago lee las facturas del pago con la página más amplia que admite el servidor (200) y toma como vigente la primera que no está anulada. Tras
+  anular, ofrece de nuevo «Emitir factura»; si el pago se volvió a facturar, «Ver factura» abre la factura vigente y nunca la anulada.

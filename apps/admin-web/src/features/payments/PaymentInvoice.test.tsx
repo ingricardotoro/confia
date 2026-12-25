@@ -14,6 +14,7 @@ installMswServer();
 
 const PAYMENT_ID = "00000000-0000-4000-8000-0000000d0001";
 const INVOICE_ID = "00000000-0000-4000-8000-0000000e0001";
+const OTHER_INVOICE_ID = "00000000-0000-4000-8000-0000000e0002";
 const PAYMENT = `/api/v1/payments/${PAYMENT_ID}`;
 const INVOICES = "/api/v1/invoicing/invoices";
 const RANGES = "/api/v1/invoicing/cai-ranges";
@@ -60,7 +61,7 @@ describe("who is offered what on a confirmed payment", () => {
     await open();
     await screen.findByRole("button", { name: "Emitir factura" }, TIMEOUT);
 
-    expect(Object.fromEntries(new URLSearchParams(gets(INVOICES)[0]?.search))).toEqual({ page: "0", size: "1", paymentId: PAYMENT_ID });
+    expect(Object.fromEntries(new URLSearchParams(gets(INVOICES)[0]?.search))).toEqual({ page: "0", size: "200", paymentId: PAYMENT_ID });
     expect(Object.fromEntries(new URLSearchParams(gets(RANGES)[0]?.search))).toMatchObject({ page: "0", status: "active" });
     expect(requests().filter((sent) => sent.method !== "GET")).toHaveLength(0);
   });
@@ -75,6 +76,39 @@ describe("who is offered what on a confirmed payment", () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe(`/invoicing/invoices/${INVOICE_ID}`);
     });
+  });
+
+  it("offers Emitir factura again, and no Ver factura, when the only invoice of the payment was voided", async () => {
+    await open({ invoices: invoicePage([invoiceSummary({ id: INVOICE_ID, paymentId: PAYMENT_ID, number: NUMBER, status: "voided" })]) });
+
+    expect(await screen.findByRole("button", { name: "Emitir factura" }, TIMEOUT)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Ver factura/ })).not.toBeInTheDocument();
+  });
+
+  it("offers Ver factura of the invoice in force, not of the voided one, when the payment was invoiced again after a void", async () => {
+    const user = userEvent.setup();
+    const reissued = "001-002-01-00000099";
+    const { router } = await open({
+      invoices: invoicePage([
+        invoiceSummary({ id: INVOICE_ID, paymentId: PAYMENT_ID, number: NUMBER, status: "voided" }),
+        invoiceSummary({ id: OTHER_INVOICE_ID, paymentId: PAYMENT_ID, number: reissued, status: "issued" }),
+      ]),
+    });
+
+    await user.click(await screen.findByRole("button", { name: `Ver factura ${reissued}` }, TIMEOUT));
+
+    expect(screen.queryByRole("button", { name: `Ver factura ${NUMBER}` })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Emitir factura" })).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/invoicing/invoices/${OTHER_INVOICE_ID}`);
+    });
+  });
+
+  it("still offers Ver factura, and not Emitir factura, when the invoice of the payment is credited, since a credit note does not void it", async () => {
+    await open({ invoices: invoicePage([invoiceSummary({ id: INVOICE_ID, paymentId: PAYMENT_ID, number: NUMBER, status: "credited" })]) });
+
+    expect(await screen.findByRole("button", { name: `Ver factura ${NUMBER}` }, TIMEOUT)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Emitir factura" })).not.toBeInTheDocument();
   });
 
   it("does not ask the ranges when the payment already has an invoice", async () => {

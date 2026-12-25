@@ -8,6 +8,7 @@ import { formatCount } from "../format-count.ts";
 import type { CreditNoteSummary, Invoice, InvoiceStatus } from "../invoicing-types.ts";
 import { CreditNotesList } from "./CreditNotesList.tsx";
 import { InvoiceLinesTable } from "./InvoiceLinesTable.tsx";
+import { InvoiceVoidPanel, type InvoiceVoidActions } from "./InvoiceVoidPanel.tsx";
 
 export type InvoiceDetailState =
   | { readonly kind: "loading" }
@@ -29,7 +30,11 @@ export interface InvoiceDetailViewProps {
   /** The address of a credit note of the invoice, and the way to open it. */
   readonly creditNoteHrefOf: (note: CreditNoteSummary) => string;
   readonly onViewCreditNote: (note: CreditNoteSummary) => void;
+  /** What the person may do about the void of the invoice (ask, approve, reject, open the request). Absent: nothing, and the panel shows only what the invoice holds. */
+  readonly voidActions?: InvoiceVoidActions | undefined;
 }
+
+const NO_VOID_ACTIONS: InvoiceVoidActions = { isRequester: false, isIssuer: false };
 
 function Item({ term, children }: { readonly term: string; readonly children: ReactNode }) {
   return (
@@ -60,7 +65,7 @@ function InvoiceStatusBadge({ status, size = "sm" }: { readonly status: InvoiceS
  * time of Honduras, the issuer, the receiver (whose RTN is never in the answer, so only whether one exists is said), the lines, the totals and the hash of the
  * content. Every amount is the server own, written as it arrived. The page says in words that the fiscal format is provisional until the accountant validates it.
  */
-export function InvoiceDetailView({ state, notice, backHref, onBack, onViewPayment, onIssueCreditNote, creditNoteHrefOf, onViewCreditNote }: InvoiceDetailViewProps) {
+export function InvoiceDetailView({ state, notice, backHref, onBack, onViewPayment, onIssueCreditNote, creditNoteHrefOf, onViewCreditNote, voidActions = NO_VOID_ACTIONS }: InvoiceDetailViewProps) {
   const { t } = useAdminText();
   const back = <BackLink href={backHref} label={t("invoicing.invoices.detail.back")} onBack={onBack} />;
 
@@ -149,6 +154,7 @@ export function InvoiceDetailView({ state, notice, backHref, onBack, onViewPayme
         <p className="font-medium">{t("invoicing.invoices.detail.provisionalTitle")}</p>
         <p className="mt-1">{t("invoicing.invoices.detail.provisionalNote")}</p>
       </Alert>
+      <InvoiceVoidPanel status={invoice.status} request={invoice.voidRequest} actions={voidActions} />
       <h3 className="text-base font-semibold text-text-primary">{t("invoicing.invoices.detail.summaryHeading")}</h3>
       <Card padding="sm">
         <dl aria-label={t("invoicing.invoices.detail.summary")} className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-3">

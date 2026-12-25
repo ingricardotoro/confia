@@ -51,6 +51,7 @@ export const MODULES: readonly ModuleDefinition[] = [
       { kind: "link", entryId: "payments-register" },
       { kind: "group", id: "cashbox", labelKey: "navigation.menus.cashbox", entryIds: ["cashbox", "cashbox-sessions"] },
       { kind: "group", id: "payments", labelKey: "navigation.menus.payments", entryIds: ["payments", "payments-reversals"] },
+      { kind: "link", entryId: "invoicing-void-requests" },
     ],
   },
   {
