@@ -249,6 +249,17 @@ const PRESETS: Readonly<Record<string, PresetDefinition>> = {
   // an invoice cannot); `invoicing-credit-no-range`: the same, with no active range of credit notes. The refusal of the issuer is the `invoicing-issued` scenario itself.
   "invoicing-credit": { login: "authenticated", enrolled: false, invoicing: { ...DEFAULT_INVOICING, invoices: "issued-by-other" } },
   "invoicing-credit-no-range": { login: "authenticated", enrolled: false, invoicing: { ...DEFAULT_INVOICING, invoices: "issued-by-other", creditNotes: "no-range" } },
+  // The void of an invoice (invoicing-invoice-voids cut). `invoicing-void`: the invoice of `invoicing-credit`, issued by ANOTHER account, with no request, so the signed in one may ask to void it (and, having
+  // asked, may not decide its own request). `invoicing-void-pending`: the same invoice with a request made by another account, so the signed in one may decide it. `invoicing-void-window-closed`: the same pending
+  // request, but the Honduras day of the issuance has passed, so a request or an approval is refused. `invoicing-void-issuer`: the invoice issued BY the signed in account, so the server refuses its approval.
+  "invoicing-void": { login: "authenticated", enrolled: false, invoicing: { ...DEFAULT_INVOICING, invoices: "issued-by-other" } },
+  "invoicing-void-pending": { login: "authenticated", enrolled: false, invoicing: { ...DEFAULT_INVOICING, invoices: "issued-by-other", voidRequests: "pending-by-other" } },
+  "invoicing-void-window-closed": {
+    login: "authenticated",
+    enrolled: false,
+    invoicing: { ...DEFAULT_INVOICING, invoices: "issued-by-other", voidRequests: "pending-by-other", voids: "window-closed" },
+  },
+  "invoicing-void-issuer": { login: "authenticated", enrolled: false, invoicing: { ...DEFAULT_INVOICING, invoices: "issued", voidRequests: "pending-by-other" } },
   "invoicing-issue-forbidden": { login: "authenticated", enrolled: false, payments: { ...DEFAULT_PAYMENTS, seed: "invoiceable" }, invoicing: { ...DEFAULT_INVOICING, writes: "forbidden" } },
   "contract-violation": {
     login: "second-factor-enrollment-required",

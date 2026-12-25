@@ -118,6 +118,8 @@ describe("the routes and the screens", () => {
       "/invoicing/cai-ranges/new",
       "/invoicing/credit-notes/$creditNoteId",
       "/invoicing/invoices/$invoiceId",
+      "/invoicing/void-requests",
+      "/invoicing/void-requests/$requestId",
       "/ledger",
       "/ledger/accounts",
       "/ledger/posting-accounts",

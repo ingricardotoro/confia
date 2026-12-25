@@ -10,15 +10,28 @@ import { CaiRangeDetailContainer } from "./CaiRangeDetailContainer.tsx";
 import { CaiRangeRegistrationContainer } from "./CaiRangeRegistrationContainer.tsx";
 import { CaiRangesContainer } from "./CaiRangesContainer.tsx";
 import { InvoicingContainer } from "./InvoicingContainer.tsx";
+import { InvoiceVoidRequestDetailContainer } from "./InvoiceVoidRequestDetailContainer.tsx";
+import { InvoiceVoidRequestsContainer } from "./InvoiceVoidRequestsContainer.tsx";
 import { CREDIT_NOTE_ISSUED_STATE, CREDIT_NOTES_PATH, creditNotePath, INVOICE_ISSUED_STATE, INVOICES_PATH, invoicePath } from "../../shared/navigation/invoice-paths.ts";
 import { caiRangePath, INVOICING_PATH, INVOICING_PATHS } from "./invoicing-paths.ts";
-import { caiRangesSearch, type CaiRangesSearch } from "./invoicing-search.ts";
+import { caiRangesSearch, voidRequestsSearch, type CaiRangesSearch, type VoidRequestsSearch } from "./invoicing-search.ts";
 
 export { INVOICING_PATH };
 
 function CaiRangesRoute() {
   const [search, onSearchChange] = useListSearch<CaiRangesSearch>((raw) => caiRangesSearch.parse(raw));
   return <CaiRangesContainer search={search} onSearchChange={onSearchChange} />;
+}
+
+function VoidRequestsRoute() {
+  const [search, onSearchChange] = useListSearch<VoidRequestsSearch>((raw) => voidRequestsSearch.parse(raw));
+  return <InvoiceVoidRequestsContainer search={search} onSearchChange={onSearchChange} />;
+}
+
+function VoidRequestRoute() {
+  const params: unknown = useParams({ strict: false });
+  const { requestId } = z.object({ requestId: z.string().optional() }).parse(params);
+  return requestId === undefined ? null : <InvoiceVoidRequestDetailContainer key={requestId} requestId={requestId} />;
 }
 
 function CaiRangeRegistrationRoute() {
@@ -86,6 +99,8 @@ const below = (path: string): string => path.slice(INVOICING_PATH.length + 1);
  */
 export const invoicingFeature: FeatureModule = {
   navigation: { id: "invoicing-cai-ranges", labelKey: "navigation.invoicingCaiRanges", to: INVOICING_PATHS.caiRanges, permission: "invoicing:read" },
+  // The inbox of requests to void an invoice has its entry too (the cash and payments module lists it): the same address parameters as the CAI ranges (status, order and page).
+  moreNavigation: [{ id: "invoicing-void-requests", labelKey: "navigation.invoicingVoidRequests", to: INVOICING_PATHS.voidRequests, permission: "invoicing:read" }],
   // Reading the ranges needs `invoicing:read`; the registration screen below them needs `invoicing:configure` (the longer prefix wins).
   routePermissions: [
     { path: INVOICING_PATH, permission: "invoicing:read" },
@@ -124,6 +139,15 @@ export const invoicingFeature: FeatureModule = {
         createRoute({ getParentRoute: () => area, path: `${below(INVOICES_PATH)}/$invoiceId`, component: InvoiceDetailRoute }),
         // A credit note is reached from the invoice it corrects (or by its address) and has no list of its own: the route is the detail alone.
         createRoute({ getParentRoute: () => area, path: `${below(CREDIT_NOTES_PATH)}/$creditNoteId`, component: CreditNoteDetailRoute }),
+        // The inbox of requests to void an invoice, and the detail of one request, where a pending request is decided.
+        createRoute({
+          getParentRoute: () => area,
+          path: below(INVOICING_PATHS.voidRequests),
+          validateSearch: (raw: Record<string, unknown>) => voidRequestsSearch.parse(raw),
+          search,
+          component: VoidRequestsRoute,
+        }),
+        createRoute({ getParentRoute: () => area, path: `${below(INVOICING_PATHS.voidRequests)}/$requestId`, component: VoidRequestRoute }),
       ]),
     ];
   },

@@ -1,6 +1,16 @@
 import { createHash } from "node:crypto";
-import { IssueCreditNoteRequest, IssueInvoiceRequest, RegisterCaiRangeRequest, SuspendCaiRangeRequest } from "@confia/contracts/admin";
-import { creditNoteBody, creditNoteRecord, invoiceBody, invoicePage, invoiceRecord, invoiceSummary } from "../../src/shared/test-support/invoice-responses.ts";
+import { IssueCreditNoteRequest, IssueInvoiceRequest, RegisterCaiRangeRequest, RequestInvoiceVoidRequest, SuspendCaiRangeRequest } from "@confia/contracts/admin";
+import {
+  creditNoteBody,
+  creditNoteRecord,
+  invoiceBody,
+  invoicePage,
+  invoiceRecord,
+  invoiceSummary,
+  invoiceVoidPage,
+  invoiceVoidRecord,
+  invoiceVoidRequestBody,
+} from "../../src/shared/test-support/invoice-responses.ts";
 import { caiRangePage, caiRangeRecord, problem, type ContractResponse } from "../../src/test/contract-responses.ts";
 import {
   emptyCaiRanges,
@@ -52,6 +62,10 @@ export interface InvoicingOptions {
   readonly invoices?: "none" | "issued" | "issued-by-other";
   /** `no-range`: the institution has no active range of credit notes, so a credit note is refused (409 `no-active-cai-range`). */
   readonly creditNotes?: "ok" | "no-range";
+  /** `pending-by-other`: the first invoice already has a request to void it, made by ANOTHER account, so the signed in one may decide it (the invoice needs `invoices`). */
+  readonly voidRequests?: "none" | "pending-by-other";
+  /** `window-closed`: the Honduras day of the issuance has passed, so a request and an approval are refused (409 `invoice-void-window-closed`). */
+  readonly voids?: "ok" | "window-closed";
   /** `exhausted`: the active range of invoices has no number left, so an issuance is refused (409 `cai-range-exhausted`). */
   readonly issuance?: "ok" | "exhausted";
   /** `forbidden`: a read answers, every write is refused with 403 and changes nothing. */
@@ -87,6 +101,8 @@ export interface InvoicingModel {
   hasInvoice(paymentId: string): boolean;
   /** The credit notes of the scenario, in order of issue, for a unit test; never the page. */
   creditNotes(): readonly CreditNoteRow[];
+  /** The requests to void an invoice, in order of request, for a unit test; never the page. */
+  voidRequests(): readonly VoidRequestRow[];
 }
 
 const wrap = (response: ContractResponse): ModelResponse => ({ ...response, headers: {}, setCookies: [] });
@@ -142,13 +158,35 @@ function bodyOf(row: CaiRangeRow) {
   };
 }
 
+/** What the simulator says of the void of one invoice: whether it is voided, and the latest request as the server answers it. */
+interface VoidState {
+  readonly voided: boolean;
+  readonly latest?: ReturnType<typeof invoiceVoidRequestBody> | undefined;
+}
+const NOT_VOIDED: VoidState = { voided: false };
+
+/** What a request to void an invoice keeps in the simulator; its state is derived from its decision and the clock, as the server derives it. */
+export interface VoidRequestRow {
+  readonly id: string;
+  readonly invoiceId: string;
+  readonly reason: string;
+  readonly reasonText: string;
+  readonly requestedBy: string;
+  readonly requestedAt: string;
+  decision?: { readonly outcome: "APPROVED" | "REJECTED"; readonly decidedBy: string; readonly decidedAt: string };
+}
+
+/** A request is decided within 72 hours of being made. */
+const VOID_WINDOW_MS = 72 * 60 * 60 * 1000;
+const VOID_STATUSES: readonly string[] = ["PENDING", "APPROVED", "REJECTED", "EXPIRED"];
+
 const centsOf = (cents: number): { amount: string; currency: "HNL" } => ({
   amount: `${String(Math.floor(cents / 100))}.${String(cents % 100).padStart(2, "0")}`,
   currency: "HNL",
 });
 
 /** The invoice as the server answers it: the amounts read from the cents the simulator keeps, the totals the sums of the lines. */
-function invoiceOf(row: InvoiceRow, ranges: readonly CaiRangeRow[], notes: readonly CreditNoteRow[] = []) {
+function invoiceOf(row: InvoiceRow, ranges: readonly CaiRangeRow[], notes: readonly CreditNoteRow[] = [], voidState: VoidState = NOT_VOIDED) {
   const sum = (pick: (line: InvoiceLineRow) => number): number => row.lines.reduce((total, line) => total + pick(line), 0);
   const range = ranges.find((candidate) => candidate.id === row.caiRangeId);
   const mine = notes.filter((note) => note.invoiceId === row.id);
@@ -156,7 +194,8 @@ function invoiceOf(row: InvoiceRow, ranges: readonly CaiRangeRow[], notes: reado
     mine.reduce((total, note) => total + note.lines.filter((line) => line.originalLineNumber === lineNumber).reduce((sub, line) => sub + line.totalCents, 0), 0);
   return invoiceBody({
     id: row.id,
-    status: mine.length > 0 ? "credited" : "issued",
+    status: voidState.voided ? "voided" : mine.length > 0 ? "credited" : "issued",
+    ...(voidState.latest === undefined ? {} : { voidRequest: voidState.latest }),
     creditNotes: mine.map((note) => ({
       id: note.id,
       number: creditNoteNumberOf(note),
@@ -244,10 +283,12 @@ function creditNoteOf(note: CreditNoteRow, invoice: InvoiceRow) {
   });
 }
 
-const summaryOf = (row: InvoiceRow, ranges: readonly CaiRangeRow[]) => {
-  const full = invoiceOf(row, ranges);
-  return invoiceSummary({ id: full.id, number: full.number, issuedAt: full.issuedAt, paymentId: full.paymentId, receiverName: full.receiverName, grandTotal: full.grandTotal });
+const summaryOf = (row: InvoiceRow, ranges: readonly CaiRangeRow[], voidState: VoidState = NOT_VOIDED) => {
+  const full = invoiceOf(row, ranges, [], voidState);
+  return invoiceSummary({ id: full.id, number: full.number, status: full.status, issuedAt: full.issuedAt, paymentId: full.paymentId, receiverName: full.receiverName, grandTotal: full.grandTotal });
 };
+
+const invoiceNumberOf = (row: InvoiceRow): string => `${row.establishmentCode}-${row.emissionPointCode}-01-${String(row.sequenceNumber).padStart(8, "0")}`;
 
 /** What a credit note keeps in the simulator: the invoice, the reason and the credited lines, in integer cents. */
 export interface CreditNoteRow {
@@ -281,6 +322,21 @@ export function createInvoicingModel(
   const rows = options.seed === "seeded" ? seededCaiRanges() : emptyCaiRanges();
   const invoices: InvoiceRow[] = options.invoices === "issued" ? seededInvoices() : options.invoices === "issued-by-other" ? seededInvoices(OTHER) : [];
   const creditNotes: CreditNoteRow[] = [];
+  const voidRequests: VoidRequestRow[] =
+    options.voidRequests === "pending-by-other" && invoices[0] !== undefined
+      ? [
+          {
+            id: "00000000-0000-4000-8000-0000000a0001",
+            invoiceId: invoices[0].id,
+            reason: "issued_in_error",
+            reasonText: "La factura se emitió con el receptor equivocado",
+            requestedBy: OTHER,
+            requestedAt: new Date(now().getTime() - 60 * 60 * 1000).toISOString(),
+          },
+        ]
+      : [];
+  const voidedInvoices = new Set<string>();
+  const voidDone = new Map<string, { readonly fingerprint: string; readonly response: ContractResponse }>();
   const creditDone = new Map<string, { readonly fingerprint: string; readonly response: ContractResponse }>();
   const done = new Map<string, { readonly fingerprint: string; readonly response: ContractResponse }>();
   let reads = 0;
@@ -290,6 +346,33 @@ export function createInvoicingModel(
     if (options.reads !== "failing-first") return undefined;
     reads += 1;
     return reads <= FAILING_READS ? failure("internal-error", 500, { traceId: TRACE_ID }) : undefined;
+  }
+
+  const voidStatusOf = (row: VoidRequestRow): "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED" =>
+    row.decision !== undefined ? row.decision.outcome : now().getTime() > Date.parse(row.requestedAt) + VOID_WINDOW_MS ? "EXPIRED" : "PENDING";
+
+  /** The request as the server answers it, with the invoice it is about. */
+  function voidBodyOf(row: VoidRequestRow, invoice: InvoiceRow) {
+    return invoiceVoidRequestBody({
+      id: row.id,
+      invoiceId: invoice.id,
+      invoiceNumber: invoiceNumberOf(invoice),
+      paymentId: invoice.paymentId,
+      issuedBy: invoice.issuedBy,
+      reason: row.reason as "other",
+      reasonText: row.reasonText,
+      requestedBy: row.requestedBy,
+      requestedAt: row.requestedAt,
+      expiresAt: new Date(Date.parse(row.requestedAt) + VOID_WINDOW_MS).toISOString(),
+      status: voidStatusOf(row),
+      ...(row.decision === undefined ? {} : { decision: { outcome: row.decision.outcome, decidedBy: row.decision.decidedBy, decidedAt: row.decision.decidedAt } }),
+    });
+  }
+
+  /** The latest request of an invoice, decided or not, and whether the invoice is voided. */
+  function voidStateOf(invoice: InvoiceRow): VoidState {
+    const latest = voidRequests.filter((row) => row.invoiceId === invoice.id).at(-1);
+    return { voided: voidedInvoices.has(invoice.id), latest: latest === undefined ? undefined : voidBodyOf(latest, invoice) };
   }
 
   /** Whether two ranges share a number of the same establishment, emission point and document type, whatever their status. */
@@ -417,7 +500,7 @@ export function createInvoicingModel(
     const matching = invoices.filter((row) => paymentId === null || paymentId === "" || row.paymentId === paymentId);
     // Newest issued first, the order of the server when none is asked.
     const ordered = [...matching].sort((a, b) => (a.issuedAt < b.issuedAt ? 1 : a.issuedAt > b.issuedAt ? -1 : a.id < b.id ? 1 : -1));
-    return wrap(invoicePage(ordered.slice(page * size, (page + 1) * size).map((row) => summaryOf(row, rows)), { page, size, total: ordered.length }));
+    return wrap(invoicePage(ordered.slice(page * size, (page + 1) * size).map((row) => summaryOf(row, rows, voidStateOf(row))), { page, size, total: ordered.length }));
   }
 
   function invoiceDetail(id: string): ModelResponse {
@@ -425,7 +508,7 @@ export function createInvoicingModel(
     if (failed !== undefined) return failed;
     if (!UUID.test(id)) return invalid([{ field: "id", reason: "invalid" }]);
     const found = invoices.find((row) => row.id === id);
-    return found === undefined ? failure("resource-not-found", 404) : wrap(invoiceRecord(invoiceOf(found, rows, creditNotes)));
+    return found === undefined ? failure("resource-not-found", 404) : wrap(invoiceRecord(invoiceOf(found, rows, creditNotes, voidStateOf(found))));
   }
 
   function issue(body: unknown, key: string | undefined): ModelResponse {
@@ -440,7 +523,8 @@ export function createInvoicingModel(
     const payment = dependencies?.payments.invoiceable(input.paymentId);
     if (payment === undefined) return failure("resource-not-found", 404);
     if (payment.status !== "confirmed") return failure("payment-not-invoiceable", 409);
-    if (invoices.some((row) => row.paymentId === payment.id)) return failure("payment-already-invoiced", 409);
+    // A voided invoice no longer holds the payment: the payment can be invoiced again.
+    if (invoices.some((row) => row.paymentId === payment.id && !voidedInvoices.has(row.id))) return failure("payment-already-invoiced", 409);
     const range = rows.find(
       (row) => row.status === "active" && row.documentType === "invoice" && row.establishmentCode === input.establishmentCode && row.emissionPointCode === input.emissionPointCode,
     );
@@ -483,7 +567,7 @@ export function createInvoicingModel(
       contentHash: hashOf([range.cai, range.currentNumber, payment.id, lines]),
     };
     invoices.push(row);
-    const response = invoiceRecord(invoiceOf(row, rows), 201);
+    const response = invoiceRecord(invoiceOf(row, rows, creditNotes, voidStateOf(row)), 201);
     done.set(key, { fingerprint, response });
     return wrap(response);
   }
@@ -545,16 +629,123 @@ export function createInvoicingModel(
     return wrap(response);
   }
 
+  const invoiceHasNotes = (invoice: InvoiceRow): boolean => creditNotes.some((note) => note.invoiceId === invoice.id);
+
+  /** The order of the server: the key, the request, the invoice, then the state of the invoice (voided, credit notes, the day) and last the request waiting. */
+  function requestVoidOf(invoiceIdText: string, body: unknown, key: string | undefined): ModelResponse {
+    if (options.writes === "forbidden") return failure("forbidden", 403);
+    if (key === undefined || key === "") return failure("idempotency-key-missing", 400);
+    const parsed = RequestInvoiceVoidRequest.safeParse(body);
+    if (!parsed.success) return schemaFailure(parsed.error.issues);
+    const input = parsed.data;
+    const fingerprint = JSON.stringify([ME, invoiceIdText, input]);
+    const previous = voidDone.get(key);
+    if (previous !== undefined) return previous.fingerprint === fingerprint ? wrap(previous.response) : failure("idempotency-payload-mismatch", 422);
+    const invoice = UUID.test(invoiceIdText) ? invoices.find((row) => row.id === invoiceIdText) : undefined;
+    if (invoice === undefined) return failure("resource-not-found", 404);
+    const text = input.reasonText.trim();
+    if (Array.from(text).length < 20 || Array.from(text).length > REASON_MAX || /[\p{Cc}\p{Cf}]/u.test(text)) return failure("invoice-void-reason-invalid", 422);
+    if (voidedInvoices.has(invoice.id)) return failure("fiscal-document-already-voided", 409);
+    if (invoiceHasNotes(invoice)) return failure("invoice-has-credit-notes", 409);
+    if (options.voids === "window-closed") return failure("invoice-void-window-closed", 409);
+    if (voidRequests.some((row) => row.invoiceId === invoice.id && voidStatusOf(row) === "PENDING")) return failure("invoice-void-request-pending", 409);
+    const row: VoidRequestRow = {
+      id: `00000000-0000-4000-8000-0000000a${String(voidRequests.length + 1).padStart(4, "0")}`,
+      invoiceId: invoice.id,
+      reason: input.reason,
+      reasonText: text,
+      requestedBy: ME,
+      requestedAt: now().toISOString(),
+    };
+    voidRequests.push(row);
+    const response = invoiceVoidRecord(voidBodyOf(row, invoice), 201);
+    voidDone.set(key, { fingerprint, response });
+    return wrap(response);
+  }
+
+  /** The order of the server: the key, the request, whether it was decided, whether it expired, the issuer, the requester, and for an approval the invoice and the day. */
+  function decideVoidOf(row: VoidRequestRow | undefined, approves: boolean, key: string | undefined): ModelResponse {
+    if (options.writes === "forbidden") return failure("forbidden", 403);
+    if (key === undefined || key === "") return failure("idempotency-key-missing", 400);
+    const fingerprint = JSON.stringify([ME, approves ? "approval" : "rejection", row?.id]);
+    const previous = voidDone.get(key);
+    if (previous !== undefined) return previous.fingerprint === fingerprint ? wrap(previous.response) : failure("idempotency-payload-mismatch", 422);
+    const invoice = row === undefined ? undefined : invoices.find((candidate) => candidate.id === row.invoiceId);
+    if (row === undefined || invoice === undefined) return failure("resource-not-found", 404);
+    const status = voidStatusOf(row);
+    if (status === "APPROVED" || status === "REJECTED") return failure("invoice-void-request-already-decided", 409);
+    if (status === "EXPIRED") return failure("invoice-void-request-expired", 409);
+    if (invoice.issuedBy === ME) return failure("invoice-void-issuer-cannot-decide", 403);
+    if (row.requestedBy === ME) return failure("invoice-void-requester-cannot-decide", 403);
+    if (approves) {
+      if (voidedInvoices.has(invoice.id)) return failure("fiscal-document-already-voided", 409);
+      if (invoiceHasNotes(invoice)) return failure("invoice-has-credit-notes", 409);
+      if (options.voids === "window-closed") return failure("invoice-void-window-closed", 409);
+      voidedInvoices.add(invoice.id);
+    }
+    row.decision = { outcome: approves ? "APPROVED" : "REJECTED", decidedBy: ME, decidedAt: now().toISOString() };
+    const response = invoiceVoidRecord(voidBodyOf(row, invoice));
+    voidDone.set(key, { fingerprint, response });
+    return wrap(response);
+  }
+
+  function listVoids(query: URLSearchParams): ModelResponse {
+    const failed = readFailure();
+    if (failed !== undefined) return failed;
+    const page = Number(query.get("page") ?? "0");
+    const size = Number(query.get("size") ?? String(DEFAULT_SIZE));
+    if (!Number.isInteger(page) || page < 0) return invalid([{ field: "page", reason: "invalid" }]);
+    if (!Number.isInteger(size) || size < 1 || size > MAX_SIZE) return invalid([{ field: "size", reason: "invalid" }]);
+    const [field = "requestedAt", direction = "desc", ...rest] = (query.get("sort") ?? "requestedAt,desc").split(",");
+    if (field !== "requestedAt" || (direction !== "asc" && direction !== "desc") || rest.length > 0) return invalid([{ field: "sort", reason: "invalid" }]);
+    const status = query.get("status");
+    if (status !== null && status !== "" && !VOID_STATUSES.includes(status)) return invalid([{ field: "status", reason: "pattern" }]);
+    const invoiceIdFilter = query.get("invoiceId");
+    if (invoiceIdFilter !== null && invoiceIdFilter !== "" && !UUID.test(invoiceIdFilter)) return invalid([{ field: "invoiceId", reason: "invalid" }]);
+    const matching = voidRequests.filter(
+      (row) => (status === null || status === "" || voidStatusOf(row) === status) && (invoiceIdFilter === null || invoiceIdFilter === "" || row.invoiceId === invoiceIdFilter),
+    );
+    const sign = direction === "asc" ? 1 : -1;
+    const ordered = [...matching].sort((a, b) => (a.requestedAt < b.requestedAt ? -sign : a.requestedAt > b.requestedAt ? sign : a.id < b.id ? -1 : 1));
+    const items = ordered.slice(page * size, (page + 1) * size).flatMap((row) => {
+      const invoice = invoices.find((candidate) => candidate.id === row.invoiceId);
+      return invoice === undefined ? [] : [voidBodyOf(row, invoice)];
+    });
+    return wrap(invoiceVoidPage(items, { page, size, total: ordered.length }));
+  }
+
+  function voidDetail(id: string): ModelResponse {
+    const failed = readFailure();
+    if (failed !== undefined) return failed;
+    if (!UUID.test(id)) return invalid([{ field: "id", reason: "invalid" }]);
+    const found = voidRequests.find((row) => row.id === id);
+    const invoice = found === undefined ? undefined : invoices.find((row) => row.id === found.invoiceId);
+    return found === undefined || invoice === undefined ? failure("resource-not-found", 404) : wrap(invoiceVoidRecord(voidBodyOf(found, invoice)));
+  }
+
   return {
     ranges: () => rows,
     invoices: () => invoices,
     creditNotes: () => creditNotes,
-    hasInvoice: (paymentId) => invoices.some((row) => row.paymentId === paymentId),
+    voidRequests: () => voidRequests,
+    // A voided invoice no longer holds its payment, so the payment may be reversed.
+    hasInvoice: (paymentId) => invoices.some((row) => row.paymentId === paymentId && !voidedInvoices.has(row.id)),
     handle({ method, path, query, body, headers }) {
       if (path === `${INVOICING_BASE}/invoices`) {
         if (method === "GET") return listInvoices(query);
         return method === "POST" ? issue(body, headers?.["idempotency-key"]) : undefined;
       }
+      const voidRequest = /^\/api\/v1\/invoicing\/invoices\/([^/]+)\/void-requests$/.exec(path);
+      if (voidRequest !== null) return method === "POST" ? requestVoidOf(decodeURIComponent(voidRequest[1] ?? ""), body, headers?.["idempotency-key"]) : undefined;
+      if (path === `${INVOICING_BASE}/void-requests`) return method === "GET" ? listVoids(query) : undefined;
+      const voidDecision = /^\/api\/v1\/invoicing\/void-requests\/([^/]+)\/(approval|rejection)$/.exec(path);
+      if (voidDecision !== null) {
+        if (method !== "POST") return undefined;
+        const id = decodeURIComponent(voidDecision[1] ?? "");
+        return decideVoidOf(UUID.test(id) ? voidRequests.find((row) => row.id === id) : undefined, voidDecision[2] === "approval", headers?.["idempotency-key"]);
+      }
+      const voidMatch = /^\/api\/v1\/invoicing\/void-requests\/([^/]+)$/.exec(path);
+      if (voidMatch !== null) return method === "GET" ? voidDetail(decodeURIComponent(voidMatch[1] ?? "")) : undefined;
       const noteIssue = /^\/api\/v1\/invoicing\/invoices\/([^/]+)\/credit-notes$/.exec(path);
       if (noteIssue !== null) return method === "POST" ? issueCreditNoteOf(decodeURIComponent(noteIssue[1] ?? ""), body, headers?.["idempotency-key"]) : undefined;
       const noteMatch = /^\/api\/v1\/invoicing\/credit-notes\/([^/]+)$/.exec(path);

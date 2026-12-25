@@ -5,6 +5,8 @@ export const INVOICING_PATHS = {
   caiRanges: `${INVOICING_PATH}/cai-ranges`,
   /** The registration of a CAI range, a screen of its own. Its static segment wins over the id of a range below the list. */
   newCaiRange: `${INVOICING_PATH}/cai-ranges/new`,
+  /** The inbox of requests to void an invoice. */
+  voidRequests: `${INVOICING_PATH}/void-requests`,
 } as const;
 
 /** The address of one CAI range. The id is encoded, so it can never change the path. */
@@ -15,3 +17,6 @@ export const caiRangePath = (id: string): string => `${INVOICING_PATHS.caiRanges
  * entry and not in the address: a shared link never repeats the announcement.
  */
 export const CAI_RANGE_REGISTERED_STATE = { caiRangeRegistered: true } as const;
+
+/** The address of one request to void an invoice. The id is encoded, so it can never change the path. */
+export const voidRequestPath = (id: string): string => `${INVOICING_PATHS.voidRequests}/${encodeURIComponent(id)}`;

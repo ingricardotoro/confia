@@ -172,7 +172,16 @@
     "creditNoteInvoiceVoided": "La factura está anulada y una factura anulada no se acredita, así que no se emitió la nota. Los datos ya se actualizaron.",
     "creditNoteExceedsChargePosting": "La nota acreditaría más de lo que el libro mayor registró para uno de los cargos de la factura, así que no se emitió y no se consumió ningún número. Consulte a Contabilidad.",
     "creditNoteStudentsDiffer": "Alguna de las líneas elegidas corresponde a un cargo de otro estudiante distinto del que recibió el pago. Una nota de crédito deja el saldo a favor de un solo estudiante, así que no se emitió. Acredite solo las líneas de un estudiante o consulte a Contabilidad.",
-    "invalidFiscalDocument": "Las líneas o los importes de la nota no son válidos para un documento fiscal, así que no se emitió. Revise los importes e intente de nuevo."
+    "invalidFiscalDocument": "Las líneas o los importes de la nota no son válidos para un documento fiscal, así que no se emitió. Revise los importes e intente de nuevo.",
+    "fiscalDocumentAlreadyVoided": "La factura ya está anulada, así que no se registró nada. Su número queda consumido y no se reutiliza. Los datos ya se actualizaron.",
+    "invoiceHasCreditNotes": "La factura tiene notas de crédito o ya está acreditada, así que no se anula: se corrige con una nota de crédito. No se registró nada.",
+    "invoiceVoidWindowClosed": "Una factura se anula solo el mismo día de Honduras en que se emitió; pasado ese día se corrige con una nota de crédito. No se registró nada y la factura sigue como estaba.",
+    "invoiceVoidRequestPending": "La factura ya tiene una solicitud de anulación pendiente. Espere su decisión, o a que venza a las 72 horas, antes de solicitar otra. Los datos ya se actualizaron.",
+    "invoiceVoidRequestAlreadyDecided": "La solicitud ya fue aprobada o rechazada y no se decide otra vez, así que no se cambió nada. Los datos ya se actualizaron: consulte su decisión.",
+    "invoiceVoidRequestExpired": "La solicitud venció: se decide dentro de las 72 horas siguientes a la solicitud, así que no se cambió nada. Si la factura todavía se puede anular, solicítelo de nuevo.",
+    "invoiceVoidReasonInvalid": "El motivo no es válido: elija uno de la lista y escriba una explicación de 20 a 500 caracteres, sin caracteres de control. No se registró nada.",
+    "invoiceVoidIssuerCannotDecide": "Quien emitió la factura no puede decidir su anulación (segregación de funciones), así que no se decidió nada. Pida a otra persona con permiso de anulación que la decida.",
+    "invoiceVoidRequesterCannotDecide": "Quien solicitó la anulación no puede decidirla (segregación de funciones), así que no se decidió nada. Pida a otra persona con permiso de anulación que la decida."
   },
   "field": {
     "required": "Este dato es obligatorio.",
@@ -260,6 +269,7 @@
     "manualCharges": "Cargos manuales",
     "adjustments": "Ajustes",
     "invoicingCaiRanges": "Rangos CAI",
+    "invoicingVoidRequests": "Anulaciones de factura",
     "modules": {
       "community": "Comunidad educativa",
       "charges": "Cargos",
@@ -3413,6 +3423,125 @@
       },
       "emptyIssue": "Emitir la primera nota de crédito",
       "emptyViewPayment": "Ver el pago de esta factura"
+    },
+    "voids": {
+      "provisional": "Las reglas de la anulación (el plazo del mismo día de Honduras y los motivos) son provisionales hasta que el contador las valide.",
+      "statuses": {
+        "PENDING": "Pendiente de decisión",
+        "APPROVED": "Aprobada",
+        "REJECTED": "Rechazada",
+        "EXPIRED": "Vencida"
+      },
+      "reasons": {
+        "receiver_data_error": "Datos del receptor incorrectos",
+        "payment_registered_in_error": "Pago registrado por error",
+        "issued_in_error": "Factura emitida por error",
+        "other": "Otro"
+      },
+      "panel": {
+        "heading": "Anulación",
+        "request": "Solicitar anulación",
+        "approve": "Aprobar",
+        "reject": "Rechazar",
+        "viewRequest": "Ver la solicitud de anulación",
+        "voidedNote": "Esta factura está anulada. Su número queda consumido y no se reutiliza, y el pago puede facturarse de nuevo o reversarse.",
+        "pendingNote": "Hay una solicitud de anulación pendiente. Vence el {date} y no cambia nada hasta que otra persona con permiso de anulación la decida.",
+        "ownRequestNote": "Usted hizo esta solicitud, así que otra persona debe decidirla.",
+        "issuerNote": "Usted emitió esta factura, así que otra persona debe decidir su anulación.",
+        "rejectedNote": "La última solicitud de anulación fue rechazada. La factura sigue emitida.",
+        "expiredNote": "La última solicitud de anulación venció sin decisión. La factura sigue emitida y, si todavía se puede anular, puede solicitarse de nuevo.",
+        "noneNote": "Esta factura no tiene solicitudes de anulación. Una factura emitida hoy, sin notas de crédito, puede anularse; después se corrige con una nota de crédito."
+      },
+      "fields": {
+        "reason": "Motivo",
+        "reasonText": "Explicación",
+        "requestedBy": "Solicitada por (cuenta)",
+        "requestedAt": "Solicitada",
+        "expiresAt": "Vence",
+        "decision": "Decisión",
+        "decidedBy": "Decidida por (cuenta)",
+        "decidedAt": "Decidida",
+        "invoice": "Factura",
+        "issuedBy": "Emitida por (cuenta)",
+        "status": "Estado"
+      },
+      "decisionKinds": {
+        "APPROVED": "Aprobada",
+        "REJECTED": "Rechazada"
+      },
+      "restatement": {
+        "invoice": "Factura",
+        "reason": "Motivo",
+        "reasonText": "Explicación de quien lo solicitó"
+      },
+      "list": {
+        "heading": "Anulaciones de factura",
+        "description": "Las solicitudes para anular una factura emitida. Otra persona con permiso de anulación las decide; nada cambia hasta entonces.",
+        "caption": "Solicitudes de anulación de factura",
+        "loadFailed": "No se pudieron cargar las solicitudes de anulación",
+        "emptyTitle": "Todavía no hay solicitudes de anulación",
+        "emptyDescription": "Cuando se solicite la anulación de una factura aparecerá aquí.",
+        "emptyAction": "Ir a los pagos",
+        "filterStatus": "Estado",
+        "noValue": "—",
+        "open": "Ver la solicitud de anulación de la factura {number}",
+        "columns": {
+          "requestedAt": "Solicitada",
+          "invoice": "Factura",
+          "reason": "Motivo",
+          "status": "Estado"
+        }
+      },
+      "request": {
+        "title": "Solicitar la anulación de la factura",
+        "description": "Elija el motivo y explíquelo. Otra persona con permiso de anulación decide la solicitud; mientras esté pendiente no cambia nada.",
+        "invoice": "Factura",
+        "reason": "Motivo",
+        "reasonPlaceholder": "Elija un motivo",
+        "reasonText": "Explicación",
+        "reasonTextHelp": "De {min} a {max} caracteres. Diga qué se emitió mal. No escriba datos personales del estudiante.",
+        "consequence": "Si otra persona la aprueba dentro de las 72 horas, la factura queda anulada, su número no se reutiliza y el pago puede facturarse de nuevo o reversarse. No se registra nada en el libro mayor. Solo se anula una factura emitida hoy y sin notas de crédito.",
+        "submit": "Solicitar anulación",
+        "sending": "Solicitando la anulación.",
+        "requestedNotice": "La solicitud de anulación quedó registrada y pendiente. No cambió nada todavía: otra persona con permiso de anulación debe decidirla."
+      },
+      "detail": {
+        "heading": "Anulación de la factura {number}",
+        "back": "Volver a las anulaciones",
+        "loading": "Cargando la solicitud de anulación.",
+        "loadFailed": "No se pudo cargar la solicitud de anulación",
+        "notFoundTitle": "No encontramos esta solicitud",
+        "notFoundDescription": "La solicitud no existe, es de otra institución o no está entre las que puede consultar. Vuelva a la bandeja para elegir otra.",
+        "forbiddenTitle": "No tiene acceso a las facturas",
+        "forbiddenDescription": "Su cuenta no tiene permiso para consultar facturas. Si lo necesita para su trabajo, solicítelo a un administrador de su institución.",
+        "pendingNote": "Esta solicitud espera la decisión de otra persona y vence el {date}. No cambia nada hasta que se apruebe.",
+        "ownRequestNote": "Usted hizo esta solicitud, así que otra persona debe decidirla.",
+        "issuerNote": "Usted emitió esta factura, así que otra persona debe decidir su anulación.",
+        "expiredNote": "Esta solicitud venció sin que nadie la decidiera. La factura sigue emitida. Si todavía se puede anular, solicítelo de nuevo desde la factura.",
+        "approvedNote": "Esta solicitud fue aprobada: la factura quedó anulada y su número no se reutiliza.",
+        "rejectedNote": "Esta solicitud fue rechazada. La factura sigue emitida.",
+        "summaryHeading": "Datos de la solicitud",
+        "decisionHeading": "Decisión",
+        "requesterYou": "Usted",
+        "viewInvoice": "Ver la factura",
+        "approve": "Aprobar",
+        "reject": "Rechazar"
+      },
+      "approve": {
+        "title": "Anular la factura",
+        "description": "Revise lo que cambia antes de confirmar. No se puede deshacer.",
+        "consequence": "La factura quedará anulada: no se edita ni se borra, su número queda consumido y no se reutiliza. El pago podrá facturarse de nuevo o reversarse. No se registra nada en el libro mayor. Quien emitió la factura y quien pidió la anulación no pueden decidirla.",
+        "submit": "Anular la factura",
+        "sending": "Anulando la factura.",
+        "approvedNotice": "La factura quedó anulada. Su número no se reutiliza."
+      },
+      "reject": {
+        "title": "Rechazar la anulación",
+        "description": "El rechazo no cambia nada: la factura sigue emitida. Queda registrado y no se puede deshacer.",
+        "submit": "Rechazar anulación",
+        "sending": "Rechazando la anulación.",
+        "rejectedNotice": "La solicitud de anulación quedó rechazada. La factura sigue emitida."
+      }
     }
   },
   "scholarships": {

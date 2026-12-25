@@ -26,3 +26,15 @@ export const creditNoteKeys = {
   details: () => [...creditNoteKeys.all, "detail"] as const,
   detail: (id: string) => [...creditNoteKeys.details(), id] as const,
 };
+
+/**
+ * The requests to void an invoice, general to specific, like the invoices: everything they show, every list, one list, every detail, one detail. They sit
+ * in `shared` because the invoice detail writes them (it asks, approves and rejects) while the inbox of the invoicing area reads them.
+ */
+export const invoiceVoidKeys = {
+  all: ["invoicing", "void-requests"] as const,
+  lists: () => [...invoiceVoidKeys.all, "list"] as const,
+  list: (params: object) => [...invoiceVoidKeys.lists(), params] as const,
+  details: () => [...invoiceVoidKeys.all, "detail"] as const,
+  detail: (id: string) => [...invoiceVoidKeys.details(), id] as const,
+};

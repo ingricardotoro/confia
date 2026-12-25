@@ -95,11 +95,19 @@ describe("the module map over permissions", () => {
   it("lists Rangos CAI under the settings module to a session that holds invoicing:read, and to nobody else", () => {
     const reader = canOnly("invoicing:read");
 
-    expect(visibleModules(MODULES, ENTRIES, reader).map((module) => module.id)).toEqual(["settings"]);
+    // The same permission opens the inbox of void requests, in the module of cash and payments.
+    expect(visibleModules(MODULES, ENTRIES, reader).map((module) => module.id)).toEqual(["cash-payments", "settings"]);
     expect(barOf("settings", reader)).toEqual(["invoicing-cai-ranges"]);
     // Registering or approving ranges does not show the entry without reading them: the entry follows the read permission.
     expect(barOf("settings", canOnly("invoicing:configure", "invoicing:approve"))).toEqual([]);
     expect(barOf("settings", canOnly("catalog:read"))).toEqual(["catalog"]);
+  });
+
+  it("lists Anulaciones de factura in the module of cash and payments to a session that holds invoicing:read, after the menus it already had, and to nobody else", () => {
+    expect(barOf("cash-payments", canOnly("invoicing:read"))).toEqual(["invoicing-void-requests"]);
+    expect(barOf("cash-payments", () => true)).toEqual(["payments-register", "cashbox[cashbox,cashbox-sessions]", "payments[payments,payments-reversals]", "invoicing-void-requests"]);
+    // Asking or deciding does not show the entry without reading: the entry follows the read permission.
+    expect(barOf("cash-payments", canOnly("invoicing:request-void", "invoicing:void"))).toEqual([]);
   });
 
   it("shows no module to a session with no permission", () => {
@@ -114,6 +122,7 @@ describe("the module map over permissions", () => {
     expect(at("/imports")).toBe("community");
     expect(at("/ledger/accounts")).toBe("settings");
     expect(at("/invoicing/cai-ranges/abc")).toBe("settings");
+    expect(at("/invoicing/void-requests/abc")).toBe("cash-payments");
     expect(at("/")).toBeUndefined();
     expect(at("/unknown")).toBeUndefined();
   });

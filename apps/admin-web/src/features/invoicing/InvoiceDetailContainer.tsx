@@ -9,8 +9,14 @@ import type { ResourceNotice } from "../../shared/resource-screen/components/Res
 import { loadFailureOf } from "../../shared/resource-screen/resource-failure.ts";
 import { InvoiceDetailView, type InvoiceDetailState } from "./components/InvoiceDetailView.tsx";
 import { mayOfferCreditNote } from "./credit-note-model.ts";
+import { ApproveInvoiceVoidContainer, RejectInvoiceVoidContainer } from "./InvoiceVoidDecisionContainers.tsx";
+import { mayOfferVoidDecision, mayOfferVoidRequest } from "./invoice-void-model.ts";
+import { voidRequestPath } from "./invoicing-paths.ts";
 import { IssueCreditNoteContainer } from "./IssueCreditNoteContainer.tsx";
+import { RequestInvoiceVoidContainer } from "./RequestInvoiceVoidContainer.tsx";
 import { useInvoiceDetail } from "./use-invoice-queries.ts";
+
+type VoidDialog = "request" | "approve" | "reject";
 
 export interface InvoiceDetailContainerProps {
   readonly invoiceId: string;
@@ -29,9 +35,11 @@ export interface InvoiceDetailContainerProps {
 export function InvoiceDetailContainer({ invoiceId, issued = false }: InvoiceDetailContainerProps) {
   const { t } = useAdminText();
   const navigate = useNavigate();
-  const { can } = usePermissions();
+  const { can, accountId } = usePermissions();
   const detail = useInvoiceDetail(invoiceId);
   const [crediting, setCrediting] = useState(false);
+  const [voiding, setVoiding] = useState<VoidDialog>();
+  const [voidNotice, setVoidNotice] = useState<ResourceNotice>();
 
   function stateOf(): InvoiceDetailState {
     if (detail.data !== undefined) return { kind: "ready", invoice: detail.data };
@@ -51,11 +59,23 @@ export function InvoiceDetailContainer({ invoiceId, issued = false }: InvoiceDet
   }
 
   const state = stateOf();
-  const notice: ResourceNotice | undefined =
+  const issuedNotice: ResourceNotice | undefined =
     issued && state.kind === "ready" ? { tone: "success", message: t("invoicing.invoices.detail.issuedNotice", { number: state.invoice.number }) } : undefined;
+  const notice = voidNotice ?? issuedNotice;
 
   const invoice = state.kind === "ready" ? state.invoice : undefined;
   const mayCredit = invoice !== undefined && can("invoicing:void") && mayOfferCreditNote(invoice);
+  const voidRequest = invoice?.voidRequest;
+  const mayAskVoid = invoice !== undefined && (can("invoicing:request-void") || can("invoicing:void")) && mayOfferVoidRequest(invoice);
+  const mayDecideVoid = voidRequest !== undefined && can("invoicing:void") && mayOfferVoidDecision(voidRequest, accountId);
+  const openVoid = (dialog: VoidDialog) => () => {
+    setVoidNotice(undefined);
+    setVoiding(dialog);
+  };
+  const voidDone = (key: "invoicing.voids.request.requestedNotice" | "invoicing.voids.approve.approvedNotice" | "invoicing.voids.reject.rejectedNotice") => () => {
+    setVoiding(undefined);
+    setVoidNotice({ tone: "success", message: t(key) });
+  };
 
   return (
     <>
@@ -74,7 +94,40 @@ export function InvoiceDetailContainer({ invoiceId, issued = false }: InvoiceDet
         }
         creditNoteHrefOf={(note) => creditNotePath(note.id)}
         onViewCreditNote={(note) => void navigate({ to: creditNotePath(note.id) })}
+        voidActions={{
+          onRequest: mayAskVoid ? openVoid("request") : undefined,
+          onApprove: mayDecideVoid ? openVoid("approve") : undefined,
+          onReject: mayDecideVoid ? openVoid("reject") : undefined,
+          ...(voidRequest === undefined ? {} : { requestHref: voidRequestPath(voidRequest.id), onViewRequest: () => void navigate({ to: voidRequestPath(voidRequest.id) }) }),
+          isRequester: accountId !== undefined && voidRequest?.requestedBy === accountId,
+          isIssuer: accountId !== undefined && invoice?.issuedBy === accountId,
+        }}
       />
+      {invoice === undefined || voiding === undefined ? null : voiding === "request" ? (
+        <RequestInvoiceVoidContainer
+          invoice={invoice}
+          onClose={() => {
+            setVoiding(undefined);
+          }}
+          onRequested={voidDone("invoicing.voids.request.requestedNotice")}
+        />
+      ) : voidRequest === undefined ? null : voiding === "approve" ? (
+        <ApproveInvoiceVoidContainer
+          request={voidRequest}
+          onClose={() => {
+            setVoiding(undefined);
+          }}
+          onDecided={voidDone("invoicing.voids.approve.approvedNotice")}
+        />
+      ) : (
+        <RejectInvoiceVoidContainer
+          request={voidRequest}
+          onClose={() => {
+            setVoiding(undefined);
+          }}
+          onDecided={voidDone("invoicing.voids.reject.rejectedNotice")}
+        />
+      )}
       {invoice === undefined || !crediting ? null : (
         <IssueCreditNoteContainer
           invoice={invoice}

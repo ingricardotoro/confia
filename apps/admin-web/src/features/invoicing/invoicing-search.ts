@@ -19,3 +19,19 @@ export const caiRangesSearch = z.object({
 });
 
 export type CaiRangesSearch = z.infer<typeof caiRangesSearch>;
+
+/** The states a void request is listed in, as the server derives them from its decision and the clock. */
+export const INVOICE_VOID_LIST_STATUSES = ["PENDING", "APPROVED", "REJECTED", "EXPIRED"] as const;
+
+/**
+ * The inbox of void requests: the common paging, the one order the API accepts (when it was requested) and its filter, the status. A part that does not
+ * hold is dropped, so a bad address never breaks the screen.
+ */
+export const voidRequestsSearch = z.object({
+  page,
+  pageSize,
+  sort: sortOf(["requestedAt"]),
+  status: z.enum(INVOICE_VOID_LIST_STATUSES).optional().catch(undefined),
+});
+
+export type VoidRequestsSearch = z.infer<typeof voidRequestsSearch>;

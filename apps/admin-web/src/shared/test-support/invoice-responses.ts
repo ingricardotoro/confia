@@ -3,9 +3,12 @@ import {
   InvoicePageResponse,
   InvoiceResponse,
   InvoiceSummaryResponse,
+  InvoiceVoidRequestPageResponse,
+  InvoiceVoidRequestResponse,
   type CreditNoteResponseOutput,
   type InvoiceResponseOutput,
   type InvoiceSummaryResponseOutput,
+  type InvoiceVoidRequestResponseOutput,
 } from "@confia/contracts/admin";
 import type { ContractResponse } from "../../test/contract-responses.ts";
 
@@ -189,4 +192,54 @@ export function creditNoteSummary(override: Partial<CreditNoteSummaryBody> = {})
 /** The credit note a read (200) or an issuance (201) answers with. */
 export function creditNoteRecord(row: unknown, status: 200 | 201 = 200): ContractResponse {
   return { status, body: checked("Credit note record", CreditNoteResponse, row), contentType: JSON_TYPE };
+}
+
+export type InvoiceVoidRequestBody = InvoiceVoidRequestResponseOutput;
+
+/**
+ * A request to void an invoice as the server answers it (invoicing-invoice-voids cut): pending, asked by an account that is neither the one that issued the
+ * invoice of the tests nor the usual session, with a reason of the provisional catalog and its text. Whoever builds a decided one passes its `decision`.
+ */
+export function invoiceVoidRequestBody(override: Partial<InvoiceVoidRequestBody> = {}): InvoiceVoidRequestBody {
+  return checked("InvoiceVoidRequestResponse", InvoiceVoidRequestResponse, {
+    id: crypto.randomUUID(),
+    invoiceId: "00000000-0000-4000-8000-0000000e0001",
+    invoiceNumber: "001-002-01-00000007",
+    paymentId: "00000000-0000-4000-8000-0000000d0001",
+    issuedBy: "00000000-0000-4000-8000-0000000000a1",
+    reason: "issued_in_error",
+    reasonText: "La factura se emitió con el receptor equivocado",
+    requestedBy: "00000000-0000-4000-8000-0000000000a3",
+    requestedAt: STAMP,
+    expiresAt: "2026-11-23T15:30:00Z",
+    status: "PENDING",
+    ...override,
+  });
+}
+
+/** A request to void as it is when it was approved or rejected by the account that decided it. */
+export function decidedVoidRequestBody(outcome: "APPROVED" | "REJECTED", override: Partial<InvoiceVoidRequestBody> = {}): InvoiceVoidRequestBody {
+  return invoiceVoidRequestBody({
+    status: outcome,
+    decision: { outcome, decidedBy: "00000000-0000-4000-8000-0000000000a2", decidedAt: "2026-11-20T16:00:00Z" },
+    ...override,
+  });
+}
+
+/** The request a read (200) or a write (201 for the request, 200 for the decision) answers with. */
+export function invoiceVoidRecord(row: unknown, status: 200 | 201 = 200): ContractResponse {
+  return { status, body: checked("Invoice void request record", InvoiceVoidRequestResponse, row), contentType: JSON_TYPE };
+}
+
+export function invoiceVoidPage(
+  items: readonly unknown[],
+  paging: { readonly page?: number; readonly size?: number; readonly total?: number } = {},
+): ContractResponse {
+  const body = checked("Invoice void requests page", InvoiceVoidRequestPageResponse, {
+    items,
+    page: paging.page ?? 0,
+    size: paging.size ?? 25,
+    total: paging.total ?? items.length,
+  });
+  return { status: 200, body, contentType: JSON_TYPE };
 }
