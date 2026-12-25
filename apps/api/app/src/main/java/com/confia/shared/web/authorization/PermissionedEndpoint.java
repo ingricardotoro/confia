@@ -19,23 +19,39 @@ import org.springframework.http.HttpMethod;
  * creates guardians' links and is therefore {@code guardians:create} and, in addition, {@code guardians:update}
  * (docs/cortes/imports-guardians.md).
  *
+ * <p>A route may instead be open to more than one permission ({@code orAnyOf}): the actor must hold the main permission <b>or</b> one of
+ * these. The request to void an invoice is asked by the cashier ({@code invoicing:request-void}) and by accounting and the Super
+ * Administrator ({@code invoicing:void}), which do not hold the first one. A denial records the main permission.
+ *
  * @param method the one HTTP method the entry covers
  * @param pattern the path pattern; it is also the template that an audit entry of a denial records
  * @param permission the permission the actor must hold
  * @param alsoRequired the other permissions the actor must hold, if any
+ * @param orAnyOf the permissions that open the route as well as {@code permission}, if any
  */
 public record PermissionedEndpoint(HttpMethod method, String pattern, Permission permission,
-        List<Permission> alsoRequired) {
+        List<Permission> alsoRequired, List<Permission> orAnyOf) {
 
     public PermissionedEndpoint {
         Objects.requireNonNull(method, "method");
         Objects.requireNonNull(pattern, "pattern");
         Objects.requireNonNull(permission, "permission");
         alsoRequired = List.copyOf(Objects.requireNonNull(alsoRequired, "alsoRequired"));
+        orAnyOf = List.copyOf(Objects.requireNonNull(orAnyOf, "orAnyOf"));
+    }
+
+    /** A route that needs one permission and, in addition, all of the others. */
+    public PermissionedEndpoint(HttpMethod method, String pattern, Permission permission, List<Permission> alsoRequired) {
+        this(method, pattern, permission, alsoRequired, List.of());
+    }
+
+    /** A route that one of several permissions opens: the main one or any of the others. */
+    public static PermissionedEndpoint anyOf(HttpMethod method, String pattern, Permission permission, Permission... others) {
+        return new PermissionedEndpoint(method, pattern, permission, List.of(), List.of(others));
     }
 
     /** A route that needs one permission. */
     public PermissionedEndpoint(HttpMethod method, String pattern, Permission permission) {
-        this(method, pattern, permission, List.of());
+        this(method, pattern, permission, List.of(), List.of());
     }
 }

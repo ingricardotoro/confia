@@ -33,7 +33,8 @@ import org.springframework.security.web.access.intercept.RequestAuthorizationCon
  *   <li>A session that did not prove the one-time password: denied without asking the resolver, and
  *       {@code 403 forbidden}. It is an anomaly, since the real policy issues no such token to staff,
  *       and it leaves no audit entry so it opens no flooding path of its own (D12).
- *   <li>The resolver answers a set that holds the permission: granted.
+ *   <li>The resolver answers a set that holds the permission: granted. A route open to several permissions is granted
+ *       when the set holds the main one or any of the others.
  *   <li>It answers a set that does not: {@link PermissionDeniedException}, with the permission and the
  *       template of the entry, never the path of the request.
  *   <li>It fails: {@link PermissionResolutionFailedException}, which has no cause. Only the classes
@@ -74,7 +75,7 @@ public final class PermissionDecider {
         }
         Set<Permission> held = resolve(actor);
         ResolvedPermissions.store(request, held);
-        if (!held.contains(endpoint.permission())) {
+        if (!held.contains(endpoint.permission()) && endpoint.orAnyOf().stream().noneMatch(held::contains)) {
             throw new PermissionDeniedException(endpoint.permission(), endpoint.pattern(), actor);
         }
         for (Permission also : endpoint.alsoRequired()) {

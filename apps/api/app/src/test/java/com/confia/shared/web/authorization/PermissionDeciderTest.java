@@ -149,6 +149,22 @@ class PermissionDeciderTest {
     }
 
     @Test
+    void aRouteOpenToTwoPermissionsGrantsWhoHoldsEitherAndDeniesWhoHoldsNeitherNamingTheMainOne() {
+        PermissionedEndpoint either = PermissionedEndpoint.anyOf(HttpMethod.POST, "/test/either",
+                Permission.INVOICING_REQUEST_VOID, Permission.INVOICING_VOID);
+        AuthenticatedActor actor = fullSession();
+        for (Permission held : new Permission[] {Permission.INVOICING_REQUEST_VOID, Permission.INVOICING_VOID}) {
+            PermissionDecider holder = new PermissionDecider(who -> Set.of(held), metrics);
+            assertThat(decide(holder.forEndpoint(either), new ActorAuthentication(actor), "/test/either").isGranted())
+                    .as(held.code()).isTrue();
+        }
+        PermissionDecider neither = new PermissionDecider(who -> Set.of(Permission.INVOICING_READ), metrics);
+        assertThatThrownBy(() -> decide(neither.forEndpoint(either), new ActorAuthentication(actor), "/test/either"))
+                .isInstanceOfSatisfying(PermissionDeniedException.class,
+                        denied -> assertThat(denied.permission()).isEqualTo(Permission.INVOICING_REQUEST_VOID));
+    }
+
+    @Test
     void anAccountWithNoPermissionAtAllIsDeniedLikeAnyOtherLackOfIt() {
         AuthorizationManager<RequestAuthorizationContext> manager = deciding(who -> Set.of());
 
