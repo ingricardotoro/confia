@@ -4,13 +4,17 @@ import com.confia.catalog.infrastructure.JooqPaymentConceptDirectory;
 import com.confia.charges.application.ChargeFiscalSnapshotService;
 import com.confia.charges.infrastructure.JooqChargeFiscalSnapshotRepository;
 import com.confia.guardians.infrastructure.JooqGuardianBillingDirectory;
+import com.confia.invoicing.application.DecideInvoiceVoid;
 import com.confia.invoicing.application.IssueCreditNote;
 import com.confia.invoicing.application.IssueInvoice;
+import com.confia.invoicing.application.RequestInvoiceVoid;
 import com.confia.invoicing.application.ViewCreditNotes;
+import com.confia.invoicing.application.ViewInvoiceVoidRequests;
 import com.confia.invoicing.application.ViewInvoices;
 import com.confia.invoicing.infrastructure.ColumnEncryptionReceiverRtnProtector;
 import com.confia.invoicing.infrastructure.JooqCaiRangeRepository;
 import com.confia.invoicing.infrastructure.JooqFiscalDocumentRepository;
+import com.confia.invoicing.infrastructure.JooqInvoiceVoidRepository;
 import com.confia.invoicing.infrastructure.Sha256ContentHasher;
 import com.confia.kernel.AesGcmCipher;
 import com.confia.kernel.InstitutionId;
@@ -103,9 +107,29 @@ public abstract class InvoicingFixture extends PaymentsFixture {
     }
 
     protected ViewInvoices viewInvoices() {
-        return new ViewInvoices(transactionRunner(), new JooqFiscalDocumentRepository(dsl),
-                new InvoiceablePaymentsService(new JooqPaymentRepository(dsl), new JooqPaymentAllocationRepository(dsl),
-                        paymentScope()));
+        return new ViewInvoices(transactionRunner(), new JooqFiscalDocumentRepository(dsl), invoiceablePayments(),
+                new JooqInvoiceVoidRepository(dsl));
+    }
+
+    private InvoiceablePaymentsService invoiceablePayments() {
+        return new InvoiceablePaymentsService(new JooqPaymentRepository(dsl), new JooqPaymentAllocationRepository(dsl),
+                paymentScope());
+    }
+
+    /** The request to void an invoice over the real database; its time is the clock of the database. */
+    protected RequestInvoiceVoid requestInvoiceVoid() {
+        return new RequestInvoiceVoid(transactionRunner(), new JooqInvoiceVoidRepository(dsl), invoiceablePayments(),
+                new JooqAuditLogWriter(dsl));
+    }
+
+    /** The approval and the rejection of a void over the real database. */
+    protected DecideInvoiceVoid decideInvoiceVoid() {
+        return new DecideInvoiceVoid(transactionRunner(), new JooqInvoiceVoidRepository(dsl), new JooqFiscalDocumentRepository(dsl),
+                invoiceablePayments(), new JooqAuditLogWriter(dsl));
+    }
+
+    protected ViewInvoiceVoidRequests viewInvoiceVoidRequests() {
+        return new ViewInvoiceVoidRequests(transactionRunner(), new JooqInvoiceVoidRepository(dsl), invoiceablePayments());
     }
 
     /**

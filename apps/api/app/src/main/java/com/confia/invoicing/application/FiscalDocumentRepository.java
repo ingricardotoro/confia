@@ -14,8 +14,9 @@ import java.util.UUID;
 /**
  * Output port of the fiscal documents of an institution. It inserts and reads: there is no operation that updates or deletes a
  * document, and the database refuses both to every role (INV-25). The one exception is the status of an invoice, which moves forward
- * once, {@code issued} to {@code credited}, together with its first credit note ({@link #markCredited}); the database proves that a
- * note exists. Money crosses it only through the converter of the amount columns.
+ * once, {@code issued} to {@code credited}, together with its first credit note ({@link #markCredited}), or {@code issued} to {@code
+ * voided}, together with the approval of its void request ({@link #markVoided}); the database proves that the note or the approval
+ * exists. Money crosses it only through the converter of the amount columns.
  */
 public interface FiscalDocumentRepository {
 
@@ -34,7 +35,7 @@ public interface FiscalDocumentRepository {
     /** The invoice with this identifier; a credit note is never answered here. */
     Optional<InvoiceView> findById(InstitutionId institution, UUID id);
 
-    /** The invoice issued for the payment, if any. */
+    /** The invoice issued for the payment that is not voided, if any: a voided invoice frees its payment, so it is not answered here. */
     Optional<InvoiceView> findByPayment(InstitutionId institution, UUID paymentId);
 
     /** The invoice stored under this Idempotency-Key, with the hash of what that request asked. */
@@ -71,6 +72,15 @@ public interface FiscalDocumentRepository {
 
     /** Moves the invoice from {@code issued} to {@code credited}; an invoice that is already credited stays so. */
     void markCredited(InstitutionId institution, UUID invoiceId);
+
+    /**
+     * Moves the invoice from {@code issued} to {@code voided}, in the transaction that wrote the approved decision of its void request
+     * (the database refuses the move otherwise, V56).
+     *
+     * @throws com.confia.invoicing.domain.InvoiceVoidRequestDecidedException when the database refuses the move, or when there is no
+     *         issued invoice of the institution to move (an invoice that is not issued is left as it is)
+     */
+    void markVoided(InstitutionId institution, UUID invoiceId);
 
     /** The credit note with this identifier; an invoice is never answered here. */
     Optional<CreditNoteView> findCreditNote(InstitutionId institution, UUID id);

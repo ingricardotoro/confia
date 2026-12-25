@@ -809,6 +809,16 @@ Reglas de diseño de eventos que se persisten en el registro (ADR-0017):
 | `DocumentRequestApproved` | `Documents` | `Notifications` | Genera el PDF con folio verificable y notifica la entrega |
 | `SensitiveActionPerformed` | Cualquier módulo | `shared/audit` | Escribe el registro encadenado en `AuditLog` |
 
+> **Nota fechada 2026-12-24 (corte de anulación de facturas, `docs/cortes/invoicing-invoice-voids.md`):** `FiscalDocumentVoided`
+> **no asienta nada en el libro mayor**. La emisión de una factura no asentó nada (el impuesto se reconoció al devengar el cargo), así
+> que anularla no tiene nada que deshacer en el libro: el evento marca la factura como `voided`, deja su número consumido (sin reutilizarlo,
+> INV-26 e INV-28) y libera el pago, que puede facturarse de nuevo o reversarse. `Ledger` no consume este evento. Este corte todavía no lo
+> publica: la aprobación cambia el estado del documento en la misma transacción de la decisión. `Reporting` lo consumirá cuando se construya
+> el reporte de continuidad de correlativos del entregable 8, en un corte posterior. La anulación se decide en dos pasos por dos personas distintas de quien emitió la
+> factura. **Valores provisionales, pendientes del contador (riesgo R02):** el límite del mismo día calendario de Honduras, que solo se anule
+> una factura sin notas de crédito, que una factura pagada pueda anularse, el catálogo de motivos y las 72 horas de la solicitud. No se anula
+> ninguna factura real hasta que el contador los valide.
+
 ---
 
 ## 8. Reglas de modelado transversales

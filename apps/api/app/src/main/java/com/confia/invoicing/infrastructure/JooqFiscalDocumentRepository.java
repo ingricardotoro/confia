@@ -20,6 +20,7 @@ import com.confia.invoicing.domain.FiscalDocumentLine;
 import com.confia.invoicing.domain.FiscalDocumentNumber;
 import com.confia.invoicing.domain.FiscalDocumentStatus;
 import com.confia.invoicing.domain.FiscalDocumentType;
+import com.confia.invoicing.domain.InvoiceVoidRequestDecidedException;
 import com.confia.invoicing.domain.PreviouslyCredited;
 import com.confia.kernel.CurrencyCode;
 import com.confia.kernel.InstitutionId;
@@ -124,6 +125,9 @@ public final class JooqFiscalDocumentRepository implements FiscalDocumentReposit
     public Optional<InvoiceView> findByPayment(InstitutionId institution, UUID paymentId) {
         return find(INVOICING_FISCAL_DOCUMENT.INSTITUTION_ID.eq(institution.value())
                 .and(INVOICING_FISCAL_DOCUMENT.PAYMENT_ID.eq(paymentId))
+                // A voided invoice freed its payment: the payment can hold a voided invoice and a new one, and only the one that is not
+                // voided answers here (the one-invoice-per-payment index leaves the voided ones out, V56).
+                .and(INVOICING_FISCAL_DOCUMENT.STATUS.ne(FiscalDocumentStatus.VOIDED.code()))
                 .and(INVOICING_FISCAL_DOCUMENT.DOCUMENT_TYPE.eq(FiscalDocumentType.INVOICE.code())), institution)
                 .map(StoredInvoice::invoice);
     }
@@ -238,7 +242,7 @@ public final class JooqFiscalDocumentRepository implements FiscalDocumentReposit
                 row.getReceiverName(), hasRtn, MoneyColumns.toMoney(row.getSubtotal(), currency),
                 MoneyColumns.toMoney(row.getDiscountTotal(), currency), MoneyColumns.toMoney(row.getTaxTotal(), currency),
                 MoneyColumns.toMoney(row.getGrandTotal(), currency), row.getPaymentId(), row.getContentHash(),
-                row.getIssuedBy(), lines, creditNotes);
+                row.getIssuedBy(), lines, creditNotes, null);
     }
 
     private static FiscalDocumentNumber numberOf(InvoicingFiscalDocumentRecord row) {
@@ -428,6 +432,23 @@ public final class JooqFiscalDocumentRepository implements FiscalDocumentReposit
                 .and(INVOICING_FISCAL_DOCUMENT.ID.eq(invoiceId))
                 .and(INVOICING_FISCAL_DOCUMENT.STATUS.eq(FiscalDocumentStatus.ISSUED.code()))
                 .execute();
+    }
+
+    @Override
+    public void markVoided(InstitutionId institution, UUID invoiceId) {
+        // The one other change an issued invoice ever gets: forward, once, and only together with the approved decision of its void
+        // request written by this same transaction (the database decides). When the guard refuses it, or when no issued invoice of the
+        // institution is there to move, the approval cannot stand: it answers the same as a decision the invoice no longer admits.
+        int[] moved = {0};
+        InvoicingWrites.translating(() -> moved[0] = dsl.update(INVOICING_FISCAL_DOCUMENT)
+                .set(INVOICING_FISCAL_DOCUMENT.STATUS, FiscalDocumentStatus.VOIDED.code())
+                .where(INVOICING_FISCAL_DOCUMENT.INSTITUTION_ID.eq(institution.value()))
+                .and(INVOICING_FISCAL_DOCUMENT.ID.eq(invoiceId))
+                .and(INVOICING_FISCAL_DOCUMENT.STATUS.eq(FiscalDocumentStatus.ISSUED.code()))
+                .execute(), InvoiceVoidRequestDecidedException::new);
+        if (moved[0] != 1) {
+            throw new InvoiceVoidRequestDecidedException();
+        }
     }
 
     @Override

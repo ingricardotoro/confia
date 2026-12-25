@@ -1,5 +1,6 @@
 package com.confia.invoicing.web;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import java.time.Instant;
@@ -46,7 +47,10 @@ public record InvoiceResponse(
         @Schema(requiredMode = RequiredMode.NOT_REQUIRED,
                 description = "The credit notes issued for this invoice, the oldest first; empty while it has none. Always sent by the "
                         + "server; optional in the contract so that clients written before the credit notes keep compiling")
-        List<CreditNoteSummaryResponse> creditNotes) {
+        List<CreditNoteSummaryResponse> creditNotes,
+        @Schema(requiredMode = RequiredMode.NOT_REQUIRED,
+                description = "The latest request to void this invoice, decided or not; absent while nobody asked to void it")
+        @JsonInclude(JsonInclude.Include.NON_NULL) InvoiceVoidRequestResponse voidRequest) {
 
     /** The issuer as the document copied it: the name, the RTN and the address of the institution. */
     public record IssuerResponse(

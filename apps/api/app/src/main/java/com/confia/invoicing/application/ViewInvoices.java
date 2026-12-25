@@ -24,25 +24,36 @@ public final class ViewInvoices {
     private final TransactionRunner transactionRunner;
     private final FiscalDocumentRepository documents;
     private final InvoiceablePayments payments;
+    private final InvoiceVoidRepository voids;
 
     public ViewInvoices(TransactionRunner transactionRunner, FiscalDocumentRepository documents,
-            InvoiceablePayments payments) {
+            InvoiceablePayments payments, InvoiceVoidRepository voids) {
         this.transactionRunner = Objects.requireNonNull(transactionRunner, "transactionRunner");
         this.documents = Objects.requireNonNull(documents, "documents");
         this.payments = Objects.requireNonNull(payments, "payments");
+        this.voids = Objects.requireNonNull(voids, "voids");
     }
 
-    /** @throws ResourceNotFoundException when the invoice is not in the institution of the actor */
+    /**
+     * The invoice with its latest void request, if it has one (decided or not, with its status derived at the clock of the database).
+     *
+     * @throws ResourceNotFoundException when the invoice is not in the institution of the actor
+     */
     public InvoiceView get(AuthenticatedActor actor, String requestId, UUID id) {
         Objects.requireNonNull(actor, "actor");
         Objects.requireNonNull(id, "id");
         UUID auditRequestId = InvoicingAudit.requestId(Objects.requireNonNull(requestId, "requestId"));
         InstitutionId institution = new InstitutionId(actor.institutionId());
         return transactionRunner.executeReadOnly(actor.securityContext(auditRequestId.toString()),
-                () -> documents.findById(institution, id)
-                        // The reach of the payment is the reach of its invoice: a cashier reads only its own, and another one is absent.
-                        .filter(invoice -> payments.canRead(actor, institution, invoice.paymentId()))
-                        .orElseThrow(ResourceNotFoundException::new));
+                () -> {
+                    InvoiceView invoice = documents.findById(institution, id)
+                            // The reach of the payment is the reach of its invoice: a cashier reads only its own, and another one is absent.
+                            .filter(found -> payments.canRead(actor, institution, found.paymentId()))
+                            .orElseThrow(ResourceNotFoundException::new);
+                    return voids.latestOf(institution, id)
+                            .map(file -> invoice.withVoidRequest(InvoiceVoidRequestView.of(file, voids.databaseNow())))
+                            .orElse(invoice);
+                });
     }
 
     /**

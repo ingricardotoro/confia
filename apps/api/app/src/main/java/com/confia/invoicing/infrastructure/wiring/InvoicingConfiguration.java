@@ -5,18 +5,23 @@ import com.confia.guardians.application.billing.GuardianBillingDirectory;
 import com.confia.invoicing.application.CaiRangeRepository;
 import com.confia.invoicing.application.ContentHasher;
 import com.confia.invoicing.application.FiscalDocumentRepository;
+import com.confia.invoicing.application.DecideInvoiceVoid;
+import com.confia.invoicing.application.InvoiceVoidRepository;
 import com.confia.invoicing.application.IssueCreditNote;
 import com.confia.invoicing.application.IssueInvoice;
 import com.confia.invoicing.application.ManageCaiRanges;
 import com.confia.invoicing.application.ReceiverRtnProtector;
 import com.confia.invoicing.application.ReceiverRtnReader;
+import com.confia.invoicing.application.RequestInvoiceVoid;
 import com.confia.invoicing.application.ViewCreditNotes;
+import com.confia.invoicing.application.ViewInvoiceVoidRequests;
 import com.confia.invoicing.application.ViewInvoices;
 import com.confia.invoicing.domain.AlertThresholds;
 import com.confia.invoicing.infrastructure.ColumnEncryptionReceiverRtnProtector;
 import com.confia.invoicing.infrastructure.InvoicedPaymentsAdapter;
 import com.confia.invoicing.infrastructure.JooqCaiRangeRepository;
 import com.confia.invoicing.infrastructure.JooqFiscalDocumentRepository;
+import com.confia.invoicing.infrastructure.JooqInvoiceVoidRepository;
 import com.confia.invoicing.infrastructure.Sha256ContentHasher;
 import com.confia.ledger.application.api.LedgerAccountDirectory;
 import com.confia.ledger.application.api.LedgerIntegrityApi;
@@ -109,8 +114,35 @@ public class InvoicingConfiguration {
 
     @Bean
     ViewInvoices viewInvoices(TransactionRunner transactionRunner, FiscalDocumentRepository documents,
+            InvoiceablePayments payments, InvoiceVoidRepository voids) {
+        return new ViewInvoices(transactionRunner, documents, payments, voids);
+    }
+
+    @Bean
+    InvoiceVoidRepository invoiceVoidRepository(DSLContext dsl) {
+        return new JooqInvoiceVoidRepository(dsl);
+    }
+
+    /**
+     * The void of an invoice in two steps (docs/cortes/invoicing-invoice-voids.md): a request with a reason, and the decision of another
+     * person. The time of both is the clock of the database, so they take no {@link Clock}. Voiding posts nothing to the ledger.
+     */
+    @Bean
+    RequestInvoiceVoid requestInvoiceVoid(TransactionRunner transactionRunner, InvoiceVoidRepository voids,
+            InvoiceablePayments payments, AuditLogWriter auditLogWriter) {
+        return new RequestInvoiceVoid(transactionRunner, voids, payments, auditLogWriter);
+    }
+
+    @Bean
+    DecideInvoiceVoid decideInvoiceVoid(TransactionRunner transactionRunner, InvoiceVoidRepository voids,
+            FiscalDocumentRepository documents, InvoiceablePayments payments, AuditLogWriter auditLogWriter) {
+        return new DecideInvoiceVoid(transactionRunner, voids, documents, payments, auditLogWriter);
+    }
+
+    @Bean
+    ViewInvoiceVoidRequests viewInvoiceVoidRequests(TransactionRunner transactionRunner, InvoiceVoidRepository voids,
             InvoiceablePayments payments) {
-        return new ViewInvoices(transactionRunner, documents, payments);
+        return new ViewInvoiceVoidRequests(transactionRunner, voids, payments);
     }
 
     /** The answer {@code payments} asks for before it reverses a payment: whether it has an issued invoice. */

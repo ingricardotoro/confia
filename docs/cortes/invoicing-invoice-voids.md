@@ -117,3 +117,70 @@ la decisión queda como respaldo.
 - Rechazar una solicitud de una factura que ya se acreditó queda permitido: no cambia la factura.
 - `FiscalDocument.status()` no se modificó: ese objeto solo se construye al emitir, siempre `ISSUED`. El estado actual de una
   factura lo lleva `VoidableInvoice`, que arma el caso de uso.
+
+## Construido (T2: aplicación y API)
+
+Casos de uso y rutas sobre el esquema y el dominio de T1. Sin migración nueva. Todos los valores siguen siendo provisionales
+(riesgo R02). Sin pantallas: son de T3.
+
+**Casos de uso** (`com.confia.invoicing.application`).
+- `RequestInvoiceVoid` (solicitar), `DecideInvoiceVoid` (aprobar y rechazar) y `ViewInvoiceVoidRequests` (bandeja y detalle). El detalle de
+  la factura (`ViewInvoices.get`) agrega su solicitud más reciente, decidida o no, en el campo opcional `voidRequest`; una factura sin
+  solicitud responde igual que antes (sin el campo).
+- Cada escritura corre en una sola transacción abierta por el componente transaccional, con `READ COMMITTED`, y usa `Idempotency-Key`
+  obligatorio guardado en la solicitud o en la decisión con la huella de lo pedido (que incluye al actor): la misma clave y la misma
+  petición devuelven el mismo resultado; la misma clave con otra petición se rechaza con `idempotency-payload-mismatch` (422). Una
+  clave que pierde la carrera se resuelve como repetición, nunca como error interno.
+- Orden de bloqueos, el de la nota: se lee la solicitud, se bloquea la fila de la factura (`FOR UPDATE`, la única que bloquean
+  solicitud, decisión y nota de crédito) y bajo el bloqueo se vuelven a leer la clave, la solicitud, la decisión y las notas de crédito
+  de la factura. Las reglas (mismo día de Honduras, sin notas, una pendiente, 72 horas, otra persona que quien emitió y que quien
+  solicitó) son las del dominio de T1: la aplicación las invoca y no las repite.
+- La aprobación inserta la decisión y mueve la factura a `voided` en la misma transacción (`FiscalDocumentRepository.markVoided`); no
+  toca el libro mayor ni el número consumido. El rechazo solo inserta la decisión.
+- El alcance es el de la lectura de pagos: un cajero solo ve, solicita y consulta lo que atañe a facturas de pagos que él registró; lo
+  demás le es tan ausente como lo de otra institución (404).
+
+**Reloj de la base de datos.** V56 confía en `requested_at` y `decided_at` que le da la aplicación (como V46). Se eligió que **la
+aplicación lee `clock_timestamp()` de la base dentro de la misma transacción** (`InvoiceVoidRepository.databaseNow`, tras el bloqueo
+de la factura) y usa ese instante para el dominio, para la fila y para la respuesta; los casos de uso ya no reciben un `Clock`. Razones:
+(1) los disparadores de V56 y de V53 comparan el día y las 72 horas con `clock_timestamp()`, así que dominio y base miden con el mismo
+reloj y un desfase de la máquina de la aplicación no puede dar un veredicto distinto; (2) una migración V57 que rechazara tiempos
+lejanos al reloj de la base obligaría a reescribir las pruebas de esquema de T1, que fechan hacia atrás para ejercitar las 72 horas y
+el límite del día, y a deshabilitar el disparador en cada una; (3) el riesgo que cubría la advertencia (un valor atrasado o adelantado
+que alargue el plazo) lo cierra el origen del valor, y el propio dominio lo rechaza al comparar el tiempo con la solicitud. Queda
+abierto, para quien lo decida, un respaldo en la base (V57) si algún día otro escritor distinto de esta aplicación inserta en estas
+tablas.
+
+**Rutas** (`/api/v1/invoicing`).
+- `POST /invoices/{id}/void-requests`: `invoicing:request-void` **o** `invoicing:void` (cajero, Contabilidad y Super Administrador). La
+  ruta admite una alternativa: `PermissionedEndpoint.anyOf` y `x-or-required-permissions` en el OpenAPI.
+- `POST /void-requests/{id}/approval` y `/rejection`: `invoicing:void` (Contabilidad y Super Administrador), sin cuerpo.
+- `GET /void-requests` (paginada en el servidor, tamaño máximo 200, orden por `requestedAt`, filtros `status` e `invoiceId`) y
+  `GET /void-requests/{id}`: `invoicing:read`. El estado `EXPIRED` se deriva a las 72 horas sin decisión. El filtro `status` acepta solo
+  `PENDING`, `APPROVED`, `REJECTED` o `EXPIRED`, en mayúsculas y exactos (sin minúsculas ni espacios): el patrón publicado en el OpenAPI
+  está anclado (`^(PENDING|APPROVED|REJECTED|EXPIRED)$`) y un valor distinto responde 400 `validation-failed`, también desde el caso de uso
+  (`InvalidInvoiceVoidValueException`, que ya no es un error de rango de CAI).
+- Errores en Problem Details, con los nueve códigos de T1 más sus estados HTTP: `invoice-void-issuer-cannot-decide` y
+  `invoice-void-requester-cannot-decide` (403); `fiscal-document-already-voided`, `invoice-has-credit-notes`,
+  `invoice-void-window-closed`, `invoice-void-request-pending`, `invoice-void-request-already-decided` e
+  `invoice-void-request-expired` (409); `invoice-void-reason-invalid` (422). Un rechazo de la base por la restricción de estado de la
+  decisión (SQLSTATE 23514, `status_chk`) se traduce a `invoice-void-request-already-decided`, nunca a 500. Lo mismo ocurre si la base
+  rechaza el paso de la factura a `voided` (disparador, SQLSTATE 23001) o si ese paso no cambia ninguna fila.
+
+**Bitácora.** `invoicing.invoice-void.requested`, `.approved` y `.rejected`, sobre la factura, con el **código** del motivo y nunca su
+texto; la aprobación y el rechazo registran a quien decide como aprobador.
+
+**Pago liberado.** `InvoicedPaymentsAdapter.hasInvoice` y `JooqFiscalDocumentRepository.findByPayment` ignoran las facturas `voided`:
+tras anular, el pago admite una factura nueva (con el número siguiente; el anulado no se reutiliza) y puede reversarse. Una factura
+emitida o acreditada sigue bloqueando ambas cosas.
+
+**Pruebas.** `InvoiceVoidUseCasesTest` (reglas con puertos en memoria), `InvoiceVoidIT` (base real: dos pasos, reloj de la base, libro
+mayor intacto, bitácora, pago liberado, aislamiento por institución, carreras), `InvoiceVoidEndpointsIT` (proceso administrativo real:
+permisos, `Idempotency-Key`, validación, 404, 409, bandeja, y la aprobación de una solicitud vencida y de una fuera del día de Honduras,
+con los datos envejecidos como superusuario). `InvoiceVoidIT` prueba además el filtro de estado en SQL contra la base real (límite de
+las 72 horas con `ge` y `lt`) y el rechazo de `markVoided`.
+
+**Desviaciones respecto de la nota y razones.**
+- La ruta de solicitud admite dos permisos (`request-void` o `void`), porque el Super Administrador y Contabilidad no tienen
+  `request-void`: se añadió la alternativa en la declaración de rutas y en el decididor de permisos.
+- Aprobar y rechazar no llevan cuerpo: la decisión no guarda motivo (V56 no tiene la columna), a diferencia del reverso de pagos.
