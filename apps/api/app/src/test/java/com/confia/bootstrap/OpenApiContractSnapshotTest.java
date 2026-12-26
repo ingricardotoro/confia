@@ -419,7 +419,7 @@ class OpenApiContractSnapshotTest {
         assertThat(asMap(paths.get("/api/v1/invoicing/sequence-continuity"))).containsOnlyKeys("get");
         assertThat(list.get("operationId")).isEqualTo("listSequenceContinuity");
         assertThat(list.get("x-required-permission")).isEqualTo("reporting:read");
-        assertThat(asList(list.get("x-also-required-permissions"))).containsExactly("invoicing:read");
+        assertThat(asList(list.get("x-also-required-permissions"))).containsExactly("invoicing:export");
         assertThat(asMap(list.get("responses"))).containsOnlyKeys("200", "400", "401", "403", "500");
         assertThat(asList(list.get("parameters"))).extracting(parameter -> asMap(parameter).get("name"))
                 .containsExactlyInAnyOrder("page", "size", "sort", "documentType", "status");
@@ -427,7 +427,7 @@ class OpenApiContractSnapshotTest {
         assertThat(asMap(paths.get("/api/v1/invoicing/sequence-continuity/{id}"))).containsOnlyKeys("get");
         assertThat(detail.get("operationId")).isEqualTo("getSequenceContinuity");
         assertThat(detail.get("x-required-permission")).isEqualTo("reporting:read");
-        assertThat(asList(detail.get("x-also-required-permissions"))).containsExactly("invoicing:read");
+        assertThat(asList(detail.get("x-also-required-permissions"))).containsExactly("invoicing:export");
         assertThat(asMap(detail.get("responses"))).containsOnlyKeys("200", "400", "401", "403", "404", "500");
         assertThat(asList(detail.get("parameters"))).extracting(parameter -> asMap(parameter).get("name"))
                 .containsExactlyInAnyOrder("id", "page", "size", "sort");

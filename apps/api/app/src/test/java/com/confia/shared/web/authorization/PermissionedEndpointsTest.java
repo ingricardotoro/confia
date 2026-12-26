@@ -330,16 +330,19 @@ class PermissionedEndpointsTest {
         expected.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/invoicing/void-requests/{id}/rejection",
                 Permission.INVOICING_VOID));
         expected.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/invoicing/sequence-continuity",
-                Permission.REPORTING_READ, List.of(Permission.INVOICING_READ)));
+                Permission.REPORTING_READ, List.of(Permission.INVOICING_EXPORT)));
         expected.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/invoicing/sequence-continuity/{id}",
-                Permission.REPORTING_READ, List.of(Permission.INVOICING_READ)));
+                Permission.REPORTING_READ, List.of(Permission.INVOICING_EXPORT)));
 
         assertThat(PermissionedEndpoints.forAdmin().endpoints()).containsExactlyElementsOf(expected);
     }
 
-    /** The continuity report needs reporting:read AND invoicing:read: either one alone is denied and names the one it lacks. */
+    /**
+     * The continuity report needs reporting:read AND invoicing:export: either one alone is denied and names the one it lacks, and
+     * invoicing:read (which the cashier holds) does not stand in for invoicing:export.
+     */
     @Test
-    void theContinuityRoutesGrantOnlyWhoHoldsBothReportingReadAndInvoicingRead() {
+    void theContinuityRoutesGrantOnlyWhoHoldsBothReportingReadAndInvoicingExport() {
         AuthenticatedActor actor = new AuthenticatedActor(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
                 UUID.randomUUID(), Set.of(AuthenticationMethod.PASSWORD, AuthenticationMethod.ONE_TIME_PASSWORD), Instant.now(),
                 Instant.now().plusSeconds(600));
@@ -353,16 +356,16 @@ class PermissionedEndpointsTest {
             RequestAuthorizationContext context = new RequestAuthorizationContext(
                     new MockHttpServletRequest("GET", endpoint.pattern().replace("{id}", UUID.randomUUID().toString())));
             assertThat(endpoint.method()).isEqualTo(HttpMethod.GET);
-            assertThat(new PermissionDecider(who -> Set.of(Permission.REPORTING_READ, Permission.INVOICING_READ), metrics)
+            assertThat(new PermissionDecider(who -> Set.of(Permission.REPORTING_READ, Permission.INVOICING_EXPORT), metrics)
                     .forEndpoint(endpoint).authorize(() -> new ActorAuthentication(actor), context).isGranted()).isTrue();
-            assertThatThrownBy(() -> new PermissionDecider(who -> Set.of(Permission.INVOICING_READ), metrics)
+            assertThatThrownBy(() -> new PermissionDecider(who -> Set.of(Permission.INVOICING_EXPORT), metrics)
                     .forEndpoint(endpoint).authorize(() -> new ActorAuthentication(actor), context))
                     .isInstanceOfSatisfying(PermissionDeniedException.class,
                             denied -> assertThat(denied.permission()).isEqualTo(Permission.REPORTING_READ));
-            assertThatThrownBy(() -> new PermissionDecider(who -> Set.of(Permission.REPORTING_READ), metrics)
+            assertThatThrownBy(() -> new PermissionDecider(who -> Set.of(Permission.REPORTING_READ, Permission.INVOICING_READ), metrics)
                     .forEndpoint(endpoint).authorize(() -> new ActorAuthentication(actor), context))
                     .isInstanceOfSatisfying(PermissionDeniedException.class,
-                            denied -> assertThat(denied.permission()).isEqualTo(Permission.INVOICING_READ));
+                            denied -> assertThat(denied.permission()).isEqualTo(Permission.INVOICING_EXPORT));
         }
         assertThat(checked).as("the list and the detail").isEqualTo(2);
     }

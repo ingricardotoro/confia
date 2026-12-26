@@ -33,7 +33,8 @@ Exportación (va con el libro de ventas, entregable 9), métrica `confia_fiscal_
 - **No utilizados.** Los números de `current_number + 1` a `range_to` de un rango suspendido, vencido o agotado antes de
   tiempo se muestran aparte como «no utilizados», no como huecos. **PENDIENTE DE VALIDACIÓN** si el SAR exige
   justificarlos.
-- **Permisos.** Se exige `reporting:read` y `invoicing:read`. Alcance: toda la institución (aislamiento por institución con
+- **Permisos.** Se exige `reporting:read` y `invoicing:export`: lo ven Super Administrador, Administrador, Contabilidad y
+  Auditor, no el Cajero (`docs/03` §5.2 le da reportes solo de su caja; decisión del propietario, 2026-12-25). Alcance: toda la institución (aislamiento por institución con
   RLS). Ningún dato personal: solo números, estados, fechas, códigos y el actor de la decisión.
 
 ## Endpoints
@@ -79,10 +80,9 @@ Pendiente (la pantalla, T2). Lo siguiente es lo construido en T1 (backend y cont
   `size` máximo 200 y `sort` en `establishmentCode` —por defecto, establecimiento, punto, tipo y primer número—, `rangeFrom`,
   `authorizedOn`, `issuanceDeadline`) y `GET /api/v1/invoicing/sequence-continuity/{id}` (cifras, intervalos sin documento y números
   anulados paginados, cada uno con quién decidió, cuándo y el código del motivo; nunca el texto). Se exige `reporting:read` y
-  `invoicing:read` (`alsoRequired`). Toda la institución, con aislamiento por RLS; el rango de otra institución es 404.
+  `invoicing:export` (`alsoRequired`; el Cajero queda fuera). Toda la institución, con aislamiento por RLS; el rango de otra institución es 404.
 - **Decisiones.** La lectura del reporte no se audita (misma práctica de las demás lecturas de `invoicing`; solo se auditará la
-  exportación, fuera de alcance). El cajero tiene ambos permisos, por lo que ve el reporte de toda la institución (lo pide la
-  matriz actual). Sin migración.
+  exportación, fuera de alcance). El cajero no lo ve: tiene `invoicing:read` pero no `invoicing:export`. Sin migración.
 - **Contrato.** `apps/api/openapi/admin.openapi.json` regenerado (solo adiciones: las dos rutas y sus esquemas). `packages/contracts`
   no se edita a mano.
 - **Pruebas.** Dominio (`RangeContinuityTest`), caso de uso (`ViewSequenceContinuityTest`), PostgreSQL real con Testcontainers

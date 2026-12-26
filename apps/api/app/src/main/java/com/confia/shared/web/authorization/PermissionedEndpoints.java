@@ -354,12 +354,14 @@ public final class PermissionedEndpoints {
                 Permission.INVOICING_VOID));
         endpoints.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/invoicing/void-requests/{id}/rejection",
                 Permission.INVOICING_VOID));
-        // The fiscal sequence continuity report (docs/cortes/invoicing-sequence-continuity.md): a report over fiscal documents, so it
-        // needs reporting:read and, in addition, invoicing:read; both routes only read.
+        // The fiscal sequence continuity report (docs/cortes/invoicing-sequence-continuity.md): an accounting and audit control over
+        // the fiscal documents of the whole institution, so it needs reporting:read and, in addition, invoicing:export, which the
+        // cashier does not hold (docs/03 section 5.2 gives the cashier reports of its own cash box only; owner, 2026-12-25). Both
+        // routes only read.
         endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/invoicing/sequence-continuity",
-                Permission.REPORTING_READ, List.of(Permission.INVOICING_READ)));
+                Permission.REPORTING_READ, List.of(Permission.INVOICING_EXPORT)));
         endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/invoicing/sequence-continuity/{id}",
-                Permission.REPORTING_READ, List.of(Permission.INVOICING_READ)));
+                Permission.REPORTING_READ, List.of(Permission.INVOICING_EXPORT)));
         return new PermissionedEndpoints(endpoints);
     }
 

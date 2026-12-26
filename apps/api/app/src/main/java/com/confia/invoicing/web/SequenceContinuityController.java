@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
  * The two routes of the fiscal sequence continuity report (docs/cortes/invoicing-sequence-continuity.md): {@code GET
  * /api/v1/invoicing/sequence-continuity} lists the CAI ranges with their figures and {@code GET
  * /api/v1/invoicing/sequence-continuity/{id}} reads one with its gaps and its voided numbers. Both need {@code reporting:read} AND
- * {@code invoicing:read}, decided before the controller runs by the permission decider over {@code PermissionedEndpoints}. The
+ * {@code invoicing:export}, decided before the controller runs by the permission decider over {@code PermissionedEndpoints}. The
  * scope is the whole institution of the token, isolated by row-level security; a range of another institution is absent. It only
  * reads and shows no personal data. Every value is PENDING VALIDATION WITH THE ACCOUNTANT (risk R02).
  */
@@ -56,14 +56,14 @@ public class SequenceContinuityController {
                     + "the numbering has no unjustified gap: documents issued, in force and voided, voided numbers backed by an "
                     + "approved decision, numbers consumed without a document, the unjustified gaps (zero is expected) and the numbers "
                     + "not used of a suspended, expired or exhausted range, reported apart. Optionally filtered by the type of "
-                    + "document and by the status the range shows. Needs the permissions reporting:read and invoicing:read. page "
+                    + "document and by the status the range shows. Needs the permissions reporting:read and invoicing:export. page "
                     + "counts from 0, size defaults to 50 and is at most 200, sort is a field of establishmentCode (establishment, "
                     + "emission point, type, first number: the default), rangeFrom, authorizedOn or issuanceDeadline optionally "
                     + "followed by ,asc or ,desc. Read only; every value is provisional, pending the accountant.",
             security = @SecurityRequirement(name = ContractSchemas.BEARER_AUTH),
             extensions = @Extension(properties = {
                     @ExtensionProperty(name = "x-required-permission", value = "reporting:read"),
-                    @ExtensionProperty(name = "x-also-required-permissions", value = "[\"invoicing:read\"]", parseValue = true)}))
+                    @ExtensionProperty(name = "x-also-required-permissions", value = "[\"invoicing:export\"]", parseValue = true)}))
     @ApiResponse(responseCode = "200", description = "One page of the continuity of the CAI ranges",
             content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                     schema = @Schema(implementation = RangeContinuityPageResponse.class)))
@@ -72,7 +72,7 @@ public class SequenceContinuityController {
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM_DETAIL_REF)))
     @ApiResponse(responseCode = "401", description = UNAUTHENTICATED,
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM_DETAIL_REF)))
-    @ApiResponse(responseCode = "403", description = "The account does not hold both reporting:read and invoicing:read (forbidden)",
+    @ApiResponse(responseCode = "403", description = "The account does not hold both reporting:read and invoicing:export (forbidden)",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM_DETAIL_REF)))
     @ApiResponse(responseCode = "500", description = "Unexpected failure (internal-error)",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM_DETAIL_REF)))
@@ -103,13 +103,13 @@ public class SequenceContinuityController {
             description = "The figures of one range with the runs of consumed numbers that have no document (at most 200 intervals; the "
                     + "figures stay exact and gapIntervalsTruncated says if there are more) and one page of its voided numbers, each "
                     + "with the approved decision that backs it: who decided, when, and the code of the reason, never its text. Needs "
-                    + "the permissions reporting:read and invoicing:read. page and size page the voided numbers (size at most 200, 50 "
+                    + "the permissions reporting:read and invoicing:export. page and size page the voided numbers (size at most 200, 50 "
                     + "when absent); sort is sequenceNumber optionally followed by ,asc or ,desc. Read only; every value is "
                     + "provisional, pending the accountant.",
             security = @SecurityRequirement(name = ContractSchemas.BEARER_AUTH),
             extensions = @Extension(properties = {
                     @ExtensionProperty(name = "x-required-permission", value = "reporting:read"),
-                    @ExtensionProperty(name = "x-also-required-permissions", value = "[\"invoicing:read\"]", parseValue = true)}))
+                    @ExtensionProperty(name = "x-also-required-permissions", value = "[\"invoicing:export\"]", parseValue = true)}))
     @ApiResponse(responseCode = "200", description = "The continuity of the CAI range",
             content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                     schema = @Schema(implementation = SequenceContinuityDetailResponse.class)))
@@ -117,7 +117,7 @@ public class SequenceContinuityController {
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM_DETAIL_REF)))
     @ApiResponse(responseCode = "401", description = UNAUTHENTICATED,
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM_DETAIL_REF)))
-    @ApiResponse(responseCode = "403", description = "The account does not hold both reporting:read and invoicing:read (forbidden)",
+    @ApiResponse(responseCode = "403", description = "The account does not hold both reporting:read and invoicing:export (forbidden)",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM_DETAIL_REF)))
     @ApiResponse(responseCode = "404",
             description = "The range does not exist in the institution of the token (resource-not-found)",

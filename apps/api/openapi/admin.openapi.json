@@ -17266,7 +17266,7 @@
     },
     "/api/v1/invoicing/sequence-continuity" : {
       "get" : {
-        "description" : "One page of the CAI ranges of the institution of the token, one row per range, with the figures that prove the numbering has no unjustified gap: documents issued, in force and voided, voided numbers backed by an approved decision, numbers consumed without a document, the unjustified gaps (zero is expected) and the numbers not used of a suspended, expired or exhausted range, reported apart. Optionally filtered by the type of document and by the status the range shows. Needs the permissions reporting:read and invoicing:read. page counts from 0, size defaults to 50 and is at most 200, sort is a field of establishmentCode (establishment, emission point, type, first number: the default), rangeFrom, authorizedOn or issuanceDeadline optionally followed by ,asc or ,desc. Read only; every value is provisional, pending the accountant.",
+        "description" : "One page of the CAI ranges of the institution of the token, one row per range, with the figures that prove the numbering has no unjustified gap: documents issued, in force and voided, voided numbers backed by an approved decision, numbers consumed without a document, the unjustified gaps (zero is expected) and the numbers not used of a suspended, expired or exhausted range, reported apart. Optionally filtered by the type of document and by the status the range shows. Needs the permissions reporting:read and invoicing:export. page counts from 0, size defaults to 50 and is at most 200, sort is a field of establishmentCode (establishment, emission point, type, first number: the default), rangeFrom, authorizedOn or issuanceDeadline optionally followed by ,asc or ,desc. Read only; every value is provisional, pending the accountant.",
         "operationId" : "listSequenceContinuity",
         "parameters" : [ {
           "description" : "Page, counted from 0",
@@ -17361,7 +17361,7 @@
                 }
               }
             },
-            "description" : "The account does not hold both reporting:read and invoicing:read (forbidden)"
+            "description" : "The account does not hold both reporting:read and invoicing:export (forbidden)"
           },
           "500" : {
             "content" : {
@@ -17379,13 +17379,13 @@
         } ],
         "summary" : "Lists the continuity of the CAI ranges",
         "tags" : [ "invoicing-sequence-continuity" ],
-        "x-also-required-permissions" : [ "invoicing:read" ],
+        "x-also-required-permissions" : [ "invoicing:export" ],
         "x-required-permission" : "reporting:read"
       }
     },
     "/api/v1/invoicing/sequence-continuity/{id}" : {
       "get" : {
-        "description" : "The figures of one range with the runs of consumed numbers that have no document (at most 200 intervals; the figures stay exact and gapIntervalsTruncated says if there are more) and one page of its voided numbers, each with the approved decision that backs it: who decided, when, and the code of the reason, never its text. Needs the permissions reporting:read and invoicing:read. page and size page the voided numbers (size at most 200, 50 when absent); sort is sequenceNumber optionally followed by ,asc or ,desc. Read only; every value is provisional, pending the accountant.",
+        "description" : "The figures of one range with the runs of consumed numbers that have no document (at most 200 intervals; the figures stay exact and gapIntervalsTruncated says if there are more) and one page of its voided numbers, each with the approved decision that backs it: who decided, when, and the code of the reason, never its text. Needs the permissions reporting:read and invoicing:export. page and size page the voided numbers (size at most 200, 50 when absent); sort is sequenceNumber optionally followed by ,asc or ,desc. Read only; every value is provisional, pending the accountant.",
         "operationId" : "getSequenceContinuity",
         "parameters" : [ {
           "in" : "path",
@@ -17468,7 +17468,7 @@
                 }
               }
             },
-            "description" : "The account does not hold both reporting:read and invoicing:read (forbidden)"
+            "description" : "The account does not hold both reporting:read and invoicing:export (forbidden)"
           },
           "404" : {
             "content" : {
@@ -17496,7 +17496,7 @@
         } ],
         "summary" : "Reads the continuity of one CAI range",
         "tags" : [ "invoicing-sequence-continuity" ],
-        "x-also-required-permissions" : [ "invoicing:read" ],
+        "x-also-required-permissions" : [ "invoicing:export" ],
         "x-required-permission" : "reporting:read"
       }
     },

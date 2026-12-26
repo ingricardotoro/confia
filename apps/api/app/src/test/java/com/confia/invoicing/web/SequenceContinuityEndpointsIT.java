@@ -240,19 +240,22 @@ class SequenceContinuityEndpointsIT extends InvoicingFixture {
     }
 
     @Test
-    void bothPermissionsAreNeededAndTheCredentialIsRequired() throws SQLException {
+    void reportingReadAndInvoicingExportAreNeededAndTheCredentialIsRequired() throws SQLException {
         Pay pay = seedInvoicing(1);
         UUID range = invoiceRange(pay);
         String coordinator = token(pay.institution(), "academic_coordinator");
+        String cashier = tokenOf(pay.cashier());
 
         assertProblem(get(REPORT, coordinator), 403, "forbidden");
         assertProblem(get(REPORT + "/" + range, coordinator), 403, "forbidden");
+        assertProblem(get(REPORT, cashier), 403, "forbidden");
+        assertProblem(get(REPORT + "/" + range, cashier), 403, "forbidden");
         assertProblem(get(REPORT, null), 401, "authentication-required");
         assertProblem(get(REPORT + "/" + range, null), 401, "authentication-required");
         assertThat(get(REPORT, tokenOf(pay.accountant())).statusCode()).as("accounting holds both").isEqualTo(200);
         assertThat(get(REPORT, token(pay.institution(), "super_admin")).statusCode()).isEqualTo(200);
         assertThat(get(REPORT, token(pay.institution(), "auditor")).statusCode()).isEqualTo(200);
-        assertThat(get(REPORT, tokenOf(pay.cashier())).statusCode()).as("the cashier holds both: the whole institution").isEqualTo(200);
+        assertThat(get(REPORT, token(pay.institution(), "administrator")).statusCode()).isEqualTo(200);
         assertProblem(send("POST", REPORT, tokenOf(pay.accountant())), 403, "forbidden");
     }
 
