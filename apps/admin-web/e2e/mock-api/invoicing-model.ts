@@ -25,6 +25,7 @@ import {
   type InvoiceRow,
 } from "./invoicing-seed.ts";
 import type { InvoiceablePayment } from "./payments-model.ts";
+import { createSequenceContinuity } from "./sequence-continuity-model.ts";
 import type { ModelResponse } from "./session-model.ts";
 
 /**
@@ -68,6 +69,11 @@ export interface InvoicingOptions {
   readonly voids?: "ok" | "window-closed";
   /** `exhausted`: the active range of invoices has no number left, so an issuance is refused (409 `cai-range-exhausted`). */
   readonly issuance?: "ok" | "exhausted";
+  /**
+   * The fiscal sequence continuity (a read only report, in `sequence-continuity-model.ts`): four ranges (the default), none at all, or `forbidden`, where the account lacks
+   * the permissions the server asks and both routes answer 403.
+   */
+  readonly continuity?: "seeded" | "empty" | "forbidden";
   /** `forbidden`: a read answers, every write is refused with 403 and changes nothing. */
   readonly writes: "allowed" | "forbidden";
   /** `failing-first`: the first reads answer 500, then they recover. */
@@ -347,6 +353,8 @@ export function createInvoicingModel(
     reads += 1;
     return reads <= FAILING_READS ? failure("internal-error", 500, { traceId: TRACE_ID }) : undefined;
   }
+
+  const continuity = createSequenceContinuity(options.continuity ?? "seeded", readFailure);
 
   const voidStatusOf = (row: VoidRequestRow): "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED" =>
     row.decision !== undefined ? row.decision.outcome : now().getTime() > Date.parse(row.requestedAt) + VOID_WINDOW_MS ? "EXPIRED" : "PENDING";
@@ -731,6 +739,10 @@ export function createInvoicingModel(
     // A voided invoice no longer holds its payment, so the payment may be reversed.
     hasInvoice: (paymentId) => invoices.some((row) => row.paymentId === paymentId && !voidedInvoices.has(row.id)),
     handle({ method, path, query, body, headers }) {
+      if (method === "GET") {
+        const report = continuity.handle(path, query);
+        if (report !== undefined) return report;
+      }
       if (path === `${INVOICING_BASE}/invoices`) {
         if (method === "GET") return listInvoices(query);
         return method === "POST" ? issue(body, headers?.["idempotency-key"]) : undefined;

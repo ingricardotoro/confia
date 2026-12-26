@@ -213,6 +213,16 @@ const CREDIT_NOTE_MISSING = "/invoicing/credit-notes/00000000-0000-4000-8000-000
 const VOID_REQUESTS = "/invoicing/void-requests";
 const VOID_REQUEST_PENDING = `${VOID_REQUESTS}/00000000-0000-4000-8000-0000000a0001`;
 const VOID_REQUEST_MISSING = `${VOID_REQUESTS}/00000000-0000-4000-8000-0000000a0999`;
+/**
+ * The continuity of the fiscal correlatives (invoicing-sequence-continuity cut): the list of the four seeded ranges (the default scenario), the one with nothing in it, the one that fails to
+ * load, the detail of the calm range, of the one with an unjustified gap (a severe defect with its intervals and a voided number with no decision) and of the suspended one (no voided number),
+ * and a range that does not exist.
+ */
+const CONTINUITY = "/reports/sequence-continuity";
+const CONTINUITY_CALM = `${CONTINUITY}/00000000-0000-4000-8000-0000000c0001`;
+const CONTINUITY_DEFECT = `${CONTINUITY}/00000000-0000-4000-8000-0000000c0003`;
+const CONTINUITY_CLOSED = `${CONTINUITY}/00000000-0000-4000-8000-0000000c0004`;
+const CONTINUITY_MISSING = `${CONTINUITY}/00000000-0000-4000-8000-0000000c0999`;
 const PAYMENT_WITH_INVOICE = PAYMENT_CONFIRMED;
 const PAYMENT_TO_INVOICE = `${PAYMENTS}/00000000-0000-4000-8000-000000600004`;
 
@@ -2780,5 +2790,67 @@ export const MATRIX: readonly GateCombination[] = [
     preset: "invoicing-void",
     arrange: (page) => openInvoicingRoute(page, VOID_REQUEST_MISSING),
     expected: (page) => page.getByText("No encontramos esta solicitud"),
+  },
+  // The continuity of the fiscal correlatives (invoicing-sequence-continuity cut): the list with the gaps in words, with nothing in it, and failing to load; the detail of a calm range,
+  // of a range with an unjustified gap and of a closed range with no voided number, one that does not exist, and one the server refuses.
+  {
+    route: CONTINUITY,
+    state: "ready",
+    arrange: (page) => openInvoicingRoute(page, CONTINUITY),
+    expected: (page) => page.getByRole("table", { name: "Continuidad de correlativos por rango CAI" }).getByRole("row", { name: /B1B2C3/ }),
+  },
+  {
+    route: CONTINUITY,
+    state: "empty",
+    preset: "invoicing-continuity-empty",
+    arrange: (page) => openInvoicingRoute(page, CONTINUITY),
+    expected: (page) => page.getByText("Todavía no hay rangos CAI que revisar"),
+  },
+  {
+    route: CONTINUITY,
+    state: "load-error",
+    preset: "invoicing-server-error",
+    // The page retries a read twice by itself (1 s and 2 s) and the simulator fails exactly those three reads, so the state shows after about 3 s.
+    arrange: (page) => openInvoicingRoute(page, CONTINUITY),
+    expected: (page) => page.getByText("No se pudo cargar la continuidad de correlativos"),
+  },
+  {
+    route: CONTINUITY_CALM,
+    state: "ready",
+    arrange: (page) => openInvoicingRoute(page, CONTINUITY_CALM),
+    expected: (page) => page.getByText("Sin huecos sin justificar"),
+  },
+  {
+    route: CONTINUITY_DEFECT,
+    state: "integrity-defect",
+    arrange: (page) => openInvoicingRoute(page, CONTINUITY_DEFECT),
+    expected: (page) => page.getByText("Defecto de integridad grave"),
+  },
+  {
+    route: CONTINUITY_CLOSED,
+    state: "no-voided-numbers",
+    arrange: (page) => openInvoicingRoute(page, CONTINUITY_CLOSED),
+    expected: (page) => page.getByText("Este rango no tiene números anulados"),
+  },
+  {
+    route: CONTINUITY_MISSING,
+    state: "not-found",
+    arrange: (page) => openInvoicingRoute(page, CONTINUITY_MISSING),
+    expected: (page) => page.getByText("No encontramos este rango"),
+  },
+  {
+    route: CONTINUITY_CALM,
+    state: "forbidden",
+    preset: "invoicing-continuity-forbidden",
+    arrange: (page) => openInvoicingRoute(page, CONTINUITY_CALM),
+    expected: (page) => page.getByText("No tiene acceso a este reporte"),
+  },
+  {
+    route: CONTINUITY_CALM,
+    state: "load-error",
+    preset: "invoicing-server-error",
+    // The page retries a read twice by itself (1 s and 2 s) and the simulator fails exactly those three reads, so the state shows after about 3 s.
+    arrange: (page) => openInvoicingRoute(page, CONTINUITY_CALM),
+    expected: (page) => page.getByText("No se pudo cargar la continuidad del rango"),
   },
 ];
