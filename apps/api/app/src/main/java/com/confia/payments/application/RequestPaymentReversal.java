@@ -76,8 +76,8 @@ public final class RequestPaymentReversal {
      * @throws IdempotencyPayloadMismatchException when the key was used for another request
      * @throws ResourceNotFoundException when the payment is not in the institution of the actor
      * @throws com.confia.payments.domain.PaymentNotReversibleException when the payment is not confirmed
-     * @throws PaymentInvoicedException when an invoice was issued for the payment: it is not reversed until the void and the credit
-     *     note exist
+     * @throws PaymentInvoicedException when the payment has an invoice that is not voided: it is not reversed until the invoice is
+     *     voided (a credit note does not free it)
      * @throws PaymentReversalPendingException when another request for the payment waits for a decision
      * @throws CashSessionNotOpenException when the payment is cash and its session is no longer open
      * @throws CreditTransferredException when an allocation of the payment pays a charge of a sibling through an approved transfer

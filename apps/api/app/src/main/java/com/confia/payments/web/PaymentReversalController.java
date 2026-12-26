@@ -95,7 +95,7 @@ public class PaymentReversalController {
     @ApiResponse(responseCode = "409",
             description = "The payment is not confirmed or was reversed (payment-not-reversible), it already has a pending request "
                     + "(payment-reversal-pending), its cash session is not open (cash-session-not-open) or an invoice was issued for it "
-                    + "(payment-invoiced: it is not reversed until the void and the credit note exist)",
+                    + "(payment-invoiced: it is not reversed until the invoice is voided; a credit note does not free it)",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM_DETAIL_REF)))
     @ApiResponse(responseCode = "422", description = "The Idempotency-Key was used for another request (idempotency-payload-mismatch)",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM_DETAIL_REF)))
