@@ -40,7 +40,7 @@ efectivo, la caja refleje que el dinero no se quedó.
   pagos: un cargo cuyo único pago se reversó se puede volver a pagar o anular.
 - **Saldo a favor.** Si el pago dejó un remanente como saldo a favor, el reverso lo devuelve con el resto del asiento. Cuando exista
   el entregable 8, un reverso cuyo saldo a favor ya se usó se rechaza.
-- **Fiscal:** sin facturas todavía (F5). Cuando existan, el reverso de un pago facturado exige además la nota de crédito. Desde `invoicing-invoice-issuance` (2026-12-21) el reverso de un pago con factura emitida se **rechaza** (`409 payment-invoiced`), tanto al solicitarlo como al aprobarlo, mientras la factura no esté anulada. Desde `invoicing-invoice-voids` (2026-12-25) la anulación de la factura libera el pago y su reverso vuelve a admitirse; una nota de crédito corrige la factura pero no libera el pago.
+- **Fiscal:** al construir este corte no había facturas (F5). Desde `invoicing-invoice-issuance` (2026-12-21) el reverso de un pago con factura emitida se **rechaza** (`409 payment-invoiced`), tanto al solicitarlo como al aprobarlo, mientras la factura no esté anulada. Desde `invoicing-invoice-voids` (2026-12-25) la anulación de la factura libera el pago y su reverso vuelve a admitirse; una nota de crédito corrige la factura pero no libera el pago.
 - **Idempotencia y auditoría** como los cortes 4a y 4b: `Idempotency-Key` en solicitar y decidir; acciones
   `payments.payment.reversal_requested`, `.reversed`, `.reversal_rejected`, con hash del motivo.
 
