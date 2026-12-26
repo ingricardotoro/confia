@@ -16,6 +16,11 @@ export interface NavigationEntry {
   readonly to: string;
   /** The permission the entry needs. The navigation lists the entry only when the session has it. */
   readonly permission?: Permission;
+  /**
+   * A second permission the entry needs together with `permission` (a report that the server only gives to a session holding both). The navigation lists the entry, and
+   * the shell shows the page, only when the session has both. Display only: the server decides every request.
+   */
+  readonly alsoRequired?: Permission;
   /** The entry is current only on its own path, not on the paths below it. For an area whose address is a view of its own and whose other views sit below it. */
   readonly exact?: boolean;
 }

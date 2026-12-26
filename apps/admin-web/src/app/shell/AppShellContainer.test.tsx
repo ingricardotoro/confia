@@ -23,7 +23,7 @@ function openAt(path: string) {
 const linksOf = (element: HTMLElement) => within(element).getAllByRole("link").map((link) => link.textContent);
 
 describe("the signed in shell", () => {
-  it("draws the launcher on Home: the bar without a module, the five modules as tiles and the page inside main", { timeout: 20_000 }, async () => {
+  it("draws the launcher on Home: the bar without a module, the six modules as tiles and the page inside main", { timeout: 20_000 }, async () => {
     openAt("/");
 
     const nav = await screen.findByRole("navigation", { name: "Navegación principal" }, TIMEOUT);
@@ -41,6 +41,7 @@ describe("the signed in shell", () => {
       "Caja y pagos",
       "Becas y descuentos",
       "Configuración",
+      "Reportes",
     ]);
     expect(screen.getAllByRole("main")).toHaveLength(1);
     // One landmark with that name, and no list of twenty five entries anywhere.
@@ -58,6 +59,7 @@ describe("the signed in shell", () => {
       "Caja y pagos": "/payments/register",
       "Becas y descuentos": "/scholarships/list",
       Configuración: "/organization",
+      Reportes: "/reports/sequence-continuity",
     });
   });
 

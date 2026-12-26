@@ -70,6 +70,9 @@ function ShellFrame({
   const current = currentEntry(entries, pathname);
   const module = currentModule(modules, current?.id);
   const required = requiredPermissionFor(pathname, guards);
+  // A page of an entry that needs a second permission (a report that takes two) is shown only to a session that holds it too.
+  const alsoRequired = current?.alsoRequired;
+  const allowed = (required === undefined || can(required)) && (alsoRequired === undefined || can(alsoRequired));
 
   const toLink = (entry: NavigationEntry) => ({ id: entry.id, label: t(entry.labelKey), href: entry.to });
   const toItem = (item: ResolvedBarItem): NavigationMenuItem =>
@@ -89,7 +92,7 @@ function ShellFrame({
       signOutFailed={signOutFailed}
       onSignOut={onSignOut}
     >
-      {required === undefined || can(required) ? (
+      {allowed ? (
         <Outlet />
       ) : (
         <NoAccess homeHref={homePath} onNavigate={() => void navigate({ to: homePath })} />

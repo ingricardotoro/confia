@@ -111,6 +111,19 @@ describe("the guard of the routes", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Inicio" }, TIMEOUT)).toBeVisible();
   });
 
+  it("guards the continuity report with the two permissions together: reporting:read alone shows 'Sin acceso'", { timeout: 20_000 }, async () => {
+    openAs(["reporting:read", "invoicing:read"], "/reports/sequence-continuity");
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Sin acceso" }, TIMEOUT)).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Continuidad de correlativos" })).not.toBeInTheDocument();
+  });
+
+  it("guards one range of the continuity report the same way, and a session without reporting:read gets 'Sin acceso' too", { timeout: 20_000 }, async () => {
+    openAs(["invoicing:export"], "/reports/sequence-continuity/00000000-0000-4000-8000-000000cc0001");
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Sin acceso" }, TIMEOUT)).toBeVisible();
+  });
+
   it("guards the page that generates charges with charges:create, though the charges can be read", { timeout: 20_000 }, async () => {
     openAs(["charges:read"], "/charges/accrual");
 

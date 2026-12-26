@@ -17,17 +17,18 @@ function barOf(moduleId: string, can: (permission: Permission) => boolean): stri
 }
 
 describe("the module map", () => {
-  it("holds the five modules of the design, in order", () => {
-    expect(MODULES.map((module) => module.id)).toEqual(["community", "charges", "cash-payments", "scholarships", "settings"]);
+  it("holds the six modules of the design, in order, the reports last", () => {
+    expect(MODULES.map((module) => module.id)).toEqual(["community", "charges", "cash-payments", "scholarships", "settings", "reports"]);
   });
 
-  it("gives every module its own accent color (owner decision of 2026-12-15)", () => {
+  it("gives each of the five first modules its own accent color (owner decision of 2026-12-15), and the reports the primary of the launcher, which has no sixth accent", () => {
     expect(MODULES.map((module) => [module.id, module.accent])).toEqual([
       ["community", "sapphire"],
       ["charges", "amber"],
       ["cash-payments", "teal"],
       ["scholarships", "rose"],
       ["settings", "slate"],
+      ["reports", undefined],
     ]);
   });
 
@@ -110,6 +111,16 @@ describe("the module map over permissions", () => {
     expect(barOf("cash-payments", canOnly("invoicing:request-void", "invoicing:void"))).toEqual([]);
   });
 
+  it("lists Continuidad de correlativos in the module of the reports only to a session that holds reporting:read and invoicing:export together", () => {
+    expect(barOf("reports", canOnly("reporting:read", "invoicing:export"))).toEqual(["reports-sequence-continuity"]);
+    expect(visibleModules(MODULES, ENTRIES, canOnly("reporting:read", "invoicing:export")).map((module) => module.id)).toEqual(["reports"]);
+    // Each permission alone is not enough: the cashier reads invoices but does not export them, and a reader of reports cannot see fiscal correlatives without the export.
+    expect(barOf("reports", canOnly("reporting:read"))).toEqual([]);
+    expect(barOf("reports", canOnly("invoicing:export"))).toEqual([]);
+    expect(barOf("reports", canOnly("reporting:read", "invoicing:read"))).toEqual([]);
+    expect(visibleModules(MODULES, ENTRIES, canOnly("reporting:read")).map((module) => module.id)).toEqual([]);
+  });
+
   it("shows no module to a session with no permission", () => {
     expect(visibleModules(MODULES, ENTRIES, canOnly())).toEqual([]);
   });
@@ -123,6 +134,8 @@ describe("the module map over permissions", () => {
     expect(at("/ledger/accounts")).toBe("settings");
     expect(at("/invoicing/cai-ranges/abc")).toBe("settings");
     expect(at("/invoicing/void-requests/abc")).toBe("cash-payments");
+    expect(at("/reports/sequence-continuity")).toBe("reports");
+    expect(at("/reports/sequence-continuity/abc")).toBe("reports");
     expect(at("/")).toBeUndefined();
     expect(at("/unknown")).toBeUndefined();
   });
