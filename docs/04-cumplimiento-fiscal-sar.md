@@ -491,3 +491,4 @@ cambia.
 | `docs/03-seguridad.md` | Controles de seguridad aplicables a datos fiscales y personales |
 | `docs/09-roadmap-y-fases.md` | Fase F5, criterios de salida y producto mínimo viable |
 | `docs/10-analisis-de-brechas.md` | Brecha B5 (notas de crédito y anulaciones), A5 (panel de rangos CAI) |
+| `docs/informes/validacion-fiscal-contador.md` | Cuestionario de los valores provisionales para el contador y acta de validación por escrito (riesgo R02) |
