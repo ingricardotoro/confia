@@ -94,6 +94,7 @@ describe("the seven journeys of access", () => {
       "invoicing-credit-notes.e2e.ts",
       "invoicing-invoice-issuance.e2e.ts",
       "invoicing-invoice-voids.e2e.ts",
+      "invoicing-sequence-continuity.e2e.ts",
       "keyboard.e2e.ts",
       "launcher.e2e.ts",
       "organization-crud.e2e.ts",

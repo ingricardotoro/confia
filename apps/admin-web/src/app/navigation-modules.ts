@@ -1,4 +1,4 @@
-import { BadgePercent, GraduationCap, ReceiptText, Settings2, Wallet } from "lucide-react";
+import { BadgePercent, ClipboardCheck, GraduationCap, ReceiptText, Settings2, Wallet } from "lucide-react";
 import type { ModuleDefinition } from "../shared/navigation/module-navigation.ts";
 
 /**
@@ -81,5 +81,12 @@ export const MODULES: readonly ModuleDefinition[] = [
       { kind: "link", entryId: "ledger" },
       { kind: "link", entryId: "invoicing-cai-ranges" },
     ],
+  },
+  // The reports have no accent of their own: the launcher has five, one per earlier module, and a tile without one takes the primary.
+  {
+    id: "reports",
+    labelKey: "navigation.modules.reports",
+    icon: ClipboardCheck,
+    items: [{ kind: "link", entryId: "reports-sequence-continuity" }],
   },
 ];

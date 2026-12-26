@@ -275,7 +275,8 @@
       "charges": "Cargos",
       "cashPayments": "Caja y pagos",
       "scholarships": "Becas y descuentos",
-      "settings": "Configuración"
+      "settings": "Configuración",
+      "reports": "Reportes"
     },
     "menus": {
       "chargesQueries": "Consultas",
@@ -284,7 +285,8 @@
       "payments": "Pagos",
       "scholarships": "Becas",
       "discounts": "Descuentos"
-    }
+    },
+    "reportsSequenceContinuity": "Continuidad de correlativos"
   },
   "catalog": {
     "title": "Catálogo",
@@ -3965,6 +3967,75 @@
     "empty": {
       "title": "Aún no tiene módulos disponibles",
       "description": "Su cuenta no tiene permiso para ningún módulo. Pida acceso a la persona que administra los usuarios de su institución."
+    }
+  },
+  "reports": {
+    "sequenceContinuity": {
+      "description": "Por cada rango CAI, comprueba que ningún número consumido quede sin justificar. Cero huecos sin justificar es lo esperado.",
+      "provisional": "PENDIENTE DE VALIDACIÓN. Estos valores son provisionales hasta que el contador los valide (riesgo R02): la forma de contar los huecos y los números no utilizados puede cambiar.",
+      "caption": "Continuidad de correlativos por rango CAI",
+      "loadFailed": "No se pudo cargar la continuidad de correlativos",
+      "emptyTitle": "Todavía no hay rangos CAI que revisar",
+      "open": "Ver la continuidad del rango CAI {cai}",
+      "columns": {
+        "issued": "Emitidos",
+        "inForce": "Vigentes",
+        "voided": "Anulados",
+        "justifiedVoided": "Anulados justificados",
+        "gaps": "Huecos sin justificar",
+        "leftover": "Sin consumir",
+        "integrity": "Integridad"
+      },
+      "gaps": {
+        "none": "Sin huecos",
+        "some": "{count, plural, one {# hueco sin justificar} other {# huecos sin justificar}}"
+      },
+      "leftover": {
+        "available": "{count, plural, one {# disponible} other {# disponibles}}",
+        "unused": "{count, plural, one {# no utilizado} other {# no utilizados}}"
+      },
+      "integrity": {
+        "ok": "Sin defectos",
+        "defect": "Defecto de integridad"
+      },
+      "detail": {
+        "heading": "Continuidad del rango {cai}",
+        "back": "Volver a la continuidad de correlativos",
+        "loading": "Cargando la continuidad del rango.",
+        "loadFailed": "No se pudo cargar la continuidad del rango",
+        "notFoundTitle": "No encontramos este rango",
+        "notFoundDescription": "El rango no existe o es de otra institución. Vuelva a la lista para elegir otro.",
+        "forbiddenTitle": "No tiene acceso a este reporte",
+        "forbiddenDescription": "Para ver la continuidad de correlativos hacen falta el permiso de reportes y el de exportar facturación. Si lo necesita para su trabajo, solicítelo a un administrador de su institución.",
+        "verdictOkTitle": "Sin huecos sin justificar",
+        "verdictOkDescription": "Todo número consumido corresponde a un documento, y cada documento anulado tiene su decisión de anulación aprobada.",
+        "verdictDefectTitle": "Defecto de integridad grave",
+        "verdictDefectDescription": "{gaps, plural, =0 {} one {Hay # número sin justificar. } other {Hay # números sin justificar. }}{beyond, plural, =0 {} one {Hay # documento con número posterior al contador. } other {Hay # documentos con número posterior al contador. }}El sistema no debería permitirlo: avise a contabilidad y a quien administra el sistema.",
+        "figuresHeading": "Cifras del rango",
+        "fields": {
+          "voidedWithoutDecision": "Anulados sin decisión aprobada",
+          "missingNumbers": "Números sin documento",
+          "documentsBeyondCounter": "Documentos posteriores al contador",
+          "unused": "Números no utilizados"
+        },
+        "gapsHeading": "Números consumidos sin documento",
+        "gapsFrom": "Desde",
+        "gapsTo": "Hasta",
+        "gapsCount": "Cantidad",
+        "gapsEmpty": "Ningún número consumido carece de documento.",
+        "gapsTruncated": "Se listan solo los primeros {count} intervalos y hay más. Las cifras del rango siguen siendo exactas.",
+        "voidedHeading": "Números anulados",
+        "voidedEmptyTitle": "Este rango no tiene números anulados",
+        "voidedEmptyDescription": "Cuando se anule una factura de este rango, su número aparecerá aquí con la decisión que la respalda.",
+        "voidedColumns": {
+          "sequenceNumber": "Correlativo",
+          "documentNumber": "Documento",
+          "issuedAt": "Emitido",
+          "justification": "Justificación"
+        },
+        "justified": "Justificado",
+        "unjustified": "Sin decisión aprobada"
+      }
     }
   }
 }

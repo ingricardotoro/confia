@@ -377,7 +377,11 @@ describe("the seeded test session", { timeout: LIMIT }, () => {
       });
       const { permissions } = current.json as { permissions: string[] };
 
-      if (name === "role-auditor") expect(permissions.every((code) => code.endsWith(":read"))).toBe(true);
+      if (name === "role-auditor") {
+        // Reads only, and the export of the invoicing, which with `reporting:read` opens the continuity of the fiscal correlatives (it writes nothing).
+        expect(permissions.every((code) => code.endsWith(":read") || code === "invoicing:export")).toBe(true);
+        expect(permissions).toEqual(expect.arrayContaining(["reporting:read", "invoicing:export"]));
+      }
       else if (name === "role-cashier") {
         expect(permissions).toContain("cashbox:create");
         expect(permissions).not.toContain("cashbox:approve");

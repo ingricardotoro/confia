@@ -95,8 +95,11 @@ interface PresetDefinition {
   readonly tamper?: (operation: Operation, response: ModelResponse) => ModelResponse;
 }
 
-/** What the auditor lists: every read, no write (the only absolutely read-only role). */
-const AUDITOR_PERMISSIONS: readonly string[] = PERMISSION_CODES.filter((code) => code.endsWith(":read"));
+/**
+ * What the auditor lists: every read, no write (the only absolutely read-only role), and the export of the invoicing, which with the read of the reports opens the continuity
+ * of the fiscal correlatives (the server gives it to the Super Administrator, the Administrator, Accounting and the Auditor, and not to the Cashier).
+ */
+const AUDITOR_PERMISSIONS: readonly string[] = PERMISSION_CODES.filter((code) => code.endsWith(":read") || code === "invoicing:export");
 
 /** What the cashier lists, narrowed to the cashbox and the reads its screens need: it works its own cashbox and approves nothing. */
 const CASHIER_PERMISSIONS: readonly string[] = ["cashbox:create", "cashbox:read", "charges:read", "students:read"];
@@ -236,6 +239,11 @@ const PRESETS: Readonly<Record<string, PresetDefinition>> = {
   "invoicing-empty": { login: "authenticated", enrolled: false, invoicing: { ...DEFAULT_INVOICING, seed: "empty" } },
   "invoicing-forbidden": { login: "authenticated", enrolled: false, invoicing: { ...DEFAULT_INVOICING, writes: "forbidden" } },
   "invoicing-server-error": { login: "authenticated", enrolled: false, invoicing: { ...DEFAULT_INVOICING, reads: "failing-first" } },
+  // The continuity of the fiscal correlatives (invoicing-sequence-continuity cut): the default scenario already has its four ranges (calm, with an unjustified gap, suspended with unused
+  // numbers, and a credit note range with no document). `invoicing-continuity-empty`: no range at all. `invoicing-continuity-forbidden`: the session lists the permissions, but the server
+  // refuses both routes (403). The reads that fail first are `invoicing-server-error`.
+  "invoicing-continuity-empty": { login: "authenticated", enrolled: false, invoicing: { ...DEFAULT_INVOICING, continuity: "empty" } },
+  "invoicing-continuity-forbidden": { login: "authenticated", enrolled: false, invoicing: { ...DEFAULT_INVOICING, continuity: "forbidden" } },
   // The invoice of a confirmed payment (invoicing-invoice-issuance cut). `invoicing-issue`: a confirmed cash payment of L 1,500.00 over two charges, with no invoice, and the
   // seeded active range of invoices (001-002), so the invoice can be issued from its detail. `invoicing-issue-no-range`: the same payment and no CAI range at all.
   // `invoicing-issue-exhausted`: the same, and the server refuses the issuance because the range has no number left. `invoicing-issued`: the invoice already issued for the confirmed

@@ -53,6 +53,24 @@ describe("visibleModules", () => {
     ]);
   });
 
+  it("lists an entry with a second permission only when the session holds both, and an entry with one permission as before", () => {
+    const entries: readonly NavigationEntry[] = [
+      { id: "report", labelKey: "navigation.reportsSequenceContinuity", to: "/reports/x", permission: "reporting:read", alsoRequired: "invoicing:export" },
+      { id: "organization", labelKey: "navigation.organization", to: "/organization", permission: "organization:read" },
+    ];
+    const modules: readonly ModuleDefinition[] = [
+      { id: "reports", labelKey: "navigation.modules.reports", icon: Settings2, items: [{ kind: "link", entryId: "report" }] },
+      { id: "settings", labelKey: "navigation.modules.settings", icon: Settings2, items: [{ kind: "link", entryId: "organization" }] },
+    ];
+    const visible = (...granted: Permission[]) => visibleModules(modules, entries, canOnly(...granted)).map((module) => module.id);
+
+    expect(visible("reporting:read", "invoicing:export")).toEqual(["reports"]);
+    expect(visible("reporting:read")).toEqual([]);
+    expect(visible("invoicing:export")).toEqual([]);
+    expect(visible("organization:read")).toEqual(["settings"]);
+    expect(visible("reporting:read", "invoicing:export", "organization:read")).toEqual(["reports", "settings"]);
+  });
+
   it("hides a module that has no visible entry", () => {
     const modules = visibleModules(MODULES, ENTRIES, canOnly("organization:read"));
 

@@ -53,7 +53,7 @@ export function visibleModules(
   const byId = new Map(entries.map((entry) => [entry.id, entry] as const));
   const visible = (id: string): NavigationEntry | undefined => {
     const entry = byId.get(id);
-    return entry !== undefined && (entry.permission === undefined || can(entry.permission)) ? entry : undefined;
+    return entry !== undefined && (entry.permission === undefined || can(entry.permission)) && (entry.alsoRequired === undefined || can(entry.alsoRequired)) ? entry : undefined;
   };
 
   return definitions.flatMap((definition) => {
