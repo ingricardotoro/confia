@@ -58,7 +58,7 @@ la prueba (hueco sin justificar).
 
 ## Construido
 
-Pendiente (la pantalla, T2). Lo siguiente es lo construido en T1 (backend y contrato).
+Construido en dos tareas: T1 (backend y contrato) y T2 (pantallas del panel).
 
 ### Construido (T1)
 
@@ -91,3 +91,33 @@ Pendiente (la pantalla, T2). Lo siguiente es lo construido en T1 (backend y cont
   superusuario con `session_replication_role = replica`), endpoints con el proceso administrativo real
   (`SequenceContinuityEndpointsIT`: permisos, 401/403/404/400, aislamiento entre instituciones, sin texto del motivo) y la prueba de
   decisión de cada permiso por separado (`PermissionedEndpointsTest`).
+
+### Construido (T2)
+
+- **Área y entrada.** Módulo nuevo «Reportes» del panel (último del lanzador; sin color propio, porque el lanzador tiene cinco colores y uno por módulo ya
+  existente) con la entrada «Continuidad de correlativos». Las rutas van en inglés, como el resto del panel: `/reports` lleva a
+  `/reports/sequence-continuity` (la lista) y `/reports/sequence-continuity/{id}` (el detalle). El área vive en `features/reporting`, que registra su
+  entrada y sus rutas como cualquier otra funcionalidad.
+- **Permisos en la interfaz.** La entrada, y la página, se muestran solo a una sesión que tiene `reporting:read` **e** `invoicing:export`: la entrada declara
+  `alsoRequired` (segundo permiso), que el menú y la protección de rutas del panel respetan; sin ambos se ve «Sin acceso» y no se pide nada al servidor. Es solo
+  presentación: el servidor decide cada petición (el Cajero tiene `invoicing:read` pero no `invoicing:export`). Los dos códigos se añadieron a la lista de
+  permisos del panel.
+- **Lista.** Una fila por rango CAI con el CAI (enlace al detalle), tipo de documento, establecimiento, punto de emisión, rango autorizado, estado, último
+  número asignado, emitidos, vigentes, anulados, anulados justificados, huecos sin justificar, números sin consumir y bandera de integridad. Cero huecos es el estado
+  tranquilo («Sin huecos»); uno o más se destacan con texto («2 huecos sin justificar») y la insignia «Defecto de integridad», nunca solo con color. Los números
+  sin consumir se llaman «disponibles» en un rango pendiente o activo y «no utilizados» en uno suspendido, vencido o agotado (nunca huecos). Paginación, orden
+  (establecimiento y primer número) y los dos filtros (tipo de documento y estado) viajan al servidor y viven en la dirección; el navegador no filtra, no ordena ni
+  cuenta. Una nota en pantalla dice «PENDIENTE DE VALIDACIÓN» (valores provisionales hasta que el contador los valide, R02).
+- **Detalle.** El veredicto en palabras («Sin huecos sin justificar» o «Defecto de integridad grave», también cuando solo hay documentos posteriores al contador),
+  las cifras del rango, los intervalos de números consumidos sin documento (con un aviso cuando el servidor los truncó: `gapIntervalsTruncated`) y los números
+  anulados, paginados y ordenados en el servidor (página y orden en la dirección), cada uno con quién decidió, cuándo y el motivo de un catálogo (los mismos nombres
+  de las pantallas de anulación); un número anulado sin decisión aprobada se marca «Sin decisión aprobada». El texto del motivo no llega ni se muestra jamás.
+- **Estados y accesibilidad.** Carga con esqueleto, vacío («Todavía no hay rangos CAI que revisar», o «Ningún registro coincide» con filtros), error con
+  identificador de soporte y reintento, 404 y 403 dichos con claridad y el camino de vuelta, y éxito. Textos en es-HN en el catálogo (se reutilizaron los de
+  Rangos CAI y Anulaciones; el catálogo tipado no admite muchas claves más sin superar el límite de complejidad del compilador, TS2859). Sin violaciones
+  críticas de axe en los nueve estados nuevos de la puerta, en los dos temas.
+- **Solo lectura.** Ninguna escritura ni `Idempotency-Key`; no hay aritmética ni dinero (todo son enteros que cuenta el servidor, formateados con `Intl`). Como el
+  reporte se lee de nuevo cada vez que se abre, ninguna emisión ni anulación necesita conocer sus claves de consulta.
+- **Pruebas.** Componente (`SequenceContinuityView`, `SequenceContinuityDetailView`), rutas reales con MSW (`SequenceContinuity.test.tsx`: peticiones al servidor con
+  paginación, orden y filtros, los cuatro estados, solo lectura), operaciones, modelo del simulador y recorridos de Playwright
+  (`invoicing-sequence-continuity.e2e.ts`) más la matriz de accesibilidad.
