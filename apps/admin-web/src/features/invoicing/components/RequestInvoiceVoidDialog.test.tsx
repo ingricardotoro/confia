@@ -36,6 +36,8 @@ describe("RequestInvoiceVoidDialog", () => {
     expect(within(dialog).getByRole("combobox", { name: /Motivo/ })).toBeRequired();
     expect(within(dialog).getByRole("textbox", { name: /Explicación/ })).toBeRequired();
     expect(within(dialog).getByText(/De 20 a 500 caracteres/)).toBeInTheDocument();
+    // Every invoicing:read holder reads the explanation (owner decision), so the form asks to keep personal data out of it.
+    expect(within(dialog).getByText(/No escriba datos personales del estudiante/)).toBeInTheDocument();
     expect(within(dialog).getByText(/Si otra persona la aprueba dentro de las 72 horas/)).toBeInTheDocument();
     expect(within(dialog).getByText(/provisionales hasta que el contador las valide/)).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Solicitar anulación" })).toBeInTheDocument();
