@@ -12,7 +12,7 @@ Branch: feat/invoicing-sequence-continuity (from main 27d3a88d). Slice note: doc
 ## Tasks
 
 - [x] T1 (S1, S2, S3, S5) backend read model and API (PR #443 squash-merged as cbb6aed6; commits c9db5030 read model, ba3c8699 snapshot fix, b810ea39 API, 97b73257 bounds probes), branch feat/invoicing-sequence-continuity: continuity query per CAI range (jOOQ, invoicing infrastructure), use cases, two GET endpoints with both permissions, OpenAPI and contracts, tests (edge cases, RLS isolation, counter-ahead seeded in test), slice note «Construido (T1)». Route: delegated (context backstop). Risk: item 2 (new permissioned routes and a cross-institution read) → independent verifier.
-- [x] T2 (S4, S5) admin-web (commits 6e840167 screens, 0528ab44 e2e and a11y, a3514885 docs; PR pending), branch feat/invoicing-sequence-continuity-screens: «Reportes» area, list and detail, e2e and a11y matrix, docs/09 line. Route: delegated (context backstop). Risk: none (UI).
+- [x] T2 (S4, S5) admin-web (commits 6e840167 screens, 0528ab44 e2e and a11y, a3514885 docs; PR #444), branch feat/invoicing-sequence-continuity-screens: «Reportes» area, list and detail, e2e and a11y matrix, docs/09 line. Route: delegated (context backstop). Risk: none (UI).
 
 ## Log
 
