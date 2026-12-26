@@ -112,6 +112,10 @@ la decisión queda como respaldo.
 **Desviaciones respecto de la nota de corte y razones.**
 - El texto del motivo se valida en la base con longitud y los caracteres de control y de formato más comunes; el dominio rechaza
   las clases completas de Unicode `Cc`, `Cf` y `Cs`. La base es la segunda línea de defensa, no la única.
+- Visibilidad del texto del motivo (decisión del propietario, 2026-12-25, ante la minimización de `docs/08`): lo recibe todo el que
+  tiene `invoicing:read` (Super Administrador, Administrador, Contabilidad, Auditor y el Cajero solo en las solicitudes de sus propios
+  pagos), los mismos que ya ven la factura con el nombre de su receptor. El formulario de solicitud pide no escribir datos personales
+  del estudiante, y el reporte de continuidad de correlativos nunca muestra el texto.
 - La solicitud se compara con el día de emisión solo con su propia hora (`requested_at`); la aprobación, con la hora de la decisión
   y con el reloj de la transacción, para que una decisión con fecha atrasada no rebase el límite.
 - Rechazar una solicitud de una factura que ya se acreditó queda permitido: no cambia la factura.

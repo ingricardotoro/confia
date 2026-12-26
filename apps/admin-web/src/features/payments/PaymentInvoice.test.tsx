@@ -406,6 +406,9 @@ describe("the reversal of an invoiced payment", () => {
     await user.click(within(dialog).getByRole("button", { name: "Solicitar reverso" }));
 
     expect(await within(dialog).findByText(/Este pago ya tiene una factura emitida, así que no se puede reversar/, {}, TIMEOUT)).toBeInTheDocument();
+    // The way out: void the invoice (which frees the payment), or else correct it with a credit note (which does not).
+    expect(within(dialog).getByText(/solicite su anulación desde la factura: una vez anulada, el pago se puede reversar/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/emita una nota de crédito de la factura/)).toBeInTheDocument();
     expect(within(dialog).getByText(/Identificador para soporte: 01J8Z4K2QF9P0X/)).toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "Solicitar el reverso del pago" })).toBeInTheDocument();
   });
