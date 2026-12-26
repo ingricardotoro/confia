@@ -16,12 +16,15 @@ import com.confia.invoicing.application.RequestInvoiceVoid;
 import com.confia.invoicing.application.ViewCreditNotes;
 import com.confia.invoicing.application.ViewInvoiceVoidRequests;
 import com.confia.invoicing.application.ViewInvoices;
+import com.confia.invoicing.application.SequenceContinuityRepository;
+import com.confia.invoicing.application.ViewSequenceContinuity;
 import com.confia.invoicing.domain.AlertThresholds;
 import com.confia.invoicing.infrastructure.ColumnEncryptionReceiverRtnProtector;
 import com.confia.invoicing.infrastructure.InvoicedPaymentsAdapter;
 import com.confia.invoicing.infrastructure.JooqCaiRangeRepository;
 import com.confia.invoicing.infrastructure.JooqFiscalDocumentRepository;
 import com.confia.invoicing.infrastructure.JooqInvoiceVoidRepository;
+import com.confia.invoicing.infrastructure.JooqSequenceContinuityRepository;
 import com.confia.invoicing.infrastructure.Sha256ContentHasher;
 import com.confia.ledger.application.api.LedgerAccountDirectory;
 import com.confia.ledger.application.api.LedgerIntegrityApi;
@@ -143,6 +146,18 @@ public class InvoicingConfiguration {
     ViewInvoiceVoidRequests viewInvoiceVoidRequests(TransactionRunner transactionRunner, InvoiceVoidRepository voids,
             InvoiceablePayments payments) {
         return new ViewInvoiceVoidRequests(transactionRunner, voids, payments);
+    }
+
+    @Bean
+    SequenceContinuityRepository sequenceContinuityRepository(DSLContext dsl) {
+        return new JooqSequenceContinuityRepository(dsl);
+    }
+
+    /** The fiscal sequence continuity report (docs/cortes/invoicing-sequence-continuity.md): it only reads, in read-only transactions. */
+    @Bean
+    ViewSequenceContinuity viewSequenceContinuity(TransactionRunner transactionRunner, SequenceContinuityRepository continuity,
+            Clock clock) {
+        return new ViewSequenceContinuity(transactionRunner, continuity, clock);
     }
 
     /** The answer {@code payments} asks for before it reverses a payment: whether it has an issued invoice. */

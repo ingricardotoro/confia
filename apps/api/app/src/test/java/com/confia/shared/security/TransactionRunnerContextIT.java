@@ -159,6 +159,30 @@ class TransactionRunnerContextIT extends PostgresIntegrationTest {
                 .isEqualTo("off");
     }
 
+    /**
+     * A report that compares figures read by several statements (the continuity of a CAI range: its counter against its
+     * documents) needs one snapshot for all of them: the snapshot read is {@code REPEATABLE READ} and read-only, keeps the
+     * security context, refuses a write and leaves the pooled connection read-write and {@code READ COMMITTED} again.
+     */
+    @Test
+    void aReadOnlySnapshotSeesOneSnapshotKeepsTheContextRefusesAWriteAndLeavesNothingBehind() throws SQLException {
+        UUID institutionA = UUID.randomUUID();
+        seedCommittedInstitution(institutionA);
+        TransactionRunner runner = new TransactionRunner(transactionManager, dataSource);
+
+        List<String> observed = runner.executeReadOnlySnapshot(contextOf(institutionA), () -> List.of(
+                dsl.selectFrom(ORGANIZATION_INSTITUTION).fetch(ORGANIZATION_INSTITUTION.ID).toString(),
+                currentIsolation(), readOnlyFlag()));
+
+        assertThat(observed).containsExactly("[" + institutionA + "]", "repeatable read", "on");
+        assertThatThrownBy(() -> runner.executeReadOnlySnapshot(contextOf(institutionA),
+                () -> dsl.execute("create temp table not_allowed_here (i int)")))
+                .hasMessageContaining("read-only transaction");
+        assertThat(runner.execute(contextOf(institutionA), () -> List.of(readOnlyFlag(), currentIsolation())))
+                .as("the next transaction on the same connection is read-write and read committed again")
+                .containsExactly("off", "read committed");
+    }
+
     private String readOnlyFlag() {
         return dsl.fetchOne("show transaction_read_only").get(0, String.class);
     }

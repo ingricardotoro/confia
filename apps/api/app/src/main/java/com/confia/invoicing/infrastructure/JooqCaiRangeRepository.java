@@ -153,7 +153,7 @@ public final class JooqCaiRangeRepository implements CaiRangeRepository {
      * The condition of the status the list SHOWS, which is {@code CaiRange.displayStatus} in SQL: a pending or active
      * range whose deadline is before today is shown expired, and is not shown pending or active.
      */
-    private static Condition displayed(CaiRangeFilter filter) {
+    static Condition displayed(CaiRangeFilter filter) {
         Condition overdue = INVOICING_CAI_RANGE.ISSUANCE_DEADLINE.lt(filter.today());
         Condition open = INVOICING_CAI_RANGE.STATUS.in(OPEN);
         return switch (filter.status()) {
@@ -169,7 +169,7 @@ public final class JooqCaiRangeRepository implements CaiRangeRepository {
         return request.ascending() ? field.asc() : field.desc();
     }
 
-    private static CaiRange toDomain(InvoicingCaiRangeRecord row) {
+    static CaiRange toDomain(InvoicingCaiRangeRecord row) {
         return CaiRange.rehydrate(row.getId(), row.getCai(), FiscalDocumentType.parse(row.getDocumentType()),
                 row.getEstablishmentCode(), row.getEmissionPointCode(), row.getRangeFrom(), row.getRangeTo(),
                 row.getCurrentNumber(), row.getAuthorizedOn(), row.getIssuanceDeadline(),

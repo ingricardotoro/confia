@@ -106,7 +106,7 @@ class OpenApiRouteClassificationTest {
                 withAlso += entry.alsoRequired().isEmpty() ? 0 : 1;
             }
             assertThat(checked).as("non-vacuous").isGreaterThan(30);
-            assertThat(withAlso).as("the two link routes").isEqualTo(2);
+            assertThat(withAlso).as("the two link routes and the two continuity routes").isEqualTo(4);
             assertThat(withOr).as("the request to void an invoice").isEqualTo(1);
         }
     }

@@ -8,6 +8,7 @@ import com.confia.invoicing.application.DecideInvoiceVoid;
 import com.confia.invoicing.application.IssueCreditNote;
 import com.confia.invoicing.application.IssueInvoice;
 import com.confia.invoicing.application.RequestInvoiceVoid;
+import com.confia.invoicing.application.ViewSequenceContinuity;
 import com.confia.invoicing.application.ViewCreditNotes;
 import com.confia.invoicing.application.ViewInvoiceVoidRequests;
 import com.confia.invoicing.application.ViewInvoices;
@@ -15,6 +16,7 @@ import com.confia.invoicing.infrastructure.ColumnEncryptionReceiverRtnProtector;
 import com.confia.invoicing.infrastructure.JooqCaiRangeRepository;
 import com.confia.invoicing.infrastructure.JooqFiscalDocumentRepository;
 import com.confia.invoicing.infrastructure.JooqInvoiceVoidRepository;
+import com.confia.invoicing.infrastructure.JooqSequenceContinuityRepository;
 import com.confia.invoicing.infrastructure.Sha256ContentHasher;
 import com.confia.kernel.AesGcmCipher;
 import com.confia.kernel.InstitutionId;
@@ -30,6 +32,7 @@ import com.confia.shared.crypto.ColumnEncryptionService;
 import com.confia.shared.infrastructure.JooqAuditLogWriter;
 import com.confia.shared.infrastructure.JooqDataEncryptionKeyRepository;
 import com.confia.shared.security.SecurityContext;
+import com.confia.support.SharedPostgresContainer;
 import com.confia.support.StaffRoleFixtures;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
@@ -198,6 +201,31 @@ public abstract class InvoicingFixture extends PaymentsFixture {
     protected PaymentDetail cashPaymentOf(Pay pay, int student, String amount) {
         return registerPayment().register(pay.cashier(), request(), "pay-" + UUID.randomUUID(),
                 cash(pay.student(student), amount));
+    }
+
+    /** The continuity report over the real database. */
+    protected ViewSequenceContinuity viewSequenceContinuity() {
+        return new ViewSequenceContinuity(transactionRunner(), new JooqSequenceContinuityRepository(dsl), NOW);
+    }
+
+    /**
+     * Writes what no use case can: as the superuser of the container with the triggers off ({@code session_replication_role =
+     * replica}), because the counter of a range and the numbers of the documents are guarded by triggers. Exactly {@code rows} rows
+     * move.
+     */
+    protected static void seedAsSuperuser(int rows, String sql, Object... parameters) throws SQLException {
+        try (Connection c = SharedPostgresContainer.connectionAs("postgres"); java.sql.Statement s = c.createStatement()) {
+            s.execute("set session_replication_role = replica");
+            try (java.sql.PreparedStatement update = c.prepareStatement(sql)) {
+                for (int n = 0; n < parameters.length; n++) {
+                    update.setObject(n + 1, parameters[n]);
+                }
+                int moved = update.executeUpdate();
+                if (moved != rows) {
+                    throw new IllegalStateException(sql + " moved " + moved + " rows, not " + rows);
+                }
+            }
+        }
     }
 
     protected void ownerExec(Pay pay, String sql, Object... parameters) throws SQLException {
