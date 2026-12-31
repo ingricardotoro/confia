@@ -268,6 +268,9 @@ class OpenApiContractSnapshotTest {
                 "/api/v1/invoicing/void-requests/{id}", "/api/v1/invoicing/void-requests/{id}/approval",
                 "/api/v1/invoicing/void-requests/{id}/rejection",
                 "/api/v1/invoicing/sequence-continuity", "/api/v1/invoicing/sequence-continuity/{id}",
+                "/api/v1/collections/dunning-rules", "/api/v1/collections/dunning-rules/{id}",
+                "/api/v1/collections/dunning-rules/{id}/activation", "/api/v1/collections/dunning-rules/{id}/discard",
+                "/api/v1/collections/dunning-simulation",
                 "/api/v1/students", "/api/v1/students/{id}",
                 "/api/v1/enrollments", "/api/v1/enrollments/{id}", "/api/v1/enrollments/{id}/transfer",
                 "/api/v1/enrollments/{id}/exit", "/api/v1/enrollments/{id}/booklet-number", "/api/v1/students/{studentId}/enrollments", "/api/v1/guardians",
@@ -563,7 +566,7 @@ class OpenApiContractSnapshotTest {
             }
         }
 
-        assertThat(operations).isEqualTo(176);
+        assertThat(operations).isEqualTo(182);
         List<String> expected = new ArrayList<>(List.of("get " + ROLES_PATH,
                 "get /api/v1/catalog/payment-concepts", "post /api/v1/catalog/payment-concepts",
                 "put /api/v1/catalog/payment-concepts/{id}", "get /api/v1/catalog/price-lists",
@@ -615,7 +618,10 @@ class OpenApiContractSnapshotTest {
                 "post /api/v1/invoicing/invoices/{id}/void-requests", "get /api/v1/invoicing/void-requests",
                 "get /api/v1/invoicing/void-requests/{id}", "post /api/v1/invoicing/void-requests/{id}/approval",
                 "post /api/v1/invoicing/void-requests/{id}/rejection",
-                "get /api/v1/invoicing/sequence-continuity", "get /api/v1/invoicing/sequence-continuity/{id}"));
+                "get /api/v1/invoicing/sequence-continuity", "get /api/v1/invoicing/sequence-continuity/{id}",
+                "get /api/v1/collections/dunning-rules", "post /api/v1/collections/dunning-rules",
+                "get /api/v1/collections/dunning-rules/{id}", "post /api/v1/collections/dunning-rules/{id}/activation",
+                "post /api/v1/collections/dunning-rules/{id}/discard", "get /api/v1/collections/dunning-simulation"));
         for (String resource : List.of("academic-years", "modalities", "grades", "sections")) {
             String collection = "/api/v1/organization/" + resource;
             expected.addAll(List.of("get " + collection, "post " + collection,

@@ -111,7 +111,10 @@ class WebEdgeScopeExclusionInventoryTest {
             "com.confia.ledger.web",
             // The CAI ranges apply admin-read and admin-write, per address and per account
             // (docs/cortes/invoicing-cai-ranges.md).
-            "com.confia.invoicing.web");
+            "com.confia.invoicing.web",
+            // The late-fee rules apply admin-read and admin-write, per address and per account
+            // (docs/cortes/collections-dunning-rules.md).
+            "com.confia.collections.web");
 
     /** The types through which a class asks for a delay, and the packages that may. */
     private static final Set<String> MATERIALIZER_TYPES = Set.of(

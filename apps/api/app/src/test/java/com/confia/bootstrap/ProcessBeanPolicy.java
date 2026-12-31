@@ -188,7 +188,14 @@ record ProcessBeanPolicy(String process, String entryPackage, Set<String> allowe
                     // package of the configuration that registers it. Administrative only, each exact.
                     "com.confia.invoicing.infrastructure", "com.confia.invoicing.infrastructure.wiring",
                     "com.confia.invoicing.application", "com.confia.invoicing.web",
-                    "com.confia.invoicing.web.wiring"),
+                    "com.confia.invoicing.web.wiring",
+                    // The collections module (docs/cortes/collections-dunning-rules.md): the jOOQ adapter of the late-fee
+                    // rules and the adapters over the public APIs of payments and scholarships, the named-interface package
+                    // of its configuration, its use cases, its controller and the named-interface package of the
+                    // configuration that registers it. Administrative only, each exact.
+                    "com.confia.collections.infrastructure", "com.confia.collections.infrastructure.wiring",
+                    "com.confia.collections.application", "com.confia.collections.web",
+                    "com.confia.collections.web.wiring"),
             Map.of("com.confia.bootstrap.portal", OTHER_ENTRY_POINT,
                     "com.confia.bootstrap.worker", OTHER_ENTRY_POINT,
                     SCHEDULER_PACKAGE, SCHEDULER_REASON));
@@ -211,6 +218,7 @@ record ProcessBeanPolicy(String process, String entryPackage, Set<String> allowe
             forbidden("com.confia.bootstrap.admin", OTHER_ENTRY_POINT,
                     "com.confia.bootstrap.worker", OTHER_ENTRY_POINT,
                     "com.confia.invoicing", ADMIN_MODULE,
+                    "com.confia.collections", ADMIN_MODULE,
                     "com.confia.cashbox", ADMIN_MODULE,
                     "com.confia.reconciliation", ADMIN_MODULE,
                     "com.confia.shared.platform", ADMIN_WIRING,
@@ -310,6 +318,7 @@ record ProcessBeanPolicy(String process, String entryPackage, Set<String> allowe
                     "com.confia.scholarships.web", ADMIN_MODULE,
                     "com.confia.ledger.web", ADMIN_MODULE,
                     "com.confia.invoicing", ADMIN_MODULE,
+                    "com.confia.collections", ADMIN_MODULE,
                     "com.confia.shared.observability.health",
                     "the worker serves no route; its health is a heartbeat file (WE100)"));
 
