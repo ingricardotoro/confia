@@ -23,6 +23,12 @@ public interface DunningRuleRepository {
     Optional<DunningRule> findActive(InstitutionId institutionId);
 
     /**
+     * The rule that governs {@code day}: an active or closed rule whose validity holds that day. An active rule that starts later
+     * does not govern the days before its start, and the closed rule it replaced still governs them until its last day.
+     */
+    Optional<DunningRule> findInForce(InstitutionId institutionId, java.time.LocalDate day);
+
+    /**
      * The rule in force, locked until the end of the transaction, so two activations take turns on the one they both have to close.
      * Empty when there is none (and then nothing is locked: the partial unique index is what stops two activations).
      */

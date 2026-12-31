@@ -40,6 +40,15 @@ final class InMemoryDunningRules implements DunningRuleRepository {
     }
 
     @Override
+    public Optional<DunningRule> findInForce(InstitutionId institution, java.time.LocalDate day) {
+        return rows.entrySet().stream().filter(row -> row.getKey().institution().equals(institution))
+                .map(Map.Entry::getValue)
+                .filter(rule -> rule.status() == DunningRuleStatus.ACTIVE || rule.status() == DunningRuleStatus.CLOSED)
+                .filter(rule -> !rule.validFrom().isAfter(day) && (rule.validTo() == null || !rule.validTo().isBefore(day)))
+                .max(Comparator.comparing(DunningRule::validFrom));
+    }
+
+    @Override
     public Optional<DunningRule> lockActive(InstitutionId institution) {
         forUpdateLocks++;
         return findActive(institution);

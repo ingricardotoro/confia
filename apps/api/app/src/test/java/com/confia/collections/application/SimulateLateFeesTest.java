@@ -161,6 +161,38 @@ class SimulateLateFeesTest {
     }
 
     @Test
+    void aRuleActivatedToStartLaterIsNotUsedBeforeItsStartAndTheClosedRuleStaysInForceUntilItsLastDay() {
+        DunningRuleView current = activeRule(List.of());
+        DunningRuleView later = manage.register(registrant, requestId, 0, "fixed", new MoneyText("80.00", "HNL"), null,
+                new MoneyText("200.00", "HNL"), List.of(), TODAY.plusDays(10));
+        manage.activate(approver, requestId, later.id());
+        overdueCharge("1000.00", "0");
+
+        LateFeeSimulationView today = simulate.simulate(registrant, requestId, student, null, null);
+        LateFeeSimulationView lastDayOfTheClosed = simulate.simulate(registrant, requestId, student, TODAY.plusDays(9), null);
+        LateFeeSimulationView firstDayOfTheLater = simulate.simulate(registrant, requestId, student, TODAY.plusDays(10), null);
+
+        assertThat(today.ruleId()).isEqualTo(current.id());
+        assertThat(today.ruleStatus()).isEqualTo("closed");
+        assertThat(today.totalFee()).isEqualTo(hnl("50.00"));
+        assertThat(lastDayOfTheClosed.ruleId()).isEqualTo(current.id());
+        assertThat(firstDayOfTheLater.ruleId()).isEqualTo(later.id());
+        assertThat(firstDayOfTheLater.ruleStatus()).isEqualTo("active");
+        assertThat(firstDayOfTheLater.totalFee()).isEqualTo(hnl("80.00"));
+    }
+
+    @Test
+    void aRuleActivatedToStartLaterLeavesNothingInForceBeforeItsStartWhenNoneWasActive() {
+        DunningRuleView later = manage.register(registrant, requestId, 0, "fixed", new MoneyText("80.00", "HNL"), null,
+                new MoneyText("200.00", "HNL"), List.of(), TODAY.plusDays(10));
+        manage.activate(approver, requestId, later.id());
+
+        assertThatThrownBy(() -> simulate.simulate(registrant, requestId, student, null, null))
+                .isInstanceOf(NoActiveDunningRuleException.class);
+        assertThat(simulate.simulate(registrant, requestId, student, TODAY.plusDays(10), null).ruleId()).isEqualTo(later.id());
+    }
+
+    @Test
     void aFutureCutoffComputesTheDaysLateAtThatDayOnTheBalanceOfNow() {
         activeRule(List.of());
         overdueCharge("1000.00", "0");

@@ -282,6 +282,24 @@ class SimulateLateFeesIT extends PaymentsFixture {
     }
 
     @Test
+    void aRuleActivatedToStartLaterGovernsOnlyFromItsStartAndTheClosedOneUntilTheDayBefore() throws SQLException {
+        Pay pay = payer();
+        AuthenticatedActor reader = actorOf(pay.institution(), "cashier");
+        DunningRuleView current = activeRule(pay, 0, "10", "500.00", List.of());
+        DunningRuleView later = manage().register(actorOf(pay.institution(), "administrator"), request(), 0, "fixed",
+                new MoneyText("75.00", "HNL"), null, new MoneyText("100.00", "HNL"), List.of(), TODAY.plusDays(10));
+        manage().activate(actorOf(pay.institution(), "super_admin"), request(), later.id());
+
+        LateFeeSimulationView beforeTheStart = simulate().simulate(reader, request(), pay.student(0), TODAY.plusDays(9), null);
+        LateFeeSimulationView fromTheStart = simulate().simulate(reader, request(), pay.student(0), TODAY.plusDays(10), null);
+
+        assertThat(beforeTheStart.ruleId()).isEqualTo(current.id());
+        assertThat(beforeTheStart.ruleStatus()).isEqualTo("closed");
+        assertThat(fromTheStart.ruleId()).isEqualTo(later.id());
+        assertThat(fromTheStart.ruleStatus()).isEqualTo("active");
+    }
+
+    @Test
     void withoutARuleInForceThereIsNothingToSimulateAndAPendingRuleCanBeSimulatedByName() throws SQLException {
         Pay pay = payer();
         AuthenticatedActor reader = actorOf(pay.institution(), "cashier");

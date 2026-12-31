@@ -68,6 +68,19 @@ public final class JooqDunningRuleRepository implements DunningRuleRepository {
     }
 
     @Override
+    public Optional<DunningRule> findInForce(InstitutionId institutionId, java.time.LocalDate day) {
+        Optional<CollectionsDunningRuleRecord> row = dsl.selectFrom(COLLECTIONS_DUNNING_RULE)
+                .where(COLLECTIONS_DUNNING_RULE.INSTITUTION_ID.eq(institutionId.value()))
+                .and(COLLECTIONS_DUNNING_RULE.STATUS.in(DunningRuleStatus.ACTIVE.code(), DunningRuleStatus.CLOSED.code()))
+                .and(COLLECTIONS_DUNNING_RULE.VALID_FROM.le(day))
+                .and(COLLECTIONS_DUNNING_RULE.VALID_TO.isNull().or(COLLECTIONS_DUNNING_RULE.VALID_TO.ge(day)))
+                .orderBy(COLLECTIONS_DUNNING_RULE.VALID_FROM.desc(), COLLECTIONS_DUNNING_RULE.ID.asc())
+                .limit(1)
+                .fetchOptional();
+        return row.map(found -> toDomain(found, exemptionsOf(institutionId, List.of(found.getId()))));
+    }
+
+    @Override
     public Optional<DunningRule> lockActive(InstitutionId institutionId) {
         return activeOf(institutionId, true);
     }

@@ -78,11 +78,15 @@ public final class SimulateLateFees {
         // Read-write on purpose: the audit entry of the access is written in the same transaction.
         return transactionRunner.execute(actor.securityContext(auditRequestId.toString()), () -> {
             students.find(institution, studentId).orElseThrow(ResourceNotFoundException::new);
-            DunningRule rule = ruleId == null
-                    ? rules.findActive(institution).orElseThrow(NoActiveDunningRuleException::new)
-                    : rules.findById(institution, ruleId).orElseThrow(ResourceNotFoundException::new);
-            if (!rule.simulable()) {
-                throw new InvalidDunningRuleStateException();
+            DunningRule rule;
+            if (ruleId == null) {
+                // The rule that governs the cutoff day, which a rule activated to start later does not do before its start.
+                rule = rules.findInForce(institution, day).orElseThrow(NoActiveDunningRuleException::new);
+            } else {
+                rule = rules.findById(institution, ruleId).orElseThrow(ResourceNotFoundException::new);
+                if (!rule.simulable()) {
+                    throw new InvalidDunningRuleStateException();
+                }
             }
             List<ChargeBalance> charges = balances.chargesOf(institution, studentId);
             Map<UUID, String> held = rule.exemptScholarshipIds().isEmpty() ? Map.of()

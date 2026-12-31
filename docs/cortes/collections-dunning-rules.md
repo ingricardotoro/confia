@@ -162,8 +162,9 @@ desglose por cargo. Estados de carga, vacío, error y éxito, AA. Se completa cu
   cargos en otra moneda son «no aplicable»).
 - **Inicio de vigencia.** Al registrar y al activar, el inicio no puede ser anterior a hoy en Honduras (`dunning-rule-start-passed`
   al activar). Al activar, el inicio debe ser posterior al de la vigente (`dunning-rule-start-not-after-active`). Con una regla
-  futura activada, la vigente queda cerrada el día anterior al inicio de la nueva; mientras ese día llega, la nueva ya figura como
-  activa y la simulación usa la activa.
+  futura activada, la vigente queda cerrada el día anterior al inicio de la nueva. La nueva figura como activa desde que se aprueba,
+  pero la simulación usa la regla que rige el día de corte: hasta el día anterior al inicio, la cerrada; desde el inicio, la nueva.
+  Si no había regla vigente, antes del inicio no hay regla que rija.
 - **Descartar** lo hace quien tiene `collections:configure`, no el aprobador: quien discrepa deja la regla pendiente, que no tiene
   efecto alguno porque nada se aplica.
 - **Exención.** Una beca exenta cuenta cuando el estudiante tiene un otorgamiento aprobado, con vigencia que incluye el día de
