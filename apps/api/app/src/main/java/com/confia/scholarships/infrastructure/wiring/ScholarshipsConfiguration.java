@@ -24,6 +24,7 @@ import com.confia.scholarships.application.ViewAwards;
 import com.confia.scholarships.application.ViewDiscountAssignments;
 import com.confia.scholarships.application.api.AwardBenefits;
 import com.confia.scholarships.application.api.DiscountBenefits;
+import com.confia.scholarships.application.api.ScholarshipExemptions;
 import com.confia.scholarships.infrastructure.JooqAssignmentDecisionRepository;
 import com.confia.scholarships.infrastructure.JooqAwardDecisionRepository;
 import com.confia.scholarships.infrastructure.JooqAwardRepository;
@@ -32,6 +33,7 @@ import com.confia.scholarships.infrastructure.JooqDiscountAssignmentRepository;
 import com.confia.scholarships.infrastructure.JooqDiscountDecisionRepository;
 import com.confia.scholarships.infrastructure.JooqDiscountRepository;
 import com.confia.scholarships.infrastructure.JooqDiscountsInForceRepository;
+import com.confia.scholarships.infrastructure.JooqScholarshipExemptions;
 import com.confia.scholarships.infrastructure.JooqScholarshipRepository;
 import com.confia.shared.audit.AuditLogWriter;
 import com.confia.shared.security.TransactionRunner;
@@ -69,6 +71,12 @@ public class ScholarshipsConfiguration {
     @Bean
     AwardsInForceRepository awardsInForceRepository(DSLContext dsl) {
         return new JooqAwardsInForceRepository(dsl);
+    }
+
+    /** The scholarships a late-fee rule exempts and the ones a student holds, which {@code collections} reads. */
+    @Bean
+    ScholarshipExemptions scholarshipExemptions(DSLContext dsl) {
+        return new JooqScholarshipExemptions(dsl);
     }
 
     /** What the approved awards offer on a charge, which the accrual of {@code charges} reads (preview, simulator). */
