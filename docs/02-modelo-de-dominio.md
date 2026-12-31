@@ -640,6 +640,19 @@ base de datos cuando se puede, prueba de dominio siempre.
 | INV-35 | Un registro de `AuditLog` nunca se actualiza ni se borra, y su `recordHash` incorpora el `previousHash` formando una cadena verificable | Tabla de solo inserción, verificador de cadena periódico |
 | INV-36 | Una `PaymentPromise` con estado `active` cubre cargos cuyo saldo pendiente es mayor que cero al momento de crearla | Validación de aplicación |
 
+### 5.6 Cobranza y mora
+
+Invariantes de la regla de recargo por mora (`docs/cortes/collections-dunning-rules.md`). Este corte configura la regla y simula su cálculo; no aplica ningún recargo al libro mayor. La numeración continúa después de las INV-43 a INV-48 de `docs/cortes/charges-accrual.md`.
+
+| ID | Invariante | Dónde se aplica |
+|---|---|---|
+| INV-49 | Una institución tiene a lo sumo una `DunningRule` activa, y la persona que la activa es distinta de la que la registró. Al activar una regla nueva, la vigente se cierra el día anterior al inicio de la nueva, que debe ser posterior al inicio de la vigente | Índice único parcial `(institution_id) WHERE status = 'active'`, `CHECK (activated_by <> registered_by)` y regla de dominio; la vigente se cierra antes de activar la nueva, en una transacción, con `SELECT ... FOR UPDATE` |
+| INV-50 | Los términos de una `DunningRule` (días de gracia, tipo y monto del recargo, tope, moneda, inicio, quién la registró) no se editan y la regla no se borra, tampoco por el dueño del esquema; solo se mueve su ciclo de vida: `pending → active \| discarded`, `active → closed` | Disparador `BEFORE INSERT OR UPDATE OR DELETE` y `BEFORE TRUNCATE` (V57), `UPDATE` concedido solo sobre las columnas del ciclo de vida |
+| INV-51 | El recargo de un cargo vencido nunca es negativo ni excede el tope de la regla, y se redondea una sola vez a centavos, `HALF_UP`, después de calcularlo con cuatro decimales y de aplicar el tope. El recargo fijo y el tope son centavos enteros de la moneda de la regla | Dominio (`LateFeeCalculation`, `DunningRule`), `CHECK` de importes `> 0` y `= round(x, 2)` y prueba de propiedades |
+| INV-52 | No hay recargo mientras los días de atraso sean menores o iguales que los días de gracia: el último día sin recargo es el vencimiento más los días de gracia y el recargo empieza el día siguiente. Los días son días calendario de Honduras y un cargo que vence el día de corte no está vencido | Dominio (`LateFeeCalculation`) |
+| INV-53 | La base del recargo es el saldo pendiente del cargo (total menos lo cubierto por pagos no revertidos y por ajustes aprobados, nunca negativo), cargo por cargo y nunca el saldo de la cuenta; un cargo sin saldo no genera recargo; no hay mora sobre mora, porque la base nunca incluye un recargo | Dominio (`ChargeBalance`, `LateFeeCalculation`) |
+| INV-54 | Un estudiante que tiene una beca aprobada y vigente, de las que la regla marca como exentas, no paga recargo; un cargo en una moneda distinta de la de la regla no se convierte y se muestra como no aplicable | Dominio (`LateFeeCalculation`); la beca se consulta por la API pública de `scholarships` |
+
 ---
 
 ## 6. Máquinas de estado
