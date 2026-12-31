@@ -19,7 +19,7 @@ import java.util.UUID;
  * calendar days from the due date to the cutoff, both days of Honduras (S3). A charge is overdue when its due date is before the
  * cutoff, so a charge due on the cutoff day is not. The fee is zero while {@code daysLate <= graceDays}: the last day without a fee is
  * the due date plus the grace days and the fee starts the day after. From then on the fee is set once (S2): a fixed amount, or the
- * base times the percentage at four decimals; the cap holds it back; and it is rounded once to cents, {@code HALF_UP} (S3). There is no
+ * exact base times the percentage rounded once to cents, {@code HALF_UP} (S3, owner decision 2026-12-31); the cap holds it back. There is no
  * late fee over a late fee: the base is never a fee already charged, because this slice applies none (S2). A student that holds an
  * exempt scholarship pays none (S4). A charge in another currency than the rule's is not converted: it is shown as not applicable.
  */
@@ -60,10 +60,11 @@ public final class LateFeeCalculation {
         if (daysLate <= rule.graceDays()) {
             return without(charge, base, daysLate, graceEndsOn, LateFeeStatus.IN_GRACE, none, List.of());
         }
-        Money raw = rule.feeType() == LateFeeType.FIXED ? rule.fixedFee() : base.percentage(rule.percentage(), RoundingMode.HALF_UP);
+        // The exact share is rounded once to cents (owner decision 2026-12-31); the fixed fee and the cap are already whole cents.
+        Money raw = rule.feeType() == LateFeeType.FIXED ? rule.fixedFee()
+                : base.percentageToMinorUnit(rule.percentage(), RoundingMode.HALF_UP);
         boolean capApplied = raw.isGreaterThan(rule.cap());
-        Money capped = capApplied ? rule.cap() : raw;
-        Money fee = capped.roundToMinorUnit(RoundingMode.HALF_UP);
+        Money fee = capApplied ? rule.cap() : raw;
         return new LateFeeLine(charge.chargeId(), charge.conceptCode(), charge.dueOn(), base, daysLate, graceEndsOn,
                 LateFeeStatus.FEE, raw, rule.cap(), capApplied, fee, List.of());
     }

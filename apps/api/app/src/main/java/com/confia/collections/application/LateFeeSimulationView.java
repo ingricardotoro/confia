@@ -12,7 +12,7 @@ import java.util.UUID;
 /**
  * The simulation of the late fee of a student as the web layer may see it: the terms of the rule that were applied, one line per
  * overdue charge with every intermediate value, and the total. Nothing here was applied to the ledger. The amounts are exact; the web
- * layer rounds them for presentation, except the fee before the cap, which keeps its four decimals to explain the calculation.
+ * layer rounds them for presentation, and the fee before the cap is already in cents (the web shows it with four decimals, the last two zero).
  */
 public record LateFeeSimulationView(UUID studentId, UUID ruleId, String ruleStatus, LocalDate cutoff, String currency,
         int graceDays, String feeType, Money fixedFee, String percentage, Money cap, List<Line> lines, Money totalFee) {

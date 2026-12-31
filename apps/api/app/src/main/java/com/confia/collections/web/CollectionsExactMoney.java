@@ -5,7 +5,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 
 /**
- * The fee of a line before the cap, with the four decimals the calculation works in (S3), so a person can follow the line: {@code {
+ * The fee of a line before the cap, in cents shown with four decimals (S3), so a person can follow the line: {@code {
  * amount: string, currency: string }}, never a JSON number. It is a step of the explanation and not an amount that is charged: the fee
  * that would be charged is the {@link CollectionsMoney} of the line, rounded once to cents.
  */

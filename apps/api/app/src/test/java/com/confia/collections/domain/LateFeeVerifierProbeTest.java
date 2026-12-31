@@ -51,20 +51,18 @@ class LateFeeVerifierProbeTest {
     void aPercentageShareOfExactlyHalfACentRoundsUpOnce() {
         LateFeeLine line = line(percentage(0, "0.5", "100.00"), charge(TODAY, "1.00", "0", "0"), TODAY.plusDays(1));
 
-        assertThat(line.rawFee().toPlainString()).isEqualTo("0.0050");
+        assertThat(line.rawFee()).isEqualTo(hnl("0.01"));
         assertThat(line.fee()).isEqualTo(hnl("0.01"));
     }
 
     @Test
-    void aShareJustBelowHalfACentAtFourDecimalsIsRoundedFromItsFourDecimalValue() {
-        // Exact share 1.00 x 0.4995 % = 0.004995: four decimals give 0.0050, then cents give 0.01. Rounding the exact share once
-        // would give 0.00 (Money.percentageToMinorUnit). Observed value documented in the slice note as an owner decision.
+    void aShareJustBelowHalfACentIsRoundedOnceFromTheExactValueAndNotFromFourDecimals() {
+        // Exact share 1.00 x 0.4995 % = 0.004995. Owner decision (2026-12-31): one rounding of the exact value gives 0.00; four
+        // decimals first (0.0050) and then cents would have given 0.01.
         LateFeeLine line = line(percentage(0, "0.4995", "100.00"), charge(TODAY, "1.00", "0", "0"), TODAY.plusDays(1));
 
-        assertThat(line.rawFee().toPlainString()).isEqualTo("0.0050");
-        assertThat(line.fee()).isEqualTo(hnl("0.01"));
-        assertThat(hnl("1.00").percentageToMinorUnit(com.confia.kernel.Percentage.of("0.4995"), java.math.RoundingMode.HALF_UP))
-                .isEqualTo(hnl("0.00"));
+        assertThat(line.rawFee()).isEqualTo(hnl("0.00"));
+        assertThat(line.fee()).isEqualTo(hnl("0.00"));
     }
 
     @Test

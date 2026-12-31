@@ -157,13 +157,12 @@ class LateFeeCalculationTest {
     // --- The fee: fixed, percentage, cap (S2) and the single rounding (S3) ---
 
     @Test
-    void aPercentageFeeIsTheBaseTimesThePercentageAtFourDecimalsAndRoundedOnceToCents() {
+    void aPercentageFeeIsTheExactBaseTimesThePercentageRoundedOnceToCents() {
         DunningRule rule = percentageRule(0, "5", "1000");
 
         LateFeeLine line = line(rule, charge(DUE, "100.50", "0"), DUE.plusDays(1));
 
-        assertThat(line.rawFee()).isEqualTo(Money.of("5.0250", CurrencyCode.HNL));
-        assertThat(line.rawFee().toPlainString()).isEqualTo("5.0250");
+        assertThat(line.rawFee()).isEqualTo(hnl("5.03"));
         assertThat(line.fee()).as("5.025 rounds half up to 5.03").isEqualTo(hnl("5.03"));
         assertThat(line.capApplied()).isFalse();
     }
@@ -181,13 +180,13 @@ class LateFeeCalculationTest {
     }
 
     @Test
-    void aPercentageWithFourDecimalsKeepsTheShareAtFourDecimalsBeforeRounding() {
+    void aPercentageWithFourDecimalsIsAppliedExactlyAndRoundedOnce() {
         DunningRule rule = percentageRule(0, "3.3333", "1000");
 
         LateFeeLine line = line(rule, charge(DUE, "1234.56", "0"), DUE.plusDays(1));
 
-        // 1234.56 x 3.3333 / 100 = 41.15 (41.1516...): four decimals first (Money's scale), then cents once.
-        assertThat(line.rawFee().toPlainString()).isEqualTo("41.1516");
+        // 1234.56 x 3.3333 / 100 = 41.15159...: the exact share is rounded once to cents.
+        assertThat(line.rawFee()).isEqualTo(hnl("41.15"));
         assertThat(line.fee()).isEqualTo(hnl("41.15"));
     }
 

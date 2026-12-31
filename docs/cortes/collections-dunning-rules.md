@@ -62,11 +62,11 @@ Cálculo (`LateFeeCalculation`, dominio puro, sin reloj):
 5. Días de atraso = días calendario entre el vencimiento y el corte. Si son menores o iguales que los días de gracia: `in_grace`.
    El último día sin recargo es el vencimiento más los días de gracia; **el recargo empieza el día siguiente**. Con cero días de
    gracia empieza el día siguiente al vencimiento y nunca el día del vencimiento.
-6. `fee`: recargo bruto = el monto fijo, o la base por el porcentaje a cuatro decimales (`HALF_UP`, la escala de `Money`); el
-   tope lo limita (`capApplied`); y el resultado se redondea **una sola vez** a centavos, `HALF_UP`.
+6. `fee`: recargo bruto = el monto fijo, o el producto exacto de la base por el porcentaje redondeado **una sola vez** a
+   centavos, `HALF_UP`; el tope lo limita (`capApplied`). El monto fijo y el tope ya son centavos enteros.
 
 El orden de precedencia es el de la lista. Cada línea trae el saldo base, los días de atraso, el fin de la gracia, el recargo
-antes del tope con cuatro decimales, el tope, si el tope lo limitó, el recargo final y las becas que eximen. El total es la suma
+antes del tope (en centavos), el tope, si el tope lo limitó, el recargo final y las becas que eximen. El total es la suma
 exacta de los recargos (centavos) en la moneda de la regla.
 
 ## API
@@ -145,16 +145,15 @@ desglose por cargo. Estados de carga, vacío, error y éxito, AA. Se completa cu
 
 ## Decisiones y supuestos
 
-- **Tope obligatorio.** Todo recargo tiene tope (S2 lo nombra y un recargo sin límite es un riesgo para el cobro). El propietario
-  puede pedir un tope opcional.
-- **Sin límite por saldo.** El recargo no se limita al saldo pendiente: el propietario no aprobó esa regla, y un monto fijo mayor
-  que el saldo sí se simula tal cual. Pregunta abierta para el propietario.
+- **Tope obligatorio.** Todo recargo tiene tope. Decisión del propietario (2026-12-31): «si, obligatorio».
+- **Sin límite por saldo.** Un monto fijo mayor que el saldo pendiente se cobra completo; solo el tope por cargo lo limita.
+  Decisión del propietario (2026-12-31): «si, dejemoslo asi».
 - **El recargo empieza el día siguiente al último día de gracia**, y con cero días de gracia el día siguiente al vencimiento.
-- **Cuatro decimales y luego centavos.** El recargo bruto de un porcentaje se calcula al redondeo de `Money` (cuatro decimales,
-  `HALF_UP`) y se redondea una sola vez a centavos después del tope, que es la lectura literal de S3. En el caso extremo de un
-  producto exacto de `x.xx4995…` el redondeo a cuatro decimales lo sube a `x.xx5000` y de ahí a `x.xx+0.01`, que difiere en un
-  centavo de redondear una sola vez el producto exacto (`Money.percentageToMinorUnit`); es un caso de millonésimas que se
-  documenta y que el propietario puede decidir.
+- **Un solo redondeo del valor exacto.** El recargo de un porcentaje es el producto exacto de la base por el porcentaje,
+  redondeado una sola vez a centavos, `HALF_UP` (`Money.percentageToMinorUnit`). Calcular primero con cuatro decimales y luego
+  redondear a centavos podía dar un centavo más en casos extremos (`1.00` al `0.4995 %` = `0.004995`: daba `0.01`, ahora `0.00`).
+  Decisión del propietario (2026-12-31): «si, tal como lo recomiendas». En la respuesta, el recargo antes del tope conserva el
+  formato de cuatro decimales, con los dos últimos en cero.
 - **La base es el saldo de ahora.** Los pagos se leen tal como están al simular, así que el corte no puede ser anterior a hoy
   (`validation-failed`): uno pasado emparejaría el saldo de hoy con un día pasado. Un corte futuro responde «si no se paga nada más
   hasta entonces».
