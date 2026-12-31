@@ -230,19 +230,20 @@ class CurrentSessionEndpointIT extends CommittingPostgresIntegrationTest {
             throws SQLException {
         List<ExpectedRole> matrix = List.of(
                 new ExpectedRole("super_admin", List.of("cashbox:approve", "charges:void",
-                        "audit:read", "invoicing:void", "invoicing:configure", "invoicing:approve-configuration"),
+                        "audit:read", "invoicing:void", "invoicing:configure", "invoicing:approve-configuration",
+                        "collections:configure"),
                         List.of("invoicing:request-void")),
                 new ExpectedRole("administrator", List.of("cashbox:approve", "cashbox:read",
-                        "charges:void", "settings:update"), List.of("cashbox:create",
+                        "charges:void", "settings:update", "collections:configure"), List.of("cashbox:create",
                         "payments:create", "audit:export", "invoicing:configure",
                         "invoicing:approve-configuration")),
                 new ExpectedRole("cashier", List.of("cashbox:create", "cashbox:read",
                         "payments:create", "invoicing:request-void"), List.of("cashbox:approve",
                         "charges:void", "invoicing:void", "payments:void", "invoicing:configure",
-                        "invoicing:approve-configuration")),
+                        "invoicing:approve-configuration", "collections:configure")),
                 new ExpectedRole("accounting", List.of("invoicing:void", "invoicing:approve",
                         "reconciliation:approve", "payments:void", "invoicing:configure"), List.of("cashbox:create",
-                        "cashbox:approve", "charges:void", "invoicing:approve-configuration")),
+                        "cashbox:approve", "charges:void", "invoicing:approve-configuration", "collections:configure")),
                 new ExpectedRole("auditor", List.of("audit:read", "audit:export", "ledger:read"),
                         List.of("cashbox:create", "cashbox:approve", "charges:void",
                                 "payments:create", "settings:update")),
@@ -636,6 +637,9 @@ class CurrentSessionEndpointIT extends CommittingPostgresIntegrationTest {
                 "GET /api/v1/invoicing/void-requests/{id}", "POST /api/v1/invoicing/void-requests/{id}/approval",
                 "POST /api/v1/invoicing/void-requests/{id}/rejection",
                 "GET /api/v1/invoicing/sequence-continuity", "GET /api/v1/invoicing/sequence-continuity/{id}",
+                "GET /api/v1/collections/dunning-rules", "POST /api/v1/collections/dunning-rules",
+                "GET /api/v1/collections/dunning-rules/{id}", "POST /api/v1/collections/dunning-rules/{id}/activation",
+                "POST /api/v1/collections/dunning-rules/{id}/discard", "GET /api/v1/collections/dunning-simulation",
                 "GET /health/live", "GET /health/ready"));
         assertThat(AdminProcessLauncher.routesOf(process)).containsExactlyInAnyOrderElementsOf(expected);
 

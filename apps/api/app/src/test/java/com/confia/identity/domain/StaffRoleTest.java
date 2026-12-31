@@ -106,7 +106,7 @@ class StaffRoleTest {
 
     @Test
     void everyRoleGrantsTheCountOfPermissionsOfItsColumn() {
-        assertThat(sizes()).containsExactly(91, 63, 18, 32, 35, 23);
+        assertThat(sizes()).containsExactly(92, 64, 18, 32, 35, 23);
     }
 
     @Test
@@ -114,7 +114,7 @@ class StaffRoleTest {
         Set<Permission> expected = EnumSet.allOf(Permission.class);
         expected.remove(Permission.INVOICING_REQUEST_VOID);
 
-        assertThat(StaffRole.SUPER_ADMIN.permissions()).hasSize(91).isEqualTo(expected);
+        assertThat(StaffRole.SUPER_ADMIN.permissions()).hasSize(92).isEqualTo(expected);
     }
 
     @Test
@@ -136,6 +136,19 @@ class StaffRoleTest {
         assertThat(StaffRole.ADMINISTRATOR.permissions()).doesNotContain(Permission.INVOICING_CONFIGURE);
         assertThat(StaffRole.AUDITOR.permissions()).doesNotContain(Permission.INVOICING_CONFIGURE);
         assertThat(StaffRole.ACADEMIC_COORDINATOR.permissions()).doesNotContain(Permission.INVOICING_CONFIGURE);
+    }
+
+    @Test
+    void onlyTheAdministratorAndTheSuperAdminConfigureTheLateFeeRule() {
+        assertThat(rolesGranting(Permission.COLLECTIONS_CONFIGURE))
+                .containsExactlyInAnyOrder(StaffRole.SUPER_ADMIN, StaffRole.ADMINISTRATOR);
+        assertThat(StaffRole.CASHIER.permissions()).doesNotContain(Permission.COLLECTIONS_CONFIGURE);
+        assertThat(StaffRole.ACCOUNTING.permissions()).doesNotContain(Permission.COLLECTIONS_CONFIGURE);
+        assertThat(StaffRole.AUDITOR.permissions()).doesNotContain(Permission.COLLECTIONS_CONFIGURE);
+        assertThat(StaffRole.ACADEMIC_COORDINATOR.permissions()).doesNotContain(Permission.COLLECTIONS_CONFIGURE);
+        assertThat(rolesGranting(Permission.COLLECTIONS_APPROVE))
+                .as("approving is a different permission from configuring, held by the same two roles")
+                .containsExactlyInAnyOrder(StaffRole.SUPER_ADMIN, StaffRole.ADMINISTRATOR);
     }
 
     @Test

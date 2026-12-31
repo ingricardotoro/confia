@@ -7,7 +7,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * The closed catalog of permissions: 92 entries named {@code module:verb} (docs/03-seguridad.md
+ * The closed catalog of permissions: 93 entries named {@code module:verb} (docs/03-seguridad.md
  * section 5.1; rbac-permission-matrix-and-audit-integration design.md, decision D2).
  *
  * <p>Eighty-nine entries pair one of the eighteen modules with one of the six verbs ({@code create},
@@ -17,7 +17,9 @@ import java.util.stream.Collectors;
  * registers the fiscal configuration of invoicing (the CAI ranges), which docs/03 section 5.3 says
  * Accounting initiates; the ninety-second, {@link #INVOICING_APPROVE_CONFIGURATION}, approves it (activates
  * a CAI range), which the same section reserves to the Super Administrator and which is not the
- * approval of invoices ({@link #INVOICING_APPROVE}). The catalog holds exactly the permissions that some
+ * approval of invoices ({@link #INVOICING_APPROVE}); the ninety-third, {@link #COLLECTIONS_CONFIGURE}, registers
+ * the late-fee rule of collections, which a different person with {@link #COLLECTIONS_APPROVE} activates
+ * (docs/cortes/collections-dunning-rules.md). The catalog holds exactly the permissions that some
  * role grants, so a combination no role has (such as {@code ledger:update}) is not an entry at all.
  *
  * <p>It lives in {@code kernel} and not in the module that owns the roles because both the {@code
@@ -68,6 +70,7 @@ public enum Permission {
     COLLECTIONS_CREATE("collections:create"), COLLECTIONS_READ("collections:read"),
     COLLECTIONS_UPDATE("collections:update"), COLLECTIONS_VOID("collections:void"),
     COLLECTIONS_APPROVE("collections:approve"), COLLECTIONS_EXPORT("collections:export"),
+    COLLECTIONS_CONFIGURE("collections:configure"),
 
     RECONCILIATION_CREATE("reconciliation:create"), RECONCILIATION_READ("reconciliation:read"),
     RECONCILIATION_UPDATE("reconciliation:update"), RECONCILIATION_APPROVE("reconciliation:approve"),

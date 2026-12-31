@@ -67,6 +67,14 @@ class ListRolePermissionsTest {
     }
 
     @Test
+    void onlyTheAdministratorAndTheSuperAdminHoldTheConfigurationOfTheLateFeeRule() {
+        assertThat(list.execute().stream()
+                .filter(role -> role.permissions().contains("collections:configure"))
+                .map(RolePermissionsView::code))
+                .containsExactlyInAnyOrder("super_admin", "administrator");
+    }
+
+    @Test
     void onlyTheRolesThatReadIdentityHoldIdentityRead() {
         assertThat(list.execute().stream()
                 .filter(view -> view.permissions().contains("identity:read"))
