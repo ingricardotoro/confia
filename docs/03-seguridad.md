@@ -800,7 +800,7 @@ Trimestralmente se genera el reporte "quién puede hacer qué" y se revisa con e
 >
 > **Matriz efectiva de permisos de los seis roles** (la que lee `PermissionMatrixParityTest`). Letras como en la leyenda, más **S**
 > para `invoicing:request-void`, **G** para `invoicing:configure` (añadida el 2026-12-18) y **H** para
-> `invoicing:approve-configuration` (añadida el 2026-12-19); «—» es sin acceso:
+> `invoicing:approve-configuration` (añadida el 2026-12-19); la misma letra **G** vale para `collections:configure` (añadida el 2026-12-31); «—» es sin acceso:
 >
 > | Módulo | Super Admin | Administrador | Cajero | Contabilidad | Auditor | Coord. Académico |
 > |---|---|---|---|---|---|---|
@@ -815,7 +815,7 @@ Trimestralmente se genera el reporte "quién puede hacer qué" y se revisa con e
 > | `payments` | C L N P X | L N P X | C L | L N X | L X | — |
 > | `cashbox` | C L N P X | L P X | C L | L X | L X | — |
 > | `invoicing` | C L N P X G H | L P X | C L S | C L N P X G | L X | — |
-> | `collections` | C L A N P X | C L A P X | L | L X | L X | L |
+> | `collections` | C L A N P X G | C L A P X G | L | L X | L X | L |
 > | `reconciliation` | C L A P X | L P X | — | C L A P X | L X | — |
 > | `documents` | C L A N P X | C L A P X | L | — | L X | C L A P X |
 > | `reporting` | L X | L X | L | L X | L X | L X |
@@ -875,6 +875,16 @@ Trimestralmente se genera el reporte "quién puede hacer qué" y se revisa con e
 > catálogo pasa de 91 a 92 permisos. Activar un rango CAI exige ahora `invoicing:approve-configuration` y un actor distinto del que lo
 > registró; suspenderlo sigue exigiendo `invoicing:approve`, porque la suspensión es un control de seguridad. Decisión del propietario,
 > 2026-12-19: «al superadminsitrador». `PermissionMatrixParityTest` lee la letra **H**, de modo que `StaffRole` y la tabla siguen iguales.
+
+> **Nota fechada 2026-12-31 (corte `collections-dunning-rules`, F6): el Administrador y el Super Administrador ganan `collections:configure`.** La fila
+> `collections` de la matriz efectiva era `C L A N P X` para el Super Administrador y `C L A P X` para el Administrador; ahora es `C L A N P X G` y
+> `C L A P X G`, donde **G** es la letra de configuración (la misma de `invoicing:configure`), y el catálogo pasa de 92 a 93 permisos.
+> `collections:configure` registra la regla de recargo por mora de la institución (`docs/cortes/collections-dunning-rules.md`); la activa otra
+> persona con `collections:approve`, que ya existía (doble control, §5.3). **Contabilidad, el Cajero, el Auditor y el Coordinador Académico no lo
+> reciben.** El Super Administrador lo recibe por construcción, como todos los permisos del catálogo salvo `invoicing:request-void`. Decisión del
+> propietario, 2026-12-31: «si, la apruebo como esta» («La regla la registra quien tenga el permiso nuevo `collections:configure` (Administrador y
+> Super Administrador)»). `PermissionMatrixParityTest` lee la letra **G** también para `collections`, de modo que `StaffRole` y la tabla siguen
+> iguales celda por celda.
 
 ### 5.3 Segregación de funciones
 

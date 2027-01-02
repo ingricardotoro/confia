@@ -333,6 +333,18 @@ class PermissionedEndpointsTest {
                 Permission.REPORTING_READ, List.of(Permission.INVOICING_EXPORT)));
         expected.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/invoicing/sequence-continuity/{id}",
                 Permission.REPORTING_READ, List.of(Permission.INVOICING_EXPORT)));
+        expected.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/collections/dunning-rules",
+                Permission.COLLECTIONS_READ));
+        expected.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/collections/dunning-rules",
+                Permission.COLLECTIONS_CONFIGURE));
+        expected.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/collections/dunning-rules/{id}",
+                Permission.COLLECTIONS_READ));
+        expected.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/collections/dunning-rules/{id}/activation",
+                Permission.COLLECTIONS_APPROVE));
+        expected.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/collections/dunning-rules/{id}/discard",
+                Permission.COLLECTIONS_CONFIGURE));
+        expected.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/collections/dunning-simulation",
+                Permission.COLLECTIONS_READ));
 
         assertThat(PermissionedEndpoints.forAdmin().endpoints()).containsExactlyElementsOf(expected);
     }

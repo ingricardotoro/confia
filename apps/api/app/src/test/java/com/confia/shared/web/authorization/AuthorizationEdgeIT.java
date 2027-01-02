@@ -55,6 +55,8 @@ import com.confia.ledger.infrastructure.wiring.LedgerConfiguration;
 import com.confia.ledger.web.wiring.LedgerWebConfiguration;
 import com.confia.imports.infrastructure.wiring.ImportsConfiguration;
 import com.confia.imports.web.wiring.ImportsWebConfiguration;
+import com.confia.collections.infrastructure.wiring.CollectionsConfiguration;
+import com.confia.collections.web.wiring.CollectionsWebConfiguration;
 import com.confia.invoicing.infrastructure.wiring.InvoicingConfiguration;
 import com.confia.invoicing.web.wiring.InvoicingWebConfiguration;
 import com.confia.organization.infrastructure.wiring.AcademicStructureConfiguration;
@@ -300,10 +302,11 @@ class AuthorizationEdgeIT extends CommittingPostgresIntegrationTest {
         assertThat(endpoints.endpoints()).as("the walk is non-vacuous").hasSizeGreaterThanOrEqualTo(2)
                 .anyMatch(entry -> entry.pattern().contains("{"));
         // The routes of the academic structure, of the student registry and of the enrollments take a JSON body or a typed
-        // identifier, or read a database this harness does not open (the catalog, the charges, the scholarships, the ledger and the invoicing routes included); their revoked-session case has its own test in
+        // identifier, or read a database this harness does not open (the catalog, the charges, the scholarships, the ledger, the invoicing and the collections routes included); their revoked-session case has its own test in
         // AcademicStructureEndpointsIT and StudentEndpointsIT. The scholarships routes (/api/v1/scholarships and
         // /api/v1/scholarship-awards) are covered by ScholarshipsEndpointsIT.aRevokedSessionIsRefusedOnTheWritesAndOnTheReadsOfTheScholarships,
-        // and the simulator of charges by AccrualEndpointsIT.theSimulatorNeedsTheChargesReadPermissionAndRefusesARevokedSession.
+        // and the simulator of charges by AccrualEndpointsIT.theSimulatorNeedsTheChargesReadPermissionAndRefusesARevokedSession. The late-fee rules and their
+        // simulation (/api/v1/collections/) by DunningRuleEndpointsIT.aRevokedSessionIsRefusedOnTheWritesAndOnTheReadsOfTheRules.
         for (PermissionedEndpoint entry : endpoints.endpoints().stream()
                 .filter(candidate -> !candidate.pattern().startsWith("/api/v1/organization/")
                         && !candidate.pattern().startsWith("/api/v1/students")
@@ -316,7 +319,8 @@ class AuthorizationEdgeIT extends CommittingPostgresIntegrationTest {
                         && !candidate.pattern().startsWith("/api/v1/payments")
                         && !candidate.pattern().startsWith("/api/v1/scholarship")
                         && !candidate.pattern().startsWith("/api/v1/ledger/")
-                        && !candidate.pattern().startsWith("/api/v1/invoicing/"))
+                        && !candidate.pattern().startsWith("/api/v1/invoicing/")
+                        && !candidate.pattern().startsWith("/api/v1/collections/"))
                 .toList()) {
             Session holder = sessionOf(StaffRole.SUPER_ADMIN);
             assertThat(StaffRole.SUPER_ADMIN.permissions()).contains(entry.permission());
@@ -1097,6 +1101,7 @@ class AuthorizationEdgeIT extends CommittingPostgresIntegrationTest {
             CashboxWebConfiguration.class, PaymentsConfiguration.class, PaymentsWebConfiguration.class,
             ScholarshipsConfiguration.class, ScholarshipsWebConfiguration.class,
             InvoicingConfiguration.class, InvoicingWebConfiguration.class,
+            CollectionsConfiguration.class, CollectionsWebConfiguration.class,
             WebEdgeConfiguration.class,
             AdminSecurityConfiguration.class, ObservabilityMetricsConfiguration.class,
             RateLimiterConfiguration.class, ThrottlingConfiguration.class,

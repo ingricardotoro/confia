@@ -1,6 +1,8 @@
 package com.confia.bootstrap.admin;
 
 import com.confia.catalog.infrastructure.wiring.CatalogConfiguration;
+import com.confia.collections.infrastructure.wiring.CollectionsConfiguration;
+import com.confia.collections.web.wiring.CollectionsWebConfiguration;
 import com.confia.catalog.web.wiring.CatalogWebConfiguration;
 import com.confia.cashbox.infrastructure.wiring.CashboxConfiguration;
 import com.confia.cashbox.web.wiring.CashboxWebConfiguration;
@@ -112,7 +114,7 @@ import org.springframework.context.annotation.Import;
         ChargesWebConfiguration.class, CashboxConfiguration.class, CashboxWebConfiguration.class, PaymentsConfiguration.class,
         PaymentsWebConfiguration.class, ScholarshipsConfiguration.class, ScholarshipsWebConfiguration.class,
         LedgerConfiguration.class, LedgerWebConfiguration.class, InvoicingConfiguration.class,
-        InvoicingWebConfiguration.class,
+        InvoicingWebConfiguration.class, CollectionsConfiguration.class, CollectionsWebConfiguration.class,
         WebEdgeConfiguration.class, AdminSecurityConfiguration.class,
         ObservabilityMetricsConfiguration.class, RateLimiterConfiguration.class,
         ThrottlingConfiguration.class, RequiredDelayConfiguration.class, IdempotencyEdgeConfiguration.class,

@@ -362,6 +362,21 @@ public final class PermissionedEndpoints {
                 Permission.REPORTING_READ, List.of(Permission.INVOICING_EXPORT)));
         endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/invoicing/sequence-continuity/{id}",
                 Permission.REPORTING_READ, List.of(Permission.INVOICING_EXPORT)));
+        // The late-fee rules of collections (docs/cortes/collections-dunning-rules.md): the registration and the discard are
+        // configuration work (collections:configure, the Administrator and the Super Administrator); the activation is the approval of a
+        // different person (collections:approve, docs/03-seguridad.md, section 5.3); the reads and the simulation need collections:read.
+        endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/collections/dunning-rules",
+                Permission.COLLECTIONS_READ));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/collections/dunning-rules",
+                Permission.COLLECTIONS_CONFIGURE));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/collections/dunning-rules/{id}",
+                Permission.COLLECTIONS_READ));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/collections/dunning-rules/{id}/activation",
+                Permission.COLLECTIONS_APPROVE));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.POST, "/api/v1/collections/dunning-rules/{id}/discard",
+                Permission.COLLECTIONS_CONFIGURE));
+        endpoints.add(new PermissionedEndpoint(HttpMethod.GET, "/api/v1/collections/dunning-simulation",
+                Permission.COLLECTIONS_READ));
         return new PermissionedEndpoints(endpoints);
     }
 

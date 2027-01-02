@@ -14,6 +14,7 @@ import com.confia.payments.application.ApplyStudentCredit;
 import com.confia.payments.application.InvoiceablePaymentsService;
 import com.confia.payments.application.api.InvoiceablePayments;
 import com.confia.payments.application.api.InvoicedPayments;
+import com.confia.payments.application.api.OutstandingCharges;
 import com.confia.payments.application.CreditNoteCreditService;
 import com.confia.payments.application.api.CreditNoteCredits;
 import com.confia.payments.application.ConfirmPayment;
@@ -43,6 +44,7 @@ import com.confia.payments.application.ViewCreditRefunds;
 import com.confia.payments.application.ViewCreditSiblings;
 import com.confia.payments.application.ViewCreditTransfers;
 import com.confia.payments.application.ViewPaymentReversals;
+import com.confia.payments.application.StudentOutstandingCharges;
 import com.confia.payments.application.ViewStudentCredit;
 import com.confia.payments.infrastructure.AllocationChargePayments;
 import com.confia.payments.infrastructure.JooqCreditApplicationRepository;
@@ -124,6 +126,12 @@ public class PaymentsConfiguration {
     @Bean
     ChargePayments chargePayments(PaymentAllocationRepository allocations) {
         return new AllocationChargePayments(allocations);
+    }
+
+    /** What the active charges of a student stand at, which {@code collections} reads to simulate the late fee. */
+    @Bean
+    OutstandingCharges outstandingCharges(PayableCharges charges, PaymentAllocationRepository allocations) {
+        return new StudentOutstandingCharges(charges, allocations);
     }
 
     /** Tells the ledger which accounts the payments map points at, so it refuses to deactivate one of them. */

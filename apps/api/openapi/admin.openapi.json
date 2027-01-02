@@ -1387,6 +1387,43 @@
         "required" : [ "declaredAmount" ],
         "type" : "object"
       },
+      "CollectionsMoney" : {
+        "description" : "A monetary amount as it travels over the API: never a JSON number",
+        "properties" : {
+          "amount" : {
+            "description" : "Decimal amount in the minor unit of the currency, as a string",
+            "pattern" : "^\\d{1,10}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "currency" : {
+            "description" : "ISO 4217 currency code",
+            "enum" : [ "HNL", "USD" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "currency" ],
+        "type" : "object"
+      },
+      "CollectionsMoneyRequest" : {
+        "description" : "A monetary amount of a request: never a JSON number",
+        "properties" : {
+          "amount" : {
+            "description" : "Decimal amount, at most two decimals, as a string",
+            "minLength" : 1,
+            "pattern" : "^\\d{1,10}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "currency" : {
+            "description" : "ISO 4217 currency code",
+            "enum" : [ "HNL", "USD" ],
+            "minLength" : 1,
+            "pattern" : "^(HNL|USD)$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "currency" ],
+        "type" : "object"
+      },
       "ConceptResponse" : {
         "properties" : {
           "code" : {
@@ -3024,6 +3061,125 @@
         "required" : [ "active", "approvalStatus", "benefitType", "code", "concepts", "createdAt", "createdBy", "id", "inUse", "kind", "name", "stackable", "updatedAt", "validFrom", "validTo", "version" ],
         "type" : "object"
       },
+      "DunningRulePageResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DunningRuleResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "description" : "The page served, from 0",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "description" : "The page size served",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "description" : "Rows that match, in all pages",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "total" ],
+        "type" : "object"
+      },
+      "DunningRuleResponse" : {
+        "properties" : {
+          "activatedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "activatedBy" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "cap" : {
+            "$ref" : "#/components/schemas/CollectionsMoney",
+            "description" : "The most one charge pays in late fee"
+          },
+          "closedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "currency" : {
+            "enum" : [ "HNL", "USD" ],
+            "type" : "string"
+          },
+          "discardedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "discardedBy" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "exemptScholarships" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ExemptScholarshipResponse"
+            },
+            "type" : "array"
+          },
+          "feeType" : {
+            "enum" : [ "fixed", "percentage" ],
+            "type" : "string"
+          },
+          "fixedFee" : {
+            "$ref" : "#/components/schemas/CollectionsMoney",
+            "description" : "The fee of one charge, for a fixed rule",
+            "type" : "null"
+          },
+          "graceDays" : {
+            "description" : "Calendar days after the due date without a fee; the fee starts the day after",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "percentage" : {
+            "description" : "Percentage points of what is pending on the charge, with four decimals, for a percentage rule",
+            "pattern" : "^\\d{1,3}\\.\\d{4}$",
+            "type" : [ "string", "null" ]
+          },
+          "registeredBy" : {
+            "description" : "The staff account that registered it",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "pending", "active", "closed", "discarded" ],
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "validFrom" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "validTo" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "cap", "createdAt", "currency", "exemptScholarships", "feeType", "graceDays", "id", "registeredBy", "status", "updatedAt", "validFrom", "version" ],
+        "type" : "object"
+      },
       "EnrollStudentRequest" : {
         "properties" : {
           "bookletNumber" : {
@@ -3149,6 +3305,20 @@
           }
         },
         "required" : [ "createdAt", "fromSectionId", "fromSectionName", "id", "toSectionId", "toSectionName", "transferredBy", "transferredOn" ],
+        "type" : "object"
+      },
+      "ExemptScholarshipResponse" : {
+        "properties" : {
+          "code" : {
+            "description" : "The code of the scholarship",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "id" ],
         "type" : "object"
       },
       "ExitEnrollmentRequest" : {
@@ -4077,6 +4247,65 @@
           }
         },
         "required" : [ "created", "rejected" ],
+        "type" : "object"
+      },
+      "LateFeeSimulationResponse" : {
+        "properties" : {
+          "cap" : {
+            "$ref" : "#/components/schemas/CollectionsMoney"
+          },
+          "currency" : {
+            "description" : "The currency of the rule and of the fees",
+            "enum" : [ "HNL", "USD" ],
+            "type" : "string"
+          },
+          "cutoff" : {
+            "description" : "The day of Honduras the fee was computed for",
+            "format" : "date",
+            "type" : "string"
+          },
+          "feeType" : {
+            "enum" : [ "fixed", "percentage" ],
+            "type" : "string"
+          },
+          "fixedFee" : {
+            "$ref" : "#/components/schemas/CollectionsMoney",
+            "type" : "null"
+          },
+          "graceDays" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lines" : {
+            "description" : "Oldest due date first",
+            "items" : {
+              "$ref" : "#/components/schemas/Line"
+            },
+            "type" : "array"
+          },
+          "percentage" : {
+            "pattern" : "^\\d{1,3}\\.\\d{4}$",
+            "type" : [ "string", "null" ]
+          },
+          "ruleId" : {
+            "description" : "The rule that was applied",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "ruleStatus" : {
+            "enum" : [ "pending", "active" ],
+            "type" : "string"
+          },
+          "studentId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "totalFee" : {
+            "$ref" : "#/components/schemas/CollectionsMoney",
+            "description" : "The sum of the fees of the lines, in the currency of the rule"
+          }
+        },
+        "required" : [ "cap", "currency", "cutoff", "feeType", "graceDays", "lines", "ruleId", "ruleStatus", "studentId", "totalFee" ],
         "type" : "object"
       },
       "LedgerAccountPageResponse" : {
@@ -5713,6 +5942,54 @@
           }
         },
         "required" : [ "authorizedOn", "cai", "documentType", "emissionPointCode", "establishmentCode", "issuanceDeadline", "rangeFrom", "rangeTo" ],
+        "type" : "object"
+      },
+      "RegisterDunningRuleRequest" : {
+        "properties" : {
+          "cap" : {
+            "$ref" : "#/components/schemas/CollectionsMoneyRequest",
+            "description" : "The most one charge pays in late fee; whole cents, above zero. Its currency is the one of the rule"
+          },
+          "exemptScholarshipIds" : {
+            "description" : "Scholarships whose holders pay no late fee; at most 50, none repeated",
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 50,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "feeType" : {
+            "enum" : [ "fixed", "percentage" ],
+            "minLength" : 1,
+            "pattern" : "^(fixed|percentage)$",
+            "type" : "string"
+          },
+          "fixedFee" : {
+            "$ref" : "#/components/schemas/CollectionsMoneyRequest",
+            "description" : "The fee of one overdue charge, for a fixed rule; whole cents, above zero",
+            "type" : "null"
+          },
+          "graceDays" : {
+            "description" : "Calendar days after the due date in which no fee is charged; the fee starts the day after",
+            "format" : "int64",
+            "maximum" : 365,
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "percentage" : {
+            "description" : "Percentage points of what is pending on the charge, for a percentage rule; above 0 and at most 100, up to four decimals",
+            "pattern" : "^\\d{1,3}(\\.\\d{1,4})?$",
+            "type" : [ "string", "null" ]
+          },
+          "validFrom" : {
+            "description" : "First day of the rule, a day of Honduras: today or later, up to 2100-12-31",
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "cap", "feeType", "graceDays", "validFrom" ],
         "type" : "object"
       },
       "RegisterPaymentRequest" : {
@@ -13364,6 +13641,567 @@
         "summary" : "Voids a charge",
         "tags" : [ "charges" ],
         "x-required-permission" : "charges:void"
+      }
+    },
+    "/api/v1/collections/dunning-rules" : {
+      "get" : {
+        "description" : "One page of the late-fee rules of the institution of the token, newest start first, optionally filtered by status. Needs the permission collections:read. page counts from 0, size defaults to 50 and is at most 200, sort is validFrom or createdAt optionally followed by ,asc or ,desc.",
+        "operationId" : "listDunningRules",
+        "parameters" : [ {
+          "description" : "Page, counted from 0",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Rows per page, 1 to 200; 50 when absent",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 50,
+            "format" : "int32",
+            "maximum" : 200,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Field of validFrom or createdAt, optionally followed by ,asc or ,desc",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "description" : "Only the rules in this status",
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "pending", "active", "closed", "discarded" ],
+            "pattern" : "^(pending|active|closed|discarded)$",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DunningRulePageResponse"
+                }
+              }
+            },
+            "description" : "One page of the rules"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "A parameter is out of range, or the sort field or the status is not allowed (validation-failed)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No credential (authentication-required), or a credential that cannot be accepted (token-expired, token-invalid)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The account does not hold collections:read (forbidden)"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unexpected failure (internal-error)"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Lists the late-fee rules",
+        "tags" : [ "collections-dunning-rules" ],
+        "x-required-permission" : "collections:read"
+      },
+      "post" : {
+        "description" : "Registers the terms of the late-fee rule, as pending; another person with collections:approve activates it. The terms can never be edited: to change one, register another rule. The rule applies no fee to the ledger. Needs the permission collections:configure.",
+        "operationId" : "registerDunningRule",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RegisterDunningRuleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DunningRuleResponse"
+                }
+              }
+            },
+            "description" : "The rule registered, pending"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The body is not valid: a type that does not match its fee, a value out of range, a start before today, a fee in another currency than the cap, an unknown scholarship (validation-failed)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No credential (authentication-required), or a credential that cannot be accepted (token-expired, token-invalid)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The account does not hold collections:configure, or the Origin is missing or not allowed (forbidden, csrf-invalid)"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unexpected failure (internal-error)"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Registers a late-fee rule",
+        "tags" : [ "collections-dunning-rules" ],
+        "x-required-permission" : "collections:configure"
+      }
+    },
+    "/api/v1/collections/dunning-rules/{id}" : {
+      "get" : {
+        "description" : "The rule with its exempt scholarships. Needs the permission collections:read.",
+        "operationId" : "getDunningRule",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DunningRuleResponse"
+                }
+              }
+            },
+            "description" : "The rule"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The identifier is not valid (validation-failed)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No credential (authentication-required), or a credential that cannot be accepted (token-expired, token-invalid)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The account does not hold collections:read (forbidden)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The rule does not exist in the institution of the token (resource-not-found)"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unexpected failure (internal-error)"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Reads a late-fee rule",
+        "tags" : [ "collections-dunning-rules" ],
+        "x-required-permission" : "collections:read"
+      }
+    },
+    "/api/v1/collections/dunning-rules/{id}/activation" : {
+      "post" : {
+        "description" : "Activates a pending rule. It takes no body. The person who registered the rule cannot activate it (self-approval-forbidden); a rule that starts before today in Honduras cannot be activated (dunning-rule-start-passed); the rule in force, if any, is closed the day before this one starts, so this one must start after it (dunning-rule-start-not-after-active). At most one rule is active. Needs the permission collections:approve.",
+        "operationId" : "activateDunningRule",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DunningRuleResponse"
+                }
+              }
+            },
+            "description" : "The rule, active"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The identifier is not valid (validation-failed)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No credential (authentication-required), or a credential that cannot be accepted (token-expired, token-invalid)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The account does not hold collections:approve, it is the one that registered the rule (self-approval-forbidden), or the Origin is missing or not allowed (forbidden, csrf-invalid)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The rule does not exist in the institution of the token (resource-not-found)"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The rule is not pending (invalid-dunning-rule-state), it starts before today (dunning-rule-start-passed), it does not start after the rule in force (dunning-rule-start-not-after-active), or another rule became active first (dunning-rule-active-exists)"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unexpected failure (internal-error)"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Activates a pending late-fee rule",
+        "tags" : [ "collections-dunning-rules" ],
+        "x-required-permission" : "collections:approve"
+      }
+    },
+    "/api/v1/collections/dunning-rules/{id}/discard" : {
+      "post" : {
+        "description" : "Discards a pending rule that is not wanted. It takes no body, and there is no way back. Needs the permission collections:configure.",
+        "operationId" : "discardDunningRule",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DunningRuleResponse"
+                }
+              }
+            },
+            "description" : "The rule, discarded"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The identifier is not valid (validation-failed)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No credential (authentication-required), or a credential that cannot be accepted (token-expired, token-invalid)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The account does not hold collections:configure, or the Origin is missing or not allowed (forbidden, csrf-invalid)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The rule does not exist in the institution of the token (resource-not-found)"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The rule is not pending (invalid-dunning-rule-state)"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unexpected failure (internal-error)"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Discards a pending late-fee rule",
+        "tags" : [ "collections-dunning-rules" ],
+        "x-required-permission" : "collections:configure"
+      }
+    },
+    "/api/v1/collections/dunning-simulation" : {
+      "get" : {
+        "description" : "Applies the rule in force (or the pending rule named by ruleId) to the overdue charges of one student at the cutoff day, and answers one line per charge with every step: pending balance, days late, the day the grace ends, the fee before the cap, whether the cap held it back, and the fee rounded once to cents. The cutoff day is today in Honduras when absent and is never before today, because the balance is the one pending now. It applies no fee, posts nothing to the ledger and computes no tax; it does write one audit entry, because it reads the finances of a student. Needs the permission collections:read.",
+        "operationId" : "simulateLateFees",
+        "parameters" : [ {
+          "description" : "The student whose overdue charges are simulated",
+          "in" : "query",
+          "name" : "studentId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "The cutoff day, YYYY-MM-DD without a time: today in Honduras when absent, never before today",
+          "in" : "query",
+          "name" : "cutoffDate",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "description" : "A pending rule to simulate; the rule in force when absent",
+          "in" : "query",
+          "name" : "ruleId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LateFeeSimulationResponse"
+                }
+              }
+            },
+            "description" : "The simulation"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "A parameter is not valid, or the cutoff day is before today or after 2100-12-31 (validation-failed)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No credential (authentication-required), or a credential that cannot be accepted (token-expired, token-invalid)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The account does not hold collections:read (forbidden)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The student or the named rule does not exist in the institution of the token (resource-not-found)"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No rule is in force and none was named (no-active-dunning-rule), or the named rule is closed or discarded (invalid-dunning-rule-state)"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unexpected failure (internal-error)"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Simulates the late fee of a student",
+        "tags" : [ "collections-dunning-rules" ],
+        "x-required-permission" : "collections:read"
       }
     },
     "/api/v1/enrollments" : {
